@@ -1,8 +1,7 @@
+import {COHERE_API_KEY, OPENAI_API_KEY} from '../constants/API_KEYS';
+
 // utils/summarizerAPI.ts
 export const summarizeTextOpenAI = async (text: string): Promise<string> => {
-  const OPENAI_API_KEY =
-    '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';
-
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -25,8 +24,6 @@ export const summarizeTextOpenAI = async (text: string): Promise<string> => {
 };
 
 export const summarizeTextCohere = async (text: string): Promise<string> => {
-  const COHERE_API_KEY = '6fvD3SuRaARG96A7IYq4OKIFngo1AF9devpql0ql';
-
   const res = await fetch('https://api.cohere.ai/v1/summarize', {
     method: 'POST',
     headers: {
