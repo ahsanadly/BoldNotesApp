@@ -1,34 +1,16 @@
-import {createSlice, PayloadAction} from '@reduxjs/toolkit';
-
-interface Transcript {
-  id: string;
-  text: string;
-  summary: string;
-  timestamp: number;
-}
-
-interface TranscriptState {
-  transcripts: Transcript[];
-  currentTranscript: Transcript | null;
-}
-
-const initialState: TranscriptState = {
-  transcripts: [],
-  currentTranscript: null,
-};
+import {createSlice} from '@reduxjs/toolkit';
 
 const transcriptSlice = createSlice({
   name: 'transcript',
-  initialState,
+  initialState: {
+    text: '',
+  },
   reducers: {
-    addTranscript: (state, action: PayloadAction<Transcript>) => {
-      state.transcripts.push(action.payload);
-    },
-    setCurrentTranscript: (state, action: PayloadAction<Transcript>) => {
-      state.currentTranscript = action.payload;
+    updateTranscript: (state, action) => {
+      state.text = action.payload;
     },
   },
 });
 
-export const {addTranscript, setCurrentTranscript} = transcriptSlice.actions;
+export const {updateTranscript} = transcriptSlice.actions;
 export default transcriptSlice.reducer;
