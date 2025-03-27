@@ -1,7 +1,6 @@
 import React, {useState, useEffect} from 'react';
 import {
   View,
-  Button,
   Text,
   StyleSheet,
   PermissionsAndroid,
@@ -10,6 +9,7 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
+  Alert,
 } from 'react-native';
 import Voice from '@react-native-voice/voice';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -18,6 +18,8 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useDispatch, useSelector} from 'react-redux';
 import {updateTranscript} from '../store/slices/transcriptSlice';
 import {RootState} from '../store';
+import { theme } from '../constants/THEME';
+import { logout } from '../store/slices/authSlice';
 
 export default function App() {
   const dispatch = useDispatch();
@@ -26,9 +28,9 @@ export default function App() {
   );
 
   const [recording, setRecording] = useState(false);
-  const [inputText, setInputText] = useState('');
   const [summary, setSummary] = useState('');
   const [animation] = useState(new Animated.Value(1));
+  const [selectedText, setSelectedText] = useState('');
 
   useEffect(() => {
     if (recording) {
@@ -55,13 +57,37 @@ export default function App() {
     }
   }, [recording, animation]);
 
+  const handleLogout = () => {
+    dispatch(logout());
+  };
+
+  const handleSelectionChange = (event: any) => {
+    const {selection} = event.nativeEvent;
+    if (selection.start !== selection.end) {
+      const selected = savedTranscript.slice(selection.start, selection.end);
+      setSelectedText(selected);
+    } else {
+      setSelectedText('');
+    }
+  };
+
   const handleSummarize = async () => {
-    if (!savedTranscript) {
+    const textToSummarize = selectedText || savedTranscript;
+    if (!textToSummarize) {
+      return;
+    }
+
+    if (textToSummarize.length < 250) {
+      Alert.alert(
+        'Not enough text',
+        'Please select at least 250 characters to generate a summary.',
+        [{text: 'OK'}],
+      );
       return;
     }
 
     try {
-      const result = await summarizeTextCohere(savedTranscript);
+      const result = await summarizeTextCohere(textToSummarize);
       setSummary(result);
       await AsyncStorage.setItem('last_summary', result);
     } catch (e) {
@@ -80,7 +106,7 @@ export default function App() {
   const stopSpeechToText = async () => {
     try {
       await Voice.stop();
-      await Voice.destroy();  // Destroy the instance when stopping
+      await Voice.destroy();
     } catch (e) {
       console.error('Error stopping Voice:', e);
     }
@@ -120,64 +146,61 @@ export default function App() {
     }
   };
 
-  const handleTextSubmit = () => {
-    if (!inputText.trim()) {
-      return;
-    }
-
-    const updatedTranscript = savedTranscript
-      ? `${savedTranscript}\n${inputText}`
-      : inputText;
-    dispatch(updateTranscript(updatedTranscript));
-    setInputText(''); // Clear input after submission
-  };
-
   return (
     <View style={styles.container}>
-      <ScrollView 
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Bold Notes</Text>
+        <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
+          <Icon name="logout" size={24} color={theme.colors.primary} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
         style={styles.scrollContainer}
-        contentContainerStyle={styles.scrollContent}
-      >
-        <Text style={styles.transcript}>{savedTranscript}</Text>
-        <Button title="Summarize" onPress={handleSummarize} />
-        <Text style={styles.summaryText}>{summary}</Text>
+        contentContainerStyle={styles.scrollContent}>
+        <TextInput
+          style={styles.editor}
+          multiline
+          value={savedTranscript}
+          onChangeText={text => dispatch(updateTranscript(text))}
+          onSelectionChange={handleSelectionChange}
+          scrollEnabled={true}
+          textAlignVertical="top"
+          placeholder="Start typing or talking..."
+        />
+
+        {selectedText ? (
+          <TouchableOpacity
+            style={styles.summarizeButton}
+            onPress={handleSummarize}>
+            <Text style={styles.summarizeButtonText}>Summarize Selection</Text>
+          </TouchableOpacity>
+        ) : null}
+
+        {summary ? (
+          <View style={styles.summaryContainer}>
+            <Text style={styles.summaryTitle}>Summary:</Text>
+            <Text style={styles.summaryText}>{summary}</Text>
+          </View>
+        ) : null}
       </ScrollView>
 
-      <View style={styles.bottomContainer}>
-        <TouchableOpacity
-          onPress={handleRecord}
-          style={styles.recordButton}>
-          <Animated.View
-            style={[
-              styles.recordButtonInner,
-              {
-                transform: [{scale: animation}],
-                backgroundColor: recording ? '#ff4444' : '#007AFF',
-              },
-            ]}>
-            <Icon
-              name={recording ? 'microphone' : 'microphone-outline'}
-              size={24}
-              color="white"
-            />
-          </Animated.View>
-        </TouchableOpacity>
-
-        <View style={styles.inputContainer}>
-          <TextInput
-            style={styles.textInput}
-            value={inputText}
-            onChangeText={setInputText}
-            placeholder="Type your text here..."
-            multiline
+      <TouchableOpacity onPress={handleRecord} style={styles.recordButton}>
+        <Animated.View
+          style={[
+            styles.recordButtonInner,
+            {
+              transform: [{scale: animation}],
+              backgroundColor: recording ? '#ff4444' : theme.colors.primary,
+            },
+          ]}>
+          <Icon
+            name={recording ? 'microphone' : 'microphone-outline'}
+            size={32}
+            color="white"
           />
-          <TouchableOpacity 
-            style={styles.submitButton}
-            onPress={handleTextSubmit}>
-            <Icon name="send" size={24} color="#007AFF" />
-          </TouchableOpacity>
-        </View>
-      </View>
+        </Animated.View>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -185,48 +208,77 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#fff',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 50 : 20,
+    paddingBottom: 10,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#000',
+  },
+  logoutButton: {
+    padding: 8,
   },
   scrollContainer: {
     flex: 1,
-    paddingTop: Platform.OS === 'ios' ? 50 : 20,
   },
   scrollContent: {
     padding: 20,
-    paddingBottom: 100, // Extra padding at bottom to prevent content from being hidden
+    paddingBottom: 100,
   },
-  transcript: {
+  editor: {
+    flex: 1,
+    minHeight: 200,
+    fontSize: 16,
+    lineHeight: 24,
+    padding: 15,
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
+    textAlignVertical: 'top',
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  summarizeButton: {
+    backgroundColor: theme.colors.primary,
+    padding: 10,
+    borderRadius: 8,
+    marginTop: 10,
+    alignItems: 'center',
+  },
+  summarizeButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  summaryContainer: {
     marginTop: 20,
+    padding: 15,
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+  },
+  summaryTitle: {
     fontSize: 18,
-    textAlign: 'center',
+    fontWeight: '600',
+    marginBottom: 10,
   },
   summaryText: {
-    marginTop: 20,
-    fontSize: 18,
-    textAlign: 'center',
-  },
-  bottomContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    paddingBottom: Platform.OS === 'ios' ? 30 : 10, // Extra padding for iOS devices
-    backgroundColor: 'white',
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
+    fontSize: 16,
+    lineHeight: 24,
   },
   recordButton: {
-    marginRight: 10,
-  },
-  recordButtonInner: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
+    position: 'absolute',
+    bottom: 30,
+    right: 30,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -236,21 +288,11 @@ const styles = StyleSheet.create({
     shadowRadius: 3.84,
     elevation: 5,
   },
-  inputContainer: {
-    flex: 1,
-    flexDirection: 'row',
+  recordButtonInner: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: 'center',
     alignItems: 'center',
-  },
-  textInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 20,
-    padding: 10,
-    marginRight: 10,
-    maxHeight: 100,
-  },
-  submitButton: {
-    padding: 8,
   },
 });

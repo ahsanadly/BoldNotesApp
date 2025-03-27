@@ -10,6 +10,7 @@ import {
 import {useDispatch} from 'react-redux';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import { setUser } from '../store/slices/authSlice';
+import {theme} from '../constants/THEME';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -32,7 +33,7 @@ export default function LoginScreen({navigation}: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Welcome Back!</Text>
+      <Text style={styles.title}>Bold Notes!</Text>
 
       <TextInput
         style={styles.input}
@@ -87,7 +88,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   button: {
-    backgroundColor: '#f4511e',
+    backgroundColor: theme.colors.primary,
     height: 50,
     borderRadius: 8,
     justifyContent: 'center',
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   linkText: {
-    color: '#f4511e',
+    color: theme.colors.primary,
     textAlign: 'center',
     fontSize: 16,
   },
