@@ -1,0 +1,301 @@
+import React, {useState, useEffect} from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  PermissionsAndroid,
+  Platform,
+  Animated,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import Voice from '@react-native-voice/voice';
+import AudioRecorderPlayer from 'react-native-audio-recorder-player';
+import {useDispatch, useSelector} from 'react-redux';
+import {updateTranscript} from '../store/slices/transcriptSlice';
+import {addNote} from '../store/slices/notesSlice';
+import {summarizeTextCohere} from '../utils/summariseText';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {theme} from '../constants/THEME';
+import RNFS from 'react-native-fs';
+import {useNavigation} from '@react-navigation/native';
+import type {RootState} from '../store';
+
+export default function RecordingScreen() {
+  const dispatch = useDispatch();
+  const navigation = useNavigation();
+  const savedTranscript = useSelector(
+    (state: RootState) => state.transcript.text,
+  );
+
+  const [recording, setRecording] = useState(false);
+  const [animation] = useState(new Animated.Value(1));
+  const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    if (recording) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(animation, {
+            toValue: 1.3,
+            duration: 1000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(animation, {
+            toValue: 1,
+            duration: 1000,
+            useNativeDriver: true,
+          }),
+        ]),
+      ).start();
+    } else {
+      Animated.timing(animation, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [recording, animation]);
+
+  const generateUUID = () => {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(
+      /[xy]/g,
+      function (c) {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      },
+    );
+  };
+
+  const requestPermissions = async () => {
+    if (Platform.OS === 'android') {
+      await PermissionsAndroid.requestMultiple([
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+        PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
+        PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
+      ]);
+    } else if (Platform.OS === 'ios') {
+      try {
+        await Voice.isAvailable();
+      } catch (error) {
+        console.error('Error checking voice availability:', error);
+      }
+    }
+  };
+
+  const startSpeechToText = async () => {
+    try {
+      await Voice.start('en-US');
+    } catch (e) {
+      console.error('Error starting Voice:', e);
+    }
+  };
+
+  const stopSpeechToText = async () => {
+    try {
+      await Voice.stop();
+      await Voice.destroy();
+    } catch (e) {
+      console.error('Error stopping Voice:', e);
+    }
+  };
+
+  const handleRecord = async () => {
+    await requestPermissions();
+
+    if (!recording) {
+      setRecording(true);
+      setIsProcessing(false);
+      const timestamp = new Date().getTime();
+      const path = Platform.select({
+        ios: `recording_${timestamp}.m4a`,
+        android: `${RNFS.CachesDirectoryPath}/recording_${timestamp}.mp3`,
+      });
+
+      try {
+        const result = await audioRecorderPlayer.startRecorder(path);
+        Voice.onSpeechResults = event => {
+          const newText = event.value?.[0] || '';
+          if (!savedTranscript?.includes(newText)) {
+            const updatedTranscript = savedTranscript
+              ? `${savedTranscript}\n${newText}`
+              : newText;
+            dispatch(updateTranscript(updatedTranscript));
+          }
+        };
+        startSpeechToText();
+      } catch (error) {
+        console.error('Error starting recording:', error);
+        Alert.alert('Error', 'Failed to start recording. Please try again.');
+      }
+    } else {
+      setRecording(false);
+      setIsProcessing(true);
+
+      try {
+        const result = await audioRecorderPlayer.stopRecorder();
+        stopSpeechToText();
+
+        await audioRecorderPlayer.startPlayer(result);
+        audioRecorderPlayer.addPlayBackListener(async e => {
+          const duration = Math.floor(e.duration / 1000);
+          audioRecorderPlayer.stopPlayer();
+          audioRecorderPlayer.removePlayBackListener();
+
+          try {
+            const summary = await summarizeTextCohere(savedTranscript);
+            const newNoteId = generateUUID();
+
+            dispatch(
+              addNote({
+                id: newNoteId,
+                title: savedTranscript.slice(0, 30) + '...',
+                text: savedTranscript || '',
+                audioPath: result,
+                date: new Date().toISOString(),
+                duration,
+                summary,
+              }),
+            );
+
+            dispatch(updateTranscript(''));
+            navigation.goBack();
+          } catch (error) {
+            console.error('Error generating summary:', error);
+            setIsProcessing(false);
+            Alert.alert(
+              'Error',
+              'Failed to generate summary. Please try again.',
+            );
+          }
+        });
+      } catch (error) {
+        console.error('Error stopping recording:', error);
+        setIsProcessing(false);
+        Alert.alert('Error', 'Failed to save recording. Please try again.');
+      }
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+          disabled={isProcessing}>
+          <Icon name="arrow-left" size={24} color={theme.colors.primary} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>New Recording</Text>
+      </View>
+
+      <View style={styles.contentContainer}>
+        {isProcessing ? (
+          <View style={styles.loaderOverlay}>
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <Text style={styles.loaderText}>
+              Processing recording and generating summary...
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.emptyStateContainer}>
+            <TouchableOpacity
+              onPress={handleRecord}
+              style={styles.recordButton}
+              disabled={isProcessing}>
+              <Animated.View
+                style={[
+                  styles.recordButtonInner,
+                  {
+                    transform: [{scale: animation}],
+                    backgroundColor: recording
+                      ? '#ff4444'
+                      : theme.colors.primary,
+                  },
+                ]}>
+                <Icon
+                  name={recording ? 'microphone' : 'microphone-outline'}
+                  size={40}
+                  color="white"
+                />
+              </Animated.View>
+            </TouchableOpacity>
+            <Text style={styles.emptyStateText}>
+              {recording ? 'Recording...' : 'Tap to start recording'}
+            </Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 60 : 20,
+    paddingBottom: 10,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#000',
+    marginLeft: 16,
+  },
+  backButton: {
+    padding: 8,
+  },
+  contentContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  recordButton: {
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  recordButtonInner: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyStateContainer: {
+    alignItems: 'center',
+  },
+  emptyStateText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#666',
+  },
+  loaderOverlay: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loaderText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: theme.colors.primary,
+    textAlign: 'center',
+    paddingHorizontal: 32,
+  },
+});
