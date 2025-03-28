@@ -12,6 +12,7 @@ import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {StyleSheet} from 'react-native';
 import type {RootState} from './src/store';
 import {PersistGate} from 'redux-persist/integration/react';
+import NotesListScreen from './src/screens/NotesListScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -25,15 +26,17 @@ function AuthStack() {
 }
 
 function RootNavigator() {
-  const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
+  const isAuthenticated = useSelector(
+    (state: RootState) => state.auth.isAuthenticated,
+  );
 
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
       {/* {!isAuthenticated ? (
         <Stack.Screen name="Auth" component={AuthStack} />
       ) : ( */}
-      <Stack.Screen name="Main" component={HomeScreen} />
-      {/* )} */}
+      <Stack.Screen name="NotesList" component={NotesListScreen} />
+      <Stack.Screen name="Home" component={HomeScreen} />
     </Stack.Navigator>
   );
 }

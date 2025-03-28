@@ -11,10 +11,7 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
-import Voice, {
-  SpeechResultsEvent,
-  SpeechErrorEvent,
-} from '@react-native-voice/voice';
+import Voice from '@react-native-voice/voice';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {summarizeTextCohere} from '../utils/summariseText';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -26,17 +23,17 @@ import {logout} from '../store/slices/authSlice';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import Slider from '@react-native-community/slider';
 import RNFS from 'react-native-fs';
+import {useNavigation} from '@react-navigation/native';
 
 export default function App() {
   const dispatch = useDispatch();
   const savedTranscript = useSelector(
     (state: RootState) => state.transcript.text,
   );
+  const navigation = useNavigation();
 
   // Speech recognition states
   const [recording, setRecording] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [partialResults, setPartialResults] = useState<string[]>([]);
   const [animation] = useState(new Animated.Value(1));
 
   // Audio player states
@@ -45,7 +42,6 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(0);
-
   const [summary, setSummary] = useState('');
   const [selectedText, setSelectedText] = useState('');
 
@@ -97,14 +93,13 @@ export default function App() {
       setRecording(true);
       const path = Platform.select({
         ios: 'recording.m4a',
-        android: `${RNFS.CacheDirectoryPath}/recording.mp3`,
+        android: `${RNFS.CachesDirectoryPath}/recording.mp3`,
       });
 
       try {
         // Start audio recording
-        const result = await audioRecorderPlayer.startRecorder(path);
+        await audioRecorderPlayer.startRecorder(path);
         setRecordingPath(''); // Clear existing path while recording
-
         // Start speech recognition
         Voice.onSpeechResults = event => {
           const newText = event.value?.[0] || '';
@@ -125,7 +120,15 @@ export default function App() {
         // Stop audio recording
         const result = await audioRecorderPlayer.stopRecorder();
         setRecordingPath(result);
-        
+
+        // Get initial duration
+        await audioRecorderPlayer.startPlayer(result);
+        audioRecorderPlayer.addPlayBackListener(e => {
+          setDuration(e.duration / 1000);
+          audioRecorderPlayer.stopPlayer();
+          audioRecorderPlayer.removePlayBackListener();
+        });
+
         // Stop speech recognition
         stopSpeechToText();
       } catch (error) {
@@ -179,7 +182,9 @@ export default function App() {
   };
 
   const handlePlayRecording = async () => {
-    if (!recordingPath) return;
+    if (!recordingPath) {
+      return;
+    }
 
     try {
       if (isPlaying) {
@@ -188,6 +193,7 @@ export default function App() {
       } else {
         setIsPlaying(true);
         await audioRecorderPlayer.startPlayer(recordingPath);
+
         audioRecorderPlayer.addPlayBackListener(e => {
           setCurrentPosition(e.currentPosition / 1000);
           setDuration(e.duration / 1000);
@@ -229,13 +235,41 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    return () => {
+      if (recording) {
+        audioRecorderPlayer.stopRecorder();
+      }
+      if (isPlaying) {
+        audioRecorderPlayer.stopPlayer();
+        audioRecorderPlayer.removePlayBackListener();
+      }
+    };
+  }, [recording, isPlaying, audioRecorderPlayer]);
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Bold Notes</Text>
-        <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-          <Icon name="logout" size={24} color={theme.colors.primary} />
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}>
+          <Icon name="arrow-left" size={24} color={theme.colors.primary} />
+          <Text style={styles.headerTitle}>Bold Notes</Text>
         </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity
+            onPress={handleSummarize}
+            style={styles.headerButton}>
+            <Icon
+              name="text-box-check"
+              size={24}
+              color={theme.colors.primary}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
+            <Icon name="logout" size={24} color={theme.colors.primary} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.contentContainer}>
@@ -243,7 +277,7 @@ export default function App() {
           style={styles.scrollContainer}
           contentContainerStyle={[
             styles.scrollContent,
-            {paddingBottom: !recording && recordingPath ? 120 : 20},
+            {paddingBottom: !recording && recordingPath ? 180 : 100},
           ]}>
           <TextInput
             style={styles.editor}
@@ -255,29 +289,31 @@ export default function App() {
             textAlignVertical="top"
             placeholder="Start typing or talking..."
           />
-
-          {partialResults.length > 0 && (
-            <Text style={styles.partialResults}>{partialResults[0]}</Text>
-          )}
         </ScrollView>
 
         {(recording || !recordingPath) && (
-          <TouchableOpacity onPress={handleRecord} style={styles.recordButton}>
-            <Animated.View
-              style={[
-                styles.recordButtonInner,
-                {
-                  transform: [{scale: animation}],
-                  backgroundColor: recording ? '#ff4444' : theme.colors.primary,
-                },
-              ]}>
-              <Icon
-                name={recording ? 'microphone' : 'microphone-outline'}
-                size={32}
-                color="white"
-              />
-            </Animated.View>
-          </TouchableOpacity>
+          <View style={styles.micButtonContainer}>
+            <TouchableOpacity
+              onPress={handleRecord}
+              style={styles.recordButton}>
+              <Animated.View
+                style={[
+                  styles.recordButtonInner,
+                  {
+                    transform: [{scale: animation}],
+                    backgroundColor: recording
+                      ? '#ff4444'
+                      : theme.colors.primary,
+                  },
+                ]}>
+                <Icon
+                  name={recording ? 'microphone' : 'microphone-outline'}
+                  size={32}
+                  color="white"
+                />
+              </Animated.View>
+            </TouchableOpacity>
+          </View>
         )}
 
         {!recording && recordingPath && (
@@ -289,7 +325,7 @@ export default function App() {
                   style={styles.controlButton}>
                   <Icon
                     name="rewind-5"
-                    size={28}
+                    size={22}
                     color={theme.colors.primary}
                   />
                 </TouchableOpacity>
@@ -299,7 +335,7 @@ export default function App() {
                   style={styles.playPauseButton}>
                   <Icon
                     name={isPlaying ? 'pause' : 'play'}
-                    size={32}
+                    size={24}
                     color="white"
                   />
                 </TouchableOpacity>
@@ -309,7 +345,7 @@ export default function App() {
                   style={styles.controlButton}>
                   <Icon
                     name="fast-forward-5"
-                    size={28}
+                    size={22}
                     color={theme.colors.primary}
                   />
                 </TouchableOpacity>
@@ -349,7 +385,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 50 : 20,
+    paddingTop: Platform.OS === 'ios' ? 60 : 20,
     paddingBottom: 10,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
@@ -359,6 +395,14 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
     color: '#000',
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerButton: {
+    padding: 8,
+    marginRight: 8,
   },
   logoutButton: {
     padding: 8,
@@ -385,10 +429,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e0e0e0',
   },
-  recordButton: {
+  micButtonContainer: {
     position: 'absolute',
+    left: 0,
+    right: 0,
     bottom: 30,
-    right: 30,
+    alignItems: 'center',
+  },
+  recordButton: {
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -407,63 +455,67 @@ const styles = StyleSheet.create({
   },
   audioPlayerWrapper: {
     position: 'absolute',
-    bottom: 30,
-    left: 20,
-    right: 20,
-    backgroundColor: 'transparent',
+    bottom: 20,
+    left: 16,
+    right: 16,
   },
   audioPlayerContainer: {
     backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 15,
+    borderRadius: 12,
+    padding: 12,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: 2,
     },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.15,
     shadowRadius: 3.84,
-    elevation: 5,
+    elevation: 3,
   },
   audioControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-evenly',
-    marginBottom: 15,
+    justifyContent: 'center',
+    marginBottom: 8,
+    gap: 24,
   },
   controlButton: {
-    width: 44,
-    height: 44,
+    width: 32,
+    height: 32,
     justifyContent: 'center',
     alignItems: 'center',
   },
   playPauseButton: {
     backgroundColor: theme.colors.primary,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
   },
   progressContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 5,
+    paddingHorizontal: 4,
   },
   progressBar: {
     flex: 1,
-    marginHorizontal: 10,
-    height: 40,
+    marginHorizontal: 8,
+    height: 32,
   },
   timeText: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#666',
-    minWidth: 40,
+    minWidth: 35,
+    textAlign: 'center',
   },
-  partialResults: {
-    marginTop: 10,
-    fontSize: 16,
-    color: '#666',
-    fontStyle: 'italic',
+  sliderThumb: {
+    width: 12,
+    height: 12,
+  },
+  backButton: {
+    padding: 8,
+    flexDirection: 'row',
+    gap: 10,
   },
 });
