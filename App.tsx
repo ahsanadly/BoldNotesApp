@@ -29,11 +29,11 @@ function RootNavigator() {
 
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
-      {!isAuthenticated ? (
+      {/* {!isAuthenticated ? (
         <Stack.Screen name="Auth" component={AuthStack} />
-      ) : (
-        <Stack.Screen name="Main" component={HomeScreen} />
-      )}
+      ) : ( */}
+      <Stack.Screen name="Main" component={HomeScreen} />
+      {/* )} */}
     </Stack.Navigator>
   );
 }
