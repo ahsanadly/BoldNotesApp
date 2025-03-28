@@ -63,20 +63,60 @@ export default function RecordingScreen() {
     }
   }, [recording, animation]);
 
+  useEffect(() => {
+    const initializeVoice = async () => {
+      try {
+        await Voice.destroy();
+        await Voice.removeAllListeners();
+        Voice.onSpeechResults = event => {
+          const newText = event.value?.[0] || '';
+          if (!savedTranscript?.includes(newText)) {
+            const updatedTranscript = savedTranscript
+              ? `${savedTranscript}\n${newText}`
+              : newText;
+            dispatch(updateTranscript(updatedTranscript));
+          }
+        };
+      } catch (e) {
+        console.error('Error initializing Voice:', e);
+      }
+    };
+
+    initializeVoice();
+
+    return () => {
+      Voice.destroy().then(() => {
+        Voice.removeAllListeners();
+      });
+    };
+  }, []);
+
   const requestPermissions = async () => {
     if (Platform.OS === 'android') {
-      await PermissionsAndroid.requestMultiple([
-        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-        PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
-        PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
-      ]);
-    } else if (Platform.OS === 'ios') {
       try {
-        await Voice.isAvailable();
-      } catch (error) {
-        console.error('Error checking voice availability:', error);
+        const granted = await PermissionsAndroid.requestMultiple([
+          PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+          PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
+          PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
+        ]);
+
+        const audioGranted =
+          granted['android.permission.RECORD_AUDIO'] ===
+          PermissionsAndroid.RESULTS.GRANTED;
+        if (!audioGranted) {
+          Alert.alert(
+            'Permission Required',
+            'Microphone permission is required to record audio.',
+          );
+          return false;
+        }
+        return true;
+      } catch (err) {
+        console.error('Permission request error:', err);
+        return false;
       }
     }
+    return true;
   };
 
   const startSpeechToText = async () => {
@@ -97,7 +137,9 @@ export default function RecordingScreen() {
   };
 
   const handleRecord = async () => {
-    await requestPermissions();
+    const hasPermission = await requestPermissions();
+    if (!hasPermission) return;
+
     if (!recording) {
       setRecording(true);
       setIsProcessing(false);
@@ -109,15 +151,6 @@ export default function RecordingScreen() {
 
       try {
         await audioRecorderPlayer.startRecorder(path);
-        Voice.onSpeechResults = event => {
-          const newText = event.value?.[0] || '';
-          if (!savedTranscript?.includes(newText)) {
-            const updatedTranscript = savedTranscript
-              ? `${savedTranscript}\n${newText}`
-              : newText;
-            dispatch(updateTranscript(updatedTranscript));
-          }
-        };
         startSpeechToText();
       } catch (error) {
         console.error('Error starting recording:', error);

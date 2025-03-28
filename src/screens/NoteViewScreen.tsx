@@ -115,7 +115,7 @@ export default function NoteViewScreen() {
         )}
       </ScrollView>
 
-      {duration !== 0 && (
+      {duration > 0 && (
         <View style={styles.audioPlayerWrapper}>
           <View style={styles.audioPlayerContainer}>
             <View style={styles.audioControls}>
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
   },
 });
 
-const markdownStyles = StyleSheet.create({
+const markdownStyles = {
   heading1: {
     fontSize: 24,
     fontWeight: '700',
@@ -263,7 +263,7 @@ const markdownStyles = StyleSheet.create({
   },
   heading2: {
     fontSize: 20,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#222',
     marginBottom: 8,
     marginTop: 16,
@@ -287,4 +287,4 @@ const markdownStyles = StyleSheet.create({
   bullet_list: {
     marginLeft: 20,
   },
-});
+};

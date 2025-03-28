@@ -105,6 +105,13 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
+
+    configurations.all {
+        resolutionStrategy {
+            force 'androidx.core:core:1.13.1'
+            force 'androidx.versionedparcelable:versionedparcelable:1.1.1'
+        }
+    }
 }
 
 dependencies {
@@ -115,5 +122,17 @@ dependencies {
         implementation("com.facebook.react:hermes-android")
     } else {
         implementation jscFlavor
+    }
+
+    implementation ('androidx.core:core:1.13.1') {
+        exclude group: 'com.android.support'
+    }
+    
+    // Exclude old support libraries from all configurations
+    configurations.all {
+        exclude group: 'com.android.support'
+        exclude module: 'support-v4'
+        exclude module: 'support-annotations'
+        exclude module: 'support-compat'
     }
 }
