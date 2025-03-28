@@ -18,7 +18,8 @@ import {resetTranscript} from '../store/slices/transcriptSlice';
 import {logout} from '../store/slices/authSlice';
 
 type RootStackParamList = {
-  Home: {noteId: string} | undefined;
+  Recording: undefined;
+  NoteView: {noteId: string};
   NotesList: undefined;
 };
 
@@ -47,7 +48,7 @@ export default function NotesListScreen() {
   const renderItem = ({item}: {item: Note}) => (
     <TouchableOpacity
       style={styles.noteCard}
-      onPress={() => navigation.navigate('Home', {noteId: item.id})}>
+      onPress={() => navigation.navigate('NoteView', {noteId: item.id})}>
       <View style={styles.noteHeader}>
         <Text style={styles.noteTitle} numberOfLines={1}>
           {item.title}
@@ -89,7 +90,7 @@ export default function NotesListScreen() {
         <View style={styles.buttonContainer}>
           <TouchableOpacity
             style={styles.newButton}
-            onPress={() => navigation.navigate('Home')}>
+            onPress={() => navigation.navigate('Recording')}>
             <Icon name="plus" size={24} color="white" />
           </TouchableOpacity>
           <TouchableOpacity onPress={() => handleLogout()}>

@@ -3,7 +3,6 @@ import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {Provider, useSelector} from 'react-redux';
 import {store, persistor} from './src/store';
-import HomeScreen from './src/screens/HomeScreen';
 import LoginScreen from './src/screens/Login';
 import SignupScreen from './src/screens/SignUp';
 import 'react-native-gesture-handler';
@@ -13,6 +12,8 @@ import {StyleSheet} from 'react-native';
 import type {RootState} from './src/store';
 import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
+import RecordingScreen from './src/screens/RecordingScreen';
+import NoteViewScreen from './src/screens/NoteViewScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -36,7 +37,8 @@ function RootNavigator() {
         <Stack.Screen name="Auth" component={AuthStack} />
       ) : ( */}
       <Stack.Screen name="NotesList" component={NotesListScreen} />
-      <Stack.Screen name="Home" component={HomeScreen} />
+      <Stack.Screen name="Recording" component={RecordingScreen} />
+      <Stack.Screen name="NoteView" component={NoteViewScreen} />
     </Stack.Navigator>
   );
 }

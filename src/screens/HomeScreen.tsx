@@ -80,7 +80,7 @@ export default function App() {
   );
 
   // Add loading state
-  const [isSummarizing, setIsSummarizing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     if (recording) {
@@ -170,10 +170,11 @@ export default function App() {
     await requestPermissions();
     if (!recording) {
       setRecording(true);
+      setIsProcessing(false); // Reset processing state
       const timestamp = new Date().getTime();
       const path = Platform.select({
         ios: `recording_${timestamp}.m4a`,
-        android: `${RNFS.CachesDirectoryPath}/recording_${timestamp}.mp3`,
+        android: `${RNFS.CacheDirectoryPath}/recording_${timestamp}.mp3`,
       });
 
       try {
@@ -194,36 +195,57 @@ export default function App() {
         console.error('Error starting recording:', error);
       }
     } else {
+      // First set recording to false and show processing state
       setRecording(false);
+      setIsProcessing(true);
+
       try {
         const result = await audioRecorderPlayer.stopRecorder();
         setRecordingPath(result);
+        stopSpeechToText();
+
+        // Get duration and generate summary immediately
         await audioRecorderPlayer.startPlayer(result);
-        audioRecorderPlayer.addPlayBackListener(e => {
+        audioRecorderPlayer.addPlayBackListener(async e => {
           const duration = Math.floor(e.duration / 1000);
           audioRecorderPlayer.stopPlayer();
           audioRecorderPlayer.removePlayBackListener();
-          const title = savedTranscript
-            ? savedTranscript.slice(0, 30) + '...'
-            : 'New Recording';
 
-          const newNoteId = generateUUID();
-          dispatch(
-            addNote({
-              id: newNoteId,
-              title,
-              text: savedTranscript || '',
-              audioPath: result,
-              date: new Date().toISOString(),
-              duration,
-            }),
-          );
-          navigation.setParams({noteId: newNoteId});
+          try {
+            // Generate summary right after stopping recording
+            const summary = await summarizeTextCohere(savedTranscript);
+
+            // Create new note with transcript and summary
+            const newNoteId = generateUUID();
+            dispatch(
+              addNote({
+                id: newNoteId,
+                title: 'New Recording',
+                text: savedTranscript || '',
+                audioPath: result,
+                date: new Date().toISOString(),
+                duration,
+                summary,
+              }),
+            );
+
+            // Clear the transcript from Redux since we've saved it
+            dispatch(updateTranscript(''));
+
+            // Navigate to the new note
+            navigation.setParams({noteId: newNoteId});
+          } catch (error) {
+            console.error('Error generating summary:', error);
+            Alert.alert(
+              'Error',
+              'Failed to generate summary. Please try again.',
+            );
+          }
         });
-
-        stopSpeechToText();
       } catch (error) {
         console.error('Error stopping recording:', error);
+      } finally {
+        setIsProcessing(false);
       }
     }
   };
@@ -253,7 +275,7 @@ export default function App() {
       return;
     }
 
-    setIsSummarizing(true); // Start loading
+    setIsProcessing(true); // Start loading
     try {
       const result = await summarizeTextCohere(textToSummarize);
       console.log('🚀 ~ handleSummarize ~ result:', result);
@@ -275,7 +297,7 @@ export default function App() {
       console.error('Summarization failed:', e);
       Alert.alert('Error', 'Failed to generate summary. Please try again.');
     } finally {
-      setIsSummarizing(false); // Stop loading
+      setIsProcessing(false); // Stop loading
     }
   };
 
@@ -369,67 +391,53 @@ export default function App() {
     }
   };
 
-  // Add this helper function to determine what to display
+  // Only show recording UI or summary, never the transcript
   const renderContent = () => {
     const currentNote = route.params?.noteId
       ? notes.find(note => note.id === route.params.noteId)
       : null;
 
-    if (currentNote?.summary) {
+    if (!currentNote) {
+      if (isProcessing) {
+        return (
+          <View style={styles.loaderOverlay}>
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <Text style={styles.loaderText}>
+              Processing recording and generating summary...
+            </Text>
+          </View>
+        );
+      }
+
       return (
-        <Markdown
-          style={{
-            heading1: {
-              fontSize: 24,
-              fontWeight: 'bold',
-              color: '#000',
-              marginBottom: 10,
-              marginTop: 20,
-            },
-            heading2: {
-              fontSize: 20,
-              fontWeight: 'bold',
-              color: '#222',
-              marginBottom: 8,
-              marginTop: 16,
-            },
-            paragraph: {
-              fontSize: 16,
-              lineHeight: 24,
-              color: '#333',
-              marginBottom: 8,
-            },
-            list_item: {
-              fontSize: 16,
-              lineHeight: 24,
-              color: '#333',
-              marginBottom: 4,
-            },
-            strong: {
-              fontWeight: 'bold',
-              color: '#000',
-            },
-            bullet_list: {
-              marginLeft: 20,
-            },
-          }}>
-          {currentNote.summary}
-        </Markdown>
+        <View style={styles.emptyStateContainer}>
+          <TouchableOpacity
+            onPress={handleRecord}
+            style={styles.recordButton}
+            disabled={isProcessing}>
+            <Animated.View
+              style={[
+                styles.recordButtonInner,
+                {
+                  transform: [{scale: animation}],
+                  backgroundColor: recording ? '#ff4444' : theme.colors.primary,
+                },
+              ]}>
+              <Icon
+                name={recording ? 'microphone' : 'microphone-outline'}
+                size={40}
+                color="white"
+              />
+            </Animated.View>
+          </TouchableOpacity>
+          <Text style={styles.emptyStateText}>
+            {recording ? 'Recording...' : 'Tap to start recording'}
+          </Text>
+        </View>
       );
     }
 
-    return (
-      <TextInput
-        style={styles.editor}
-        multiline
-        value={savedTranscript}
-        onChangeText={handleTranscriptChange}
-        onSelectionChange={handleSelectionChange}
-        scrollEnabled={true}
-        textAlignVertical="top"
-        editable={true}
-      />
-    );
+    return <Markdown style={markdownStyles}>{currentNote.summary}</Markdown>;
   };
 
   return (
@@ -440,78 +448,19 @@ export default function App() {
           style={styles.backButton}>
           <Icon name="arrow-left" size={24} color={theme.colors.primary} />
         </TouchableOpacity>
-        {route.params?.noteId ? (
-          <Text style={styles.headerTitle}>View Note</Text>
-        ) : (
-          <Text style={styles.headerTitle}>New Recording</Text>
-        )}
-        {route.params?.noteId && (
-          <TouchableOpacity
-            style={styles.summarizeButton}
-            onPress={handleSummarize}
-            disabled={isSummarizing}>
-            {isSummarizing ? (
-              <ActivityIndicator color={theme.colors.primary} />
-            ) : (
-              <>
-                <Icon
-                  name="text-box-check"
-                  size={24}
-                  color={theme.colors.primary}
-                />
-                <Text style={styles.summarizeButtonText}>Summarize</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        )}
+        <Text style={styles.headerTitle}>
+          {route.params?.noteId ? 'View Note' : 'New Recording'}
+        </Text>
       </View>
-
-      {/* Add a full-screen loader */}
-      {isSummarizing && (
-        <View style={styles.loaderOverlay}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loaderText}>Generating summary...</Text>
-        </View>
-      )}
 
       <View style={styles.contentContainer}>
         <ScrollView
           style={styles.scrollContainer}
-          contentContainerStyle={[
-            styles.scrollContent,
-            {paddingBottom: !recording && recordingPath ? 180 : 100},
-          ]}>
+          contentContainerStyle={styles.scrollContent}>
           {renderContent()}
         </ScrollView>
 
-        {!route.params?.noteId && (
-          <View style={styles.emptyStateContainer}>
-            <TouchableOpacity
-              onPress={handleRecord}
-              style={styles.recordButton}>
-              <Animated.View
-                style={[
-                  styles.recordButtonInner,
-                  {
-                    transform: [{scale: animation}],
-                    backgroundColor: recording
-                      ? '#ff4444'
-                      : theme.colors.primary,
-                  },
-                ]}>
-                <Icon
-                  name={recording ? 'microphone' : 'microphone-outline'}
-                  size={40}
-                  color="white"
-                />
-              </Animated.View>
-            </TouchableOpacity>
-            <Text style={styles.emptyStateText}>
-              {recording ? 'Recording...' : 'Tap to start recording'}
-            </Text>
-          </View>
-        )}
-
+        {/* Audio player for existing notes */}
         {!recording && recordingPath && (
           <View style={styles.audioPlayerWrapper}>
             <View style={styles.audioPlayerContainer}>
@@ -776,19 +725,50 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   loaderOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 1000,
   },
   loaderText: {
-    marginTop: 12,
+    marginTop: 16,
     fontSize: 16,
     color: theme.colors.primary,
+    textAlign: 'center',
   },
 });
+
+const markdownStyles = {
+  heading1: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#000',
+    marginBottom: 10,
+    marginTop: 20,
+  },
+  heading2: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#222',
+    marginBottom: 8,
+    marginTop: 16,
+  },
+  paragraph: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#333',
+    marginBottom: 8,
+  },
+  list_item: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#333',
+    marginBottom: 4,
+  },
+  strong: {
+    fontWeight: 'bold',
+    color: '#000',
+  },
+  bullet_list: {
+    marginLeft: 20,
+  },
+};
