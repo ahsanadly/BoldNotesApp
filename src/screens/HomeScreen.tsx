@@ -10,24 +10,21 @@ import {
   TextInput,
   ScrollView,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import Voice from '@react-native-voice/voice';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {summarizeTextCohere} from '../utils/summariseText';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useDispatch, useSelector} from 'react-redux';
-import {
-  resetTranscript,
-  updateTranscript,
-} from '../store/slices/transcriptSlice';
+import {updateTranscript} from '../store/slices/transcriptSlice';
 import {RootState} from '../store';
 import {theme} from '../constants/THEME';
-import {logout} from '../store/slices/authSlice';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import Slider from '@react-native-community/slider';
 import RNFS from 'react-native-fs';
 import {useNavigation, RouteProp, useRoute} from '@react-navigation/native';
-import {addNote, resetNotes} from '../store/slices/notesSlice';
+import {addNote, updateNote} from '../store/slices/notesSlice';
+import Markdown from 'react-native-markdown-display';
 
 type RootStackParamList = {
   Home: {noteId?: string};
@@ -35,6 +32,28 @@ type RootStackParamList = {
 };
 
 type HomeScreenRouteProp = RouteProp<RootStackParamList, 'Home'>;
+
+type SummarySection = {
+  title: string;
+  points: string[];
+  subSections?: SummarySection[];
+};
+
+type Summary = {
+  title: string;
+  date: string;
+  sections: SummarySection[];
+};
+
+export type Note = {
+  id: string;
+  title: string;
+  text: string;
+  audioPath: string;
+  date: string;
+  duration: number;
+  summary?: Summary;
+};
 
 export default function App() {
   const dispatch = useDispatch();
@@ -55,8 +74,13 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [summary, setSummary] = useState('');
   const [selectedText, setSelectedText] = useState('');
+  const [structuredSummary, setStructuredSummary] = useState<Summary | null>(
+    null,
+  );
+
+  // Add loading state
+  const [isSummarizing, setIsSummarizing] = useState(false);
 
   useEffect(() => {
     if (recording) {
@@ -174,15 +198,11 @@ export default function App() {
       try {
         const result = await audioRecorderPlayer.stopRecorder();
         setRecordingPath(result);
-
-        // Get duration
         await audioRecorderPlayer.startPlayer(result);
         audioRecorderPlayer.addPlayBackListener(e => {
           const duration = Math.floor(e.duration / 1000);
           audioRecorderPlayer.stopPlayer();
           audioRecorderPlayer.removePlayBackListener();
-
-          // Create new note
           const title = savedTranscript
             ? savedTranscript.slice(0, 30) + '...'
             : 'New Recording';
@@ -198,8 +218,6 @@ export default function App() {
               duration,
             }),
           );
-
-          // Navigate to the newly created note
           navigation.setParams({noteId: newNoteId});
         });
 
@@ -208,12 +226,6 @@ export default function App() {
         console.error('Error stopping recording:', error);
       }
     }
-  };
-
-  const handleLogout = () => {
-    dispatch(logout());
-    dispatch(resetNotes());
-    dispatch(resetTranscript());
   };
 
   const handleSelectionChange = (event: any) => {
@@ -241,12 +253,29 @@ export default function App() {
       return;
     }
 
+    setIsSummarizing(true); // Start loading
     try {
       const result = await summarizeTextCohere(textToSummarize);
-      setSummary(result);
-      await AsyncStorage.setItem('last_summary', result);
+      console.log('🚀 ~ handleSummarize ~ result:', result);
+
+      // If we're viewing a note, update it with the summary
+      if (route.params?.noteId) {
+        const noteId = route.params.noteId;
+        const existingNote = notes.find(note => note.id === noteId);
+        if (existingNote) {
+          dispatch(
+            updateNote({
+              ...existingNote,
+              summary: result, // Now storing the markdown string directly
+            }),
+          );
+        }
+      }
     } catch (e) {
       console.error('Summarization failed:', e);
+      Alert.alert('Error', 'Failed to generate summary. Please try again.');
+    } finally {
+      setIsSummarizing(false); // Stop loading
     }
   };
 
@@ -268,7 +297,6 @@ export default function App() {
         setIsPlaying(false);
       } else {
         setIsPlaying(true);
-        console.log('Playing audio from path:', recordingPath);
         await audioRecorderPlayer.startPlayer(recordingPath);
 
         audioRecorderPlayer.addPlayBackListener(e => {
@@ -321,6 +349,89 @@ export default function App() {
     };
   }, [isPlaying, audioRecorderPlayer]);
 
+  const handleTranscriptChange = (text: string) => {
+    dispatch(updateTranscript(text));
+
+    // If we're viewing an existing note, update it
+    if (route.params?.noteId) {
+      const noteId = route.params.noteId;
+      const existingNote = notes.find(note => note.id === noteId);
+      if (existingNote) {
+        dispatch(
+          updateNote({
+            ...existingNote,
+            text: text,
+            // Update the title if it's based on the transcript
+            title: text ? text.slice(0, 30) + '...' : 'New Recording',
+          }),
+        );
+      }
+    }
+  };
+
+  // Add this helper function to determine what to display
+  const renderContent = () => {
+    const currentNote = route.params?.noteId
+      ? notes.find(note => note.id === route.params.noteId)
+      : null;
+
+    if (currentNote?.summary) {
+      return (
+        <Markdown
+          style={{
+            heading1: {
+              fontSize: 24,
+              fontWeight: 'bold',
+              color: '#000',
+              marginBottom: 10,
+              marginTop: 20,
+            },
+            heading2: {
+              fontSize: 20,
+              fontWeight: 'bold',
+              color: '#222',
+              marginBottom: 8,
+              marginTop: 16,
+            },
+            paragraph: {
+              fontSize: 16,
+              lineHeight: 24,
+              color: '#333',
+              marginBottom: 8,
+            },
+            list_item: {
+              fontSize: 16,
+              lineHeight: 24,
+              color: '#333',
+              marginBottom: 4,
+            },
+            strong: {
+              fontWeight: 'bold',
+              color: '#000',
+            },
+            bullet_list: {
+              marginLeft: 20,
+            },
+          }}>
+          {currentNote.summary}
+        </Markdown>
+      );
+    }
+
+    return (
+      <TextInput
+        style={styles.editor}
+        multiline
+        value={savedTranscript}
+        onChangeText={handleTranscriptChange}
+        onSelectionChange={handleSelectionChange}
+        scrollEnabled={true}
+        textAlignVertical="top"
+        editable={true}
+      />
+    );
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -334,28 +445,44 @@ export default function App() {
         ) : (
           <Text style={styles.headerTitle}>New Recording</Text>
         )}
+        {route.params?.noteId && (
+          <TouchableOpacity
+            style={styles.summarizeButton}
+            onPress={handleSummarize}
+            disabled={isSummarizing}>
+            {isSummarizing ? (
+              <ActivityIndicator color={theme.colors.primary} />
+            ) : (
+              <>
+                <Icon
+                  name="text-box-check"
+                  size={24}
+                  color={theme.colors.primary}
+                />
+                <Text style={styles.summarizeButtonText}>Summarize</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        )}
       </View>
 
+      {/* Add a full-screen loader */}
+      {isSummarizing && (
+        <View style={styles.loaderOverlay}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={styles.loaderText}>Generating summary...</Text>
+        </View>
+      )}
+
       <View style={styles.contentContainer}>
-        {savedTranscript && (
-          <ScrollView
-            style={styles.scrollContainer}
-            contentContainerStyle={[
-              styles.scrollContent,
-              {paddingBottom: !recording && recordingPath ? 180 : 100},
-            ]}>
-            <TextInput
-              style={styles.editor}
-              multiline
-              value={savedTranscript}
-              onChangeText={text => dispatch(updateTranscript(text))}
-              onSelectionChange={handleSelectionChange}
-              scrollEnabled={true}
-              textAlignVertical="top"
-              editable={false}
-            />
-          </ScrollView>
-        )}
+        <ScrollView
+          style={styles.scrollContainer}
+          contentContainerStyle={[
+            styles.scrollContent,
+            {paddingBottom: !recording && recordingPath ? 180 : 100},
+          ]}>
+          {renderContent()}
+        </ScrollView>
 
         {!route.params?.noteId && (
           <View style={styles.emptyStateContainer}>
@@ -523,7 +650,7 @@ const styles = StyleSheet.create({
   },
   audioPlayerWrapper: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 40,
     left: 16,
     right: 16,
   },
@@ -595,5 +722,73 @@ const styles = StyleSheet.create({
     marginTop: 16,
     fontSize: 16,
     color: '#666',
+  },
+  summaryContainer: {
+    flex: 1,
+    padding: 20,
+  },
+  summaryTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#000',
+    marginBottom: 10,
+  },
+  summaryDate: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 20,
+  },
+  section: {
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#000',
+    marginBottom: 5,
+  },
+  bullet: {
+    fontSize: 14,
+    color: '#666',
+  },
+  subSection: {
+    marginLeft: 20,
+  },
+  subSectionTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#000',
+    marginBottom: 5,
+  },
+  subBullet: {
+    fontSize: 12,
+    color: '#666',
+  },
+  summarizeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 8,
+    marginLeft: 'auto',
+    gap: 8,
+  },
+  summarizeButtonText: {
+    color: theme.colors.primary,
+    fontSize: 16,
+  },
+  loaderOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1000,
+  },
+  loaderText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: theme.colors.primary,
   },
 });
