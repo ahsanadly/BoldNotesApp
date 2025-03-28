@@ -13,19 +13,19 @@ import {
 import Voice from '@react-native-voice/voice';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import {useDispatch, useSelector} from 'react-redux';
-import {updateTranscript} from '../store/slices/transcriptSlice';
-import {addNote} from '../store/slices/notesSlice';
-import {summarizeTextCohere} from '../utils/summariseText';
+import {updateTranscript} from '../../../store/slices/transcriptSlice';
+import {addNote} from '../../../store/slices/notesSlice';
+import {summarizeTextCohere} from '../../../utils/summariseText';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {theme} from '../constants/THEME';
+import {theme} from '../../../constants/THEME';
 import RNFS from 'react-native-fs';
 import {useNavigation} from '@react-navigation/native';
-import type {RootState} from '../store';
-import {generateUUID} from '../utils/idGenerator';
-import {TabSelector} from '../components/TabSelector';
-import {TextInputComponent} from '../components/TextInput';
+import type {RootState} from '../../../store';
+import {generateUUID} from '../../../utils/idGenerator';
+import {TabSelector} from '../../../components/TabSelector';
+import {TextInputComponent} from '../../../components/TextInput';
 
-export default function RecordingScreen() {
+export default function RecordingScreenAndroid() {
   const dispatch = useDispatch();
   const navigation = useNavigation();
   const savedTranscript = useSelector(

@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 10,
     paddingTop: Platform.OS === 'ios' ? 60 : 20,
     paddingBottom: 10,
     backgroundColor: '#fff',
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
     color: '#000',
-    marginLeft: 16,
+    marginLeft: 8,
   },
   backButton: {
     padding: 8,
