@@ -25,6 +25,16 @@ type RootStackParamList = {
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
+const EmptyState = () => (
+  <View style={styles.emptyState}>
+    <Icon name="note-text-outline" size={48} color="#ccc" />
+    <Text style={styles.emptyStateTitle}>No Notes Yet</Text>
+    <Text style={styles.emptyStateText}>
+      Tap the + button to create your first note
+    </Text>
+  </View>
+);
+
 export default function NotesListScreen() {
   const navigation = useNavigation<NavigationProp>();
   const notes = useSelector((state: RootState) => state.notes.notes);
@@ -65,16 +75,6 @@ export default function NotesListScreen() {
         </Text>
       </View>
     </TouchableOpacity>
-  );
-
-  const EmptyState = () => (
-    <View style={styles.emptyState}>
-      <Icon name="note-text-outline" size={48} color="#ccc" />
-      <Text style={styles.emptyStateTitle}>No Notes Yet</Text>
-      <Text style={styles.emptyStateText}>
-        Tap the + button to create your first note
-      </Text>
-    </View>
   );
 
   const handleLogout = () => {

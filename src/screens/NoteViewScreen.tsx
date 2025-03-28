@@ -251,17 +251,17 @@ const styles = StyleSheet.create({
   },
 });
 
-const markdownStyles = {
+const markdownStyles = StyleSheet.create({
   heading1: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: '#000',
     marginBottom: 10,
     marginTop: 20,
   },
   heading2: {
     fontSize: 20,
-    fontWeight: 'bold',
+    fontWeight: '600',
     color: '#222',
     marginBottom: 8,
     marginTop: 16,
@@ -279,10 +279,10 @@ const markdownStyles = {
     marginBottom: 4,
   },
   strong: {
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: '#000',
   },
   bullet_list: {
     marginLeft: 20,
   },
-};
+});

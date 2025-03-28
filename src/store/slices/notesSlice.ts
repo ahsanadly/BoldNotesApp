@@ -7,6 +7,7 @@ export interface Note {
   audioPath: string;
   date: string;
   duration: number;
+  summary?: string;
 }
 
 interface NotesState {

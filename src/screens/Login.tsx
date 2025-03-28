@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import {useDispatch} from 'react-redux';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import { setUser } from '../store/slices/authSlice';
+import {setUser} from '../store/slices/authSlice';
 import {theme} from '../constants/THEME';
 
 type Props = {

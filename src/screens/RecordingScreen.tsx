@@ -21,6 +21,7 @@ import {theme} from '../constants/THEME';
 import RNFS from 'react-native-fs';
 import {useNavigation} from '@react-navigation/native';
 import type {RootState} from '../store';
+import {generateUUID} from '../utils/idGenerator';
 
 export default function RecordingScreen() {
   const dispatch = useDispatch();
@@ -59,17 +60,6 @@ export default function RecordingScreen() {
     }
   }, [recording, animation]);
 
-  const generateUUID = () => {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(
-      /[xy]/g,
-      function (c) {
-        const r = (Math.random() * 16) | 0;
-        const v = c === 'x' ? r : (r & 0x3) | 0x8;
-        return v.toString(16);
-      },
-    );
-  };
-
   const requestPermissions = async () => {
     if (Platform.OS === 'android') {
       await PermissionsAndroid.requestMultiple([
@@ -105,7 +95,6 @@ export default function RecordingScreen() {
 
   const handleRecord = async () => {
     await requestPermissions();
-
     if (!recording) {
       setRecording(true);
       setIsProcessing(false);
@@ -116,7 +105,7 @@ export default function RecordingScreen() {
       });
 
       try {
-        const result = await audioRecorderPlayer.startRecorder(path);
+        await audioRecorderPlayer.startRecorder(path);
         Voice.onSpeechResults = event => {
           const newText = event.value?.[0] || '';
           if (!savedTranscript?.includes(newText)) {
@@ -133,22 +122,30 @@ export default function RecordingScreen() {
       }
     } else {
       setRecording(false);
+
+      if (!savedTranscript || savedTranscript.trim().length === 0) {
+        Alert.alert(
+          'No Speech Detected',
+          'No speech was detected during the recording. Please try again and make sure you speak clearly.',
+          [{text: 'OK'}],
+        );
+        dispatch(updateTranscript(''));
+        return;
+      }
+
       setIsProcessing(true);
 
       try {
         const result = await audioRecorderPlayer.stopRecorder();
         stopSpeechToText();
-
         await audioRecorderPlayer.startPlayer(result);
         audioRecorderPlayer.addPlayBackListener(async e => {
           const duration = Math.floor(e.duration / 1000);
           audioRecorderPlayer.stopPlayer();
           audioRecorderPlayer.removePlayBackListener();
-
           try {
             const summary = await summarizeTextCohere(savedTranscript);
             const newNoteId = generateUUID();
-
             dispatch(
               addNote({
                 id: newNoteId,
@@ -157,10 +154,9 @@ export default function RecordingScreen() {
                 audioPath: result,
                 date: new Date().toISOString(),
                 duration,
-                summary,
+                summary: summary,
               }),
             );
-
             dispatch(updateTranscript(''));
             navigation.goBack();
           } catch (error) {
@@ -179,6 +175,8 @@ export default function RecordingScreen() {
       }
     }
   };
+
+  const buttonBackgroundColor = recording ? '#ff4444' : theme.colors.primary;
 
   return (
     <View style={styles.container}>
@@ -211,9 +209,7 @@ export default function RecordingScreen() {
                   styles.recordButtonInner,
                   {
                     transform: [{scale: animation}],
-                    backgroundColor: recording
-                      ? '#ff4444'
-                      : theme.colors.primary,
+                    backgroundColor: buttonBackgroundColor,
                   },
                 ]}>
                 <Icon
