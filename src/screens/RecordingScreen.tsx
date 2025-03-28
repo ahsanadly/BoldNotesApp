@@ -22,6 +22,8 @@ import RNFS from 'react-native-fs';
 import {useNavigation} from '@react-navigation/native';
 import type {RootState} from '../store';
 import {generateUUID} from '../utils/idGenerator';
+import {TabSelector} from '../components/TabSelector';
+import {TextInputComponent} from '../components/TextInput';
 
 export default function RecordingScreen() {
   const dispatch = useDispatch();
@@ -34,6 +36,7 @@ export default function RecordingScreen() {
   const [animation] = useState(new Animated.Value(1));
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isProcessing, setIsProcessing] = useState(false);
+  const [activeTab, setActiveTab] = useState('voice');
 
   useEffect(() => {
     if (recording) {
@@ -176,6 +179,30 @@ export default function RecordingScreen() {
     }
   };
 
+  const handleTextSubmit = async (text: string) => {
+    setIsProcessing(true);
+    try {
+      const summary = await summarizeTextCohere(text);
+      const newNoteId = generateUUID();
+      dispatch(
+        addNote({
+          id: newNoteId,
+          title: text.slice(0, 30) + '...',
+          text: text,
+          date: new Date().toISOString(),
+          duration: 0,
+          audioPath: '',
+          summary: summary,
+        }),
+      );
+      navigation.goBack();
+    } catch (error) {
+      console.error('Error generating summary:', error);
+      setIsProcessing(false);
+      Alert.alert('Error', 'Failed to generate summary. Please try again.');
+    }
+  };
+
   const buttonBackgroundColor = recording ? '#ff4444' : theme.colors.primary;
 
   return (
@@ -190,15 +217,24 @@ export default function RecordingScreen() {
         <Text style={styles.headerTitle}>New Recording</Text>
       </View>
 
+      <TabSelector
+        tabs={[
+          {id: 'voice', label: 'Voice'},
+          {id: 'text', label: 'Text'},
+        ]}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+      />
+
       <View style={styles.contentContainer}>
         {isProcessing ? (
           <View style={styles.loaderOverlay}>
             <ActivityIndicator size="large" color={theme.colors.primary} />
             <Text style={styles.loaderText}>
-              Processing recording and generating summary...
+              Processing and generating summary...
             </Text>
           </View>
-        ) : (
+        ) : activeTab === 'voice' ? (
           <View style={styles.emptyStateContainer}>
             <TouchableOpacity
               onPress={handleRecord}
@@ -223,6 +259,11 @@ export default function RecordingScreen() {
               {recording ? 'Recording...' : 'Tap to start recording'}
             </Text>
           </View>
+        ) : (
+          <TextInputComponent
+            onSubmit={handleTextSubmit}
+            isProcessing={isProcessing}
+          />
         )}
       </View>
     </View>

@@ -115,52 +115,54 @@ export default function NoteViewScreen() {
         )}
       </ScrollView>
 
-      <View style={styles.audioPlayerWrapper}>
-        <View style={styles.audioPlayerContainer}>
-          <View style={styles.audioControls}>
-            <TouchableOpacity
-              onPress={() => handleSkip(-5)}
-              style={styles.controlButton}>
-              <Icon name="rewind-5" size={22} color={theme.colors.primary} />
-            </TouchableOpacity>
+      {duration !== 0 && (
+        <View style={styles.audioPlayerWrapper}>
+          <View style={styles.audioPlayerContainer}>
+            <View style={styles.audioControls}>
+              <TouchableOpacity
+                onPress={() => handleSkip(-5)}
+                style={styles.controlButton}>
+                <Icon name="rewind-5" size={22} color={theme.colors.primary} />
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={handlePlayRecording}
-              style={styles.playPauseButton}>
-              <Icon
-                name={isPlaying ? 'pause' : 'play'}
-                size={24}
-                color="white"
+              <TouchableOpacity
+                onPress={handlePlayRecording}
+                style={styles.playPauseButton}>
+                <Icon
+                  name={isPlaying ? 'pause' : 'play'}
+                  size={24}
+                  color="white"
+                />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => handleSkip(5)}
+                style={styles.controlButton}>
+                <Icon
+                  name="fast-forward-5"
+                  size={22}
+                  color={theme.colors.primary}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.progressContainer}>
+              <Text style={styles.timeText}>{formatTime(currentPosition)}</Text>
+              <Slider
+                style={styles.progressBar}
+                minimumValue={0}
+                maximumValue={duration}
+                value={currentPosition}
+                onSlidingComplete={handleSeek}
+                minimumTrackTintColor={theme.colors.primary}
+                maximumTrackTintColor="#ddd"
+                thumbTintColor={theme.colors.primary}
               />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => handleSkip(5)}
-              style={styles.controlButton}>
-              <Icon
-                name="fast-forward-5"
-                size={22}
-                color={theme.colors.primary}
-              />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.progressContainer}>
-            <Text style={styles.timeText}>{formatTime(currentPosition)}</Text>
-            <Slider
-              style={styles.progressBar}
-              minimumValue={0}
-              maximumValue={duration}
-              value={currentPosition}
-              onSlidingComplete={handleSeek}
-              minimumTrackTintColor={theme.colors.primary}
-              maximumTrackTintColor="#ddd"
-              thumbTintColor={theme.colors.primary}
-            />
-            <Text style={styles.timeText}>{formatTime(duration)}</Text>
+              <Text style={styles.timeText}>{formatTime(duration)}</Text>
+            </View>
           </View>
         </View>
-      </View>
+      )}
     </View>
   );
 }

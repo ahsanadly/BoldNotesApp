@@ -37,7 +37,6 @@ export const summarizeTextCohere = async (text: string): Promise<string> => {
         Format the output using markdown with the following structure:
 
         # Main Title of Discussion
-        Created on [current_date]
         
         ## Major Topic 1
         - Key point about the topic
