@@ -9,37 +9,25 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useNavigation} from '@react-navigation/native';
+import {useSelector, useDispatch} from 'react-redux';
+import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
+import {RootState} from '../store';
+import {Note, resetNotes} from '../store/slices/notesSlice';
+import {resetTranscript} from '../store/slices/transcriptSlice';
+import {logout} from '../store/slices/authSlice';
 
-type Note = {
-  id: string;
-  title: string;
-  text: string;
-  date: string;
-  duration?: number; // audio duration in seconds
-  audioPath?: string;
+type RootStackParamList = {
+  Home: {noteId: string} | undefined;
+  NotesList: undefined;
 };
 
-export default function NotesListScreen() {
-  const navigation = useNavigation();
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-  // Temporary mock data - we'll replace this with Redux state later
-  const notes: Note[] = [
-    {
-      id: '1',
-      title: 'Meeting with Team',
-      text: 'Discussed project timeline and deliverables...',
-      date: '2024-02-20',
-      duration: 125, // 2:05 minutes
-    },
-    {
-      id: '2',
-      title: 'Ideas for New Feature',
-      text: 'User authentication flow needs to be...',
-      date: '2024-02-19',
-      duration: 85, // 1:25 minutes
-    },
-  ];
+export default function NotesListScreen() {
+  const navigation = useNavigation<NavigationProp>();
+  const notes = useSelector((state: RootState) => state.notes.notes);
+  const dispatch = useDispatch();
 
   const formatDate = (dateString: string) => {
     const options: Intl.DateTimeFormatOptions = {
@@ -69,32 +57,55 @@ export default function NotesListScreen() {
       <Text style={styles.notePreview} numberOfLines={2}>
         {item.text}
       </Text>
-      {item.duration && (
-        <View style={styles.audioIndicator}>
-          <Icon name="microphone" size={16} color={theme.colors.primary} />
-          <Text style={styles.audioDuration}>
-            {formatDuration(item.duration)}
-          </Text>
-        </View>
-      )}
+      <View style={styles.audioIndicator}>
+        <Icon name="microphone" size={16} color={theme.colors.primary} />
+        <Text style={styles.audioDuration}>
+          {formatDuration(item.duration)}
+        </Text>
+      </View>
     </TouchableOpacity>
   );
+
+  const EmptyState = () => (
+    <View style={styles.emptyState}>
+      <Icon name="note-text-outline" size={48} color="#ccc" />
+      <Text style={styles.emptyStateTitle}>No Notes Yet</Text>
+      <Text style={styles.emptyStateText}>
+        Tap the + button to create your first note
+      </Text>
+    </View>
+  );
+
+  const handleLogout = () => {
+    dispatch(logout());
+    dispatch(resetNotes());
+    dispatch(resetTranscript());
+  };
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>My Notes</Text>
-        <TouchableOpacity
-          style={styles.newButton}
-          onPress={() => navigation.navigate('Home')}>
-          <Icon name="plus" size={24} color="white" />
-        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Bold Notes</Text>
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity
+            style={styles.newButton}
+            onPress={() => navigation.navigate('Home')}>
+            <Icon name="plus" size={24} color="white" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => handleLogout()}>
+            <Icon name="logout" size={24} color={theme.colors.primary} />
+          </TouchableOpacity>
+        </View>
       </View>
       <FlatList
         data={notes}
         renderItem={renderItem}
         keyExtractor={item => item.id}
-        contentContainerStyle={styles.listContainer}
+        contentContainerStyle={[
+          styles.listContainer,
+          notes.length === 0 && styles.emptyListContainer,
+        ]}
+        ListEmptyComponent={EmptyState}
       />
     </View>
   );
@@ -122,8 +133,8 @@ const styles = StyleSheet.create({
     color: '#000',
   },
   newButton: {
-    width: 40,
-    height: 40,
+    width: 30,
+    height: 30,
     borderRadius: 20,
     backgroundColor: theme.colors.primary,
     justifyContent: 'center',
@@ -171,5 +182,31 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: theme.colors.primary,
     marginLeft: 4,
+  },
+  emptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  emptyStateTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#666',
+    marginTop: 16,
+  },
+  emptyStateText: {
+    fontSize: 14,
+    color: '#999',
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  emptyListContainer: {
+    flex: 1,
+  },
+  buttonContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
 });

@@ -16,14 +16,25 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {summarizeTextCohere} from '../utils/summariseText';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useDispatch, useSelector} from 'react-redux';
-import {updateTranscript} from '../store/slices/transcriptSlice';
+import {
+  resetTranscript,
+  updateTranscript,
+} from '../store/slices/transcriptSlice';
 import {RootState} from '../store';
 import {theme} from '../constants/THEME';
 import {logout} from '../store/slices/authSlice';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import Slider from '@react-native-community/slider';
 import RNFS from 'react-native-fs';
-import {useNavigation} from '@react-navigation/native';
+import {useNavigation, RouteProp, useRoute} from '@react-navigation/native';
+import {addNote, resetNotes} from '../store/slices/notesSlice';
+
+type RootStackParamList = {
+  Home: {noteId?: string};
+  NotesList: undefined;
+};
+
+type HomeScreenRouteProp = RouteProp<RootStackParamList, 'Home'>;
 
 export default function App() {
   const dispatch = useDispatch();
@@ -31,6 +42,8 @@ export default function App() {
     (state: RootState) => state.transcript.text,
   );
   const navigation = useNavigation();
+  const route = useRoute<HomeScreenRouteProp>();
+  const notes = useSelector((state: RootState) => state.notes.notes);
 
   // Speech recognition states
   const [recording, setRecording] = useState(false);
@@ -70,6 +83,28 @@ export default function App() {
     }
   }, [recording, animation]);
 
+  useEffect(() => {
+    if (route.params?.noteId) {
+      const existingNote = notes.find(note => note.id === route.params.noteId);
+      if (existingNote) {
+        console.log('Loading note with audio path:', existingNote.audioPath);
+        dispatch(updateTranscript(existingNote.text));
+        setRecordingPath(existingNote.audioPath);
+        setDuration(existingNote.duration);
+        setCurrentPosition(0);
+        if (isPlaying) {
+          audioRecorderPlayer.stopPlayer();
+          setIsPlaying(false);
+        }
+      }
+    } else {
+      dispatch(updateTranscript(''));
+      setRecordingPath('');
+      setDuration(0);
+      setCurrentPosition(0);
+    }
+  }, [route.params?.noteId]);
+
   const startSpeechToText = async () => {
     try {
       await Voice.start('en-US');
@@ -87,20 +122,40 @@ export default function App() {
     }
   };
 
+  const generateUUID = () => {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(
+      /[xy]/g,
+      function (c) {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      },
+    );
+  };
+
   const handleRecord = async () => {
+    if (route.params?.noteId) {
+      Alert.alert(
+        'Cannot Record',
+        'Recording is disabled while viewing an existing note.',
+        [{text: 'OK'}],
+      );
+      return;
+    }
+
     await requestPermissions();
     if (!recording) {
       setRecording(true);
+      const timestamp = new Date().getTime();
       const path = Platform.select({
-        ios: 'recording.m4a',
-        android: `${RNFS.CachesDirectoryPath}/recording.mp3`,
+        ios: `recording_${timestamp}.m4a`,
+        android: `${RNFS.CachesDirectoryPath}/recording_${timestamp}.mp3`,
       });
 
       try {
-        // Start audio recording
-        await audioRecorderPlayer.startRecorder(path);
-        setRecordingPath(''); // Clear existing path while recording
-        // Start speech recognition
+        const result = await audioRecorderPlayer.startRecorder(path);
+        setRecordingPath('');
+
         Voice.onSpeechResults = event => {
           const newText = event.value?.[0] || '';
           if (!savedTranscript?.includes(newText)) {
@@ -117,19 +172,37 @@ export default function App() {
     } else {
       setRecording(false);
       try {
-        // Stop audio recording
         const result = await audioRecorderPlayer.stopRecorder();
         setRecordingPath(result);
 
-        // Get initial duration
+        // Get duration
         await audioRecorderPlayer.startPlayer(result);
         audioRecorderPlayer.addPlayBackListener(e => {
-          setDuration(e.duration / 1000);
+          const duration = Math.floor(e.duration / 1000);
           audioRecorderPlayer.stopPlayer();
           audioRecorderPlayer.removePlayBackListener();
+
+          // Create new note
+          const title = savedTranscript
+            ? savedTranscript.slice(0, 30) + '...'
+            : 'New Recording';
+
+          const newNoteId = generateUUID();
+          dispatch(
+            addNote({
+              id: newNoteId,
+              title,
+              text: savedTranscript || '',
+              audioPath: result,
+              date: new Date().toISOString(),
+              duration,
+            }),
+          );
+
+          // Navigate to the newly created note
+          navigation.setParams({noteId: newNoteId});
         });
 
-        // Stop speech recognition
         stopSpeechToText();
       } catch (error) {
         console.error('Error stopping recording:', error);
@@ -139,6 +212,8 @@ export default function App() {
 
   const handleLogout = () => {
     dispatch(logout());
+    dispatch(resetNotes());
+    dispatch(resetTranscript());
   };
 
   const handleSelectionChange = (event: any) => {
@@ -183,6 +258,7 @@ export default function App() {
 
   const handlePlayRecording = async () => {
     if (!recordingPath) {
+      console.log('No recording path available');
       return;
     }
 
@@ -192,6 +268,7 @@ export default function App() {
         setIsPlaying(false);
       } else {
         setIsPlaying(true);
+        console.log('Playing audio from path:', recordingPath);
         await audioRecorderPlayer.startPlayer(recordingPath);
 
         audioRecorderPlayer.addPlayBackListener(e => {
@@ -237,15 +314,12 @@ export default function App() {
 
   useEffect(() => {
     return () => {
-      if (recording) {
-        audioRecorderPlayer.stopRecorder();
-      }
       if (isPlaying) {
         audioRecorderPlayer.stopPlayer();
         audioRecorderPlayer.removePlayBackListener();
       }
     };
-  }, [recording, isPlaying, audioRecorderPlayer]);
+  }, [isPlaying, audioRecorderPlayer]);
 
   return (
     <View style={styles.container}>
@@ -254,45 +328,37 @@ export default function App() {
           onPress={() => navigation.goBack()}
           style={styles.backButton}>
           <Icon name="arrow-left" size={24} color={theme.colors.primary} />
-          <Text style={styles.headerTitle}>Bold Notes</Text>
         </TouchableOpacity>
-        <View style={styles.headerButtons}>
-          <TouchableOpacity
-            onPress={handleSummarize}
-            style={styles.headerButton}>
-            <Icon
-              name="text-box-check"
-              size={24}
-              color={theme.colors.primary}
-            />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-            <Icon name="logout" size={24} color={theme.colors.primary} />
-          </TouchableOpacity>
-        </View>
+        {route.params?.noteId ? (
+          <Text style={styles.headerTitle}>View Note</Text>
+        ) : (
+          <Text style={styles.headerTitle}>New Recording</Text>
+        )}
       </View>
 
       <View style={styles.contentContainer}>
-        <ScrollView
-          style={styles.scrollContainer}
-          contentContainerStyle={[
-            styles.scrollContent,
-            {paddingBottom: !recording && recordingPath ? 180 : 100},
-          ]}>
-          <TextInput
-            style={styles.editor}
-            multiline
-            value={savedTranscript}
-            onChangeText={text => dispatch(updateTranscript(text))}
-            onSelectionChange={handleSelectionChange}
-            scrollEnabled={true}
-            textAlignVertical="top"
-            placeholder="Start typing or talking..."
-          />
-        </ScrollView>
+        {savedTranscript && (
+          <ScrollView
+            style={styles.scrollContainer}
+            contentContainerStyle={[
+              styles.scrollContent,
+              {paddingBottom: !recording && recordingPath ? 180 : 100},
+            ]}>
+            <TextInput
+              style={styles.editor}
+              multiline
+              value={savedTranscript}
+              onChangeText={text => dispatch(updateTranscript(text))}
+              onSelectionChange={handleSelectionChange}
+              scrollEnabled={true}
+              textAlignVertical="top"
+              editable={false}
+            />
+          </ScrollView>
+        )}
 
-        {(recording || !recordingPath) && (
-          <View style={styles.micButtonContainer}>
+        {!route.params?.noteId && (
+          <View style={styles.emptyStateContainer}>
             <TouchableOpacity
               onPress={handleRecord}
               style={styles.recordButton}>
@@ -308,11 +374,14 @@ export default function App() {
                 ]}>
                 <Icon
                   name={recording ? 'microphone' : 'microphone-outline'}
-                  size={32}
+                  size={40}
                   color="white"
                 />
               </Animated.View>
             </TouchableOpacity>
+            <Text style={styles.emptyStateText}>
+              {recording ? 'Recording...' : 'Tap to start recording'}
+            </Text>
           </View>
         )}
 
@@ -383,7 +452,6 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingTop: Platform.OS === 'ios' ? 60 : 20,
     paddingBottom: 10,
@@ -447,9 +515,9 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   recordButtonInner: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -517,5 +585,15 @@ const styles = StyleSheet.create({
     padding: 8,
     flexDirection: 'row',
     gap: 10,
+  },
+  emptyStateContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyStateText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#666',
   },
 });
