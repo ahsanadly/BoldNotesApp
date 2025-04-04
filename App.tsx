@@ -23,9 +23,14 @@ import OnboardingScreen from './src/screens/OnboardingScreen';
 const Stack = createNativeStackNavigator();
 
 function AuthStack() {
+  const onboardingComplete = useSelector(
+    (state: RootState) => state.auth.onboardingComplete,
+  );
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
-      <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+      {!onboardingComplete && (
+        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+      )}
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="Signup" component={SignupScreen} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />

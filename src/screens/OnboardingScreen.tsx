@@ -7,9 +7,9 @@ import {
   TouchableOpacity,
   Dimensions,
 } from 'react-native';
-import {useNavigation} from '@react-navigation/native';
-import {useDispatch} from 'react-redux';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {useDispatch} from 'react-redux';
+import {setOnboardingComplete} from '../store/slices/authSlice';
 
 const {width} = Dimensions.get('window');
 
@@ -43,6 +43,7 @@ type Props = {
 const OnboardingScreen = ({navigation}: Props) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [fadeAnim] = useState(new Animated.Value(1));
+  const dispatch = useDispatch();
 
   const fadeOut = () => {
     Animated.timing(fadeAnim, {
@@ -62,7 +63,7 @@ const OnboardingScreen = ({navigation}: Props) => {
 
   const handleNext = () => {
     if (currentIndex === onboardingSteps.length - 1) {
-      // dispatch(setOnboardingComplete(true));
+      dispatch(setOnboardingComplete(true));
       navigation.navigate('Login');
       return;
     }
