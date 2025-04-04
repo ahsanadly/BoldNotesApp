@@ -275,7 +275,7 @@ export default function RecordingScreenAndroid() {
               id: newNoteId,
               title: savedTranscript.slice(0, 30) + '...',
               text: savedTranscript || '',
-              audioPath: recordingPath,
+              audio_url: recordingPath,
               created_at: new Date().toISOString(),
               duration,
               summary: summary,
@@ -304,7 +304,7 @@ export default function RecordingScreenAndroid() {
           text: text,
           created_at: new Date().toISOString(),
           duration: 0,
-          audioPath: '',
+          audio_url: '',
           summary: summary,
         }),
       );

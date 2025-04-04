@@ -229,7 +229,7 @@ export default function RecordingScreeniOS() {
               id: noteData.id,
               title: noteData.title,
               text: noteData.text,
-              audioPath: publicURL.publicUrl,
+              audio_url: publicURL.publicUrl,
               created_at: noteData.created_at,
               duration: noteData.duration,
               summary: noteData.summary,
@@ -262,7 +262,7 @@ export default function RecordingScreeniOS() {
           text: text,
           created_at: new Date().toISOString(),
           duration: 0,
-          audioPath: '',
+          audio_url: '',
           summary: summary,
         }),
       );

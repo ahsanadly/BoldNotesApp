@@ -48,9 +48,10 @@ export default function NoteViewScreen() {
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
+  console.log('🚀 ~ handlePlayRecording ~ currentNote:', currentNote);
 
   const handlePlayRecording = async () => {
-    if (!currentNote?.audioPath) {
+    if (!currentNote?.audio_url) {
       console.log('No audio path available');
       return;
     }
@@ -61,7 +62,7 @@ export default function NoteViewScreen() {
         setIsPlaying(false);
       } else {
         setIsPlaying(true);
-        await audioRecorderPlayer.startPlayer(currentNote.audioPath);
+        await audioRecorderPlayer.startPlayer(currentNote.audio_url);
 
         audioRecorderPlayer.addPlayBackListener(e => {
           setCurrentPosition(e.currentPosition / 1000);
