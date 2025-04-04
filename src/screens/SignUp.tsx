@@ -66,7 +66,7 @@ export default function SignupScreen({navigation}: Props) {
       setLoading(true);
       setErrors({});
 
-      const {data, error} = await supabase.auth.signUp({
+      const {error} = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -74,7 +74,9 @@ export default function SignupScreen({navigation}: Props) {
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
       // Show success message
       setErrors({

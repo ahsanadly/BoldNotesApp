@@ -39,7 +39,7 @@ function AuthStack() {
 }
 
 const linking: LinkingOptions<any> = {
-  prefixes: ['boldnotes://', 'https://boldnotes.com'], // Add your web domain if you have one
+  prefixes: ['boldnotes://', 'https://boldnotes.com'],
   config: {
     screens: {
       Auth: {

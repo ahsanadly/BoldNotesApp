@@ -81,7 +81,9 @@ const OnboardingScreen = ({navigation}: Props) => {
   };
 
   const handleBack = () => {
-    if (currentIndex === 0) return;
+    if (currentIndex === 0) {
+      return;
+    }
 
     fadeOut();
     setTimeout(() => {

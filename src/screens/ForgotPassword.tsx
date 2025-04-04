@@ -51,7 +51,9 @@ export default function ForgotPasswordScreen({navigation}: Props) {
         redirectTo: 'boldnotes://reset-password',
       });
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
       // Show success message
       setErrors({
