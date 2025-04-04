@@ -8,6 +8,8 @@ import {
   Platform,
   ActivityIndicator,
   RefreshControl,
+  Alert,
+  TextInput,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useNavigation} from '@react-navigation/native';
@@ -20,6 +22,7 @@ import {resetTranscript} from '../store/slices/transcriptSlice';
 import {logout} from '../store/slices/authSlice';
 import {supabase} from '../lib/supabase';
 import moment from 'moment';
+import {Swipeable} from 'react-native-gesture-handler';
 
 type RootStackParamList = {
   Recording: undefined;
@@ -53,29 +56,129 @@ export default function NotesListScreen() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const deleteNote = async (noteId: string) => {
+    Alert.alert(
+      'Delete Note',
+      'Are you sure you want to delete this note? This action cannot be undone.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            const updatedNotes = notes.filter(note => note.id !== noteId);
+            dispatch(setNotes(updatedNotes));
+
+            try {
+              const {error: noteError} = await supabase
+                .from('notes')
+                .delete()
+                .eq('id', noteId);
+
+              if (noteError) throw noteError;
+
+              const {error: storageError} = await supabase.storage
+                .from('recordings')
+                .remove([`${noteId}.m4a`]);
+
+              if (storageError) throw storageError;
+            } catch (error) {
+              console.error('Error deleting note:', error);
+              await fetchNotes();
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const editNoteTitle = async (noteId: string, currentTitle: string) => {
+    Alert.prompt(
+      'Edit Note Title',
+      'Enter new title for the note',
+      async newTitle => {
+        if (newTitle && newTitle !== currentTitle) {
+          const updatedNotes = notes.map(note =>
+            note.id === noteId ? {...note, title: newTitle} : note,
+          );
+          dispatch(setNotes(updatedNotes));
+
+          try {
+            const {error} = await supabase
+              .from('notes')
+              .update({title: newTitle})
+              .eq('id', noteId);
+
+            if (error) throw error;
+          } catch (error) {
+            console.error('Error updating note title:', error);
+            await fetchNotes();
+          }
+        }
+      },
+      'plain-text',
+      currentTitle,
+    );
+  };
+
+  const renderRightActions = (item: Note, dragX: any, swipeableRow: any) => {
+    return (
+      <View style={styles.swipeableContainer}>
+        <TouchableOpacity
+          style={styles.deleteAction}
+          onPress={() => {
+            swipeableRow.close();
+            deleteNote(item.id);
+          }}>
+          <Icon name="delete-outline" size={28} color="#FF3B30" />
+          <Text style={styles.deleteActionText}>Delete</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.editAction}
+          onPress={() => {
+            swipeableRow.close();
+            editNoteTitle(item.id, item.title);
+          }}>
+          <Icon name="pencil-outline" size={28} color="#007AFF" />
+          <Text style={styles.editActionText}>Edit</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
   const renderItem = ({item}: {item: Note}) => {
     return (
-      <TouchableOpacity
-        style={styles.noteCard}
-        onPress={() => navigation.navigate('NoteView', {noteId: item.id})}>
-        <View style={styles.noteHeader}>
-          <Text style={styles.noteTitle} numberOfLines={1}>
-            {item.title}
+      <Swipeable
+        renderRightActions={(progress, dragX, swipeableRow) =>
+          renderRightActions(item, dragX, swipeableRow)
+        }
+        rightThreshold={40}
+        overshootRight={false}>
+        <TouchableOpacity
+          style={styles.noteCard}
+          onPress={() => navigation.navigate('NoteView', {noteId: item.id})}>
+          <View style={styles.noteHeader}>
+            <Text style={styles.noteTitle} numberOfLines={1}>
+              {item.title}
+            </Text>
+            <Text style={styles.noteDate}>
+              {moment(item.created_at).fromNow()}
+            </Text>
+          </View>
+          <Text style={styles.notePreview} numberOfLines={2}>
+            {item.text}
           </Text>
-          <Text style={styles.noteDate}>
-            {moment(item.created_at).fromNow()}
-          </Text>
-        </View>
-        <Text style={styles.notePreview} numberOfLines={2}>
-          {item.text}
-        </Text>
-        <View style={styles.audioIndicator}>
-          <Icon name="microphone" size={16} color={theme.colors.primary} />
-          <Text style={styles.audioDuration}>
-            {formatDuration(item.duration)}
-          </Text>
-        </View>
-      </TouchableOpacity>
+          <View style={styles.audioIndicator}>
+            <Icon name="microphone" size={16} color={theme.colors.primary} />
+            <Text style={styles.audioDuration}>
+              {formatDuration(item.duration)}
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </Swipeable>
     );
   };
 
@@ -263,5 +366,32 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  swipeableContainer: {
+    flexDirection: 'row',
+    marginBottom: 12,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+  },
+  deleteAction: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 20,
+  },
+  editAction: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  deleteActionText: {
+    color: '#FF3B30',
+    fontSize: 12,
+    marginTop: 4,
+    fontWeight: '600',
+  },
+  editActionText: {
+    color: '#007AFF',
+    fontSize: 12,
+    marginTop: 4,
+    fontWeight: '600',
   },
 });
