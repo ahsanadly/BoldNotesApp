@@ -1,47 +1,121 @@
-import React from 'react';
-import {NavigationContainer} from '@react-navigation/native';
+import React, {useEffect} from 'react';
+import {NavigationContainer, LinkingOptions} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
-import {Provider} from 'react-redux';
-import {store, persistor} from './src/store';
+import {Provider, useSelector} from 'react-redux';
+import {store, persistor, RootState} from './src/store';
 import 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {Platform, StyleSheet} from 'react-native';
+import {Platform, StyleSheet, Linking} from 'react-native';
 import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
 import NoteViewScreen from './src/screens/NoteViewScreen';
 import RecordingScreeniOS from './src/screens/RecordingScreen/ios';
 import RecordingScreenAndroid from './src/screens/RecordingScreen/android';
+import LoginScreen from './src/screens/Login';
+import SignupScreen from './src/screens/SignUp';
+import ForgotPasswordScreen from './src/screens/ForgotPassword';
+import {supabase} from './src/lib/supabase';
+import {useDispatch} from 'react-redux';
+import {logout, setUser} from './src/store/slices/authSlice';
 
 const Stack = createNativeStackNavigator();
 
-// function AuthStack() {
-//   return (
-//     <Stack.Navigator screenOptions={{headerShown: false}}>
-//       <Stack.Screen name="Login" component={LoginScreen} />
-//       <Stack.Screen name="Signup" component={SignupScreen} />
-//     </Stack.Navigator>
-//   );
-// }
+function AuthStack() {
+  return (
+    <Stack.Navigator screenOptions={{headerShown: false}}>
+      <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen name="Signup" component={SignupScreen} />
+      <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+    </Stack.Navigator>
+  );
+}
+
+const linking: LinkingOptions<any> = {
+  prefixes: ['boldnotes://', 'https://boldnotes.com'], // Add your web domain if you have one
+  config: {
+    screens: {
+      Auth: {
+        screens: {
+          Login: 'login',
+          Signup: 'signup',
+          ForgotPassword: 'reset-password',
+        },
+      },
+      NotesList: 'notes',
+      Recording: 'recording',
+      NoteView: 'note',
+    },
+  },
+  async getInitialURL() {
+    // Get the deep link used to open the app
+    const url = await Linking.getInitialURL();
+
+    if (url != null) {
+      return url;
+    }
+
+    return null;
+  },
+  subscribe(listener) {
+    const linkingSubscription = Linking.addEventListener('url', ({url}) => {
+      listener(url);
+    });
+
+    return () => {
+      linkingSubscription.remove();
+    };
+  },
+};
 
 function RootNavigator() {
-  // const isAuthenticated = useSelector(
-  //   (state: RootState) => state.auth.isAuthenticated,
-  // );
+  const isAuthenticated = useSelector(
+    (state: RootState) => state.auth.isAuthenticated,
+  );
+  const dispatch = useDispatch();
+
+  useEffect(() => {
+    // Listen for auth state changes
+    const {
+      data: {subscription},
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session?.user) {
+        // Handle successful sign in
+        dispatch(
+          setUser({
+            email: session.user.email,
+            id: session.user.id,
+          }),
+        );
+      } else if (event === 'SIGNED_OUT') {
+        // Handle sign out
+        dispatch(logout());
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [dispatch]);
 
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
-      {/* {!isAuthenticated ? (
+      {!isAuthenticated ? (
         <Stack.Screen name="Auth" component={AuthStack} />
-      ) : ( */}
-      <Stack.Screen name="NotesList" component={NotesListScreen} />
-      <Stack.Screen
-        name="Recording"
-        component={
-          Platform.OS === 'ios' ? RecordingScreeniOS : RecordingScreenAndroid
-        }
-      />
-      <Stack.Screen name="NoteView" component={NoteViewScreen} />
+      ) : (
+        <>
+          <Stack.Screen name="NotesList" component={NotesListScreen} />
+          <Stack.Screen
+            name="Recording"
+            component={
+              Platform.OS === 'ios'
+                ? RecordingScreeniOS
+                : RecordingScreenAndroid
+            }
+          />
+          <Stack.Screen name="NoteView" component={NoteViewScreen} />
+        </>
+      )}
     </Stack.Navigator>
   );
 }
@@ -51,7 +125,7 @@ export default function App() {
     <GestureHandlerRootView style={styles.container}>
       <Provider store={store}>
         <PersistGate loading={null} persistor={persistor}>
-          <NavigationContainer>
+          <NavigationContainer linking={linking}>
             <RootNavigator />
           </NavigationContainer>
         </PersistGate>

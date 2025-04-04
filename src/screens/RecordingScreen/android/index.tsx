@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import Voice from '@react-native-voice/voice';
+import Voice, {SpeechResultsEvent} from '@react-native-voice/voice';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import {useDispatch, useSelector} from 'react-redux';
 import {updateTranscript} from '../../../store/slices/transcriptSlice';
@@ -37,6 +37,7 @@ export default function RecordingScreenAndroid() {
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeTab, setActiveTab] = useState('voice');
+  const [recordingPath, setRecordingPath] = useState<string | null>(null);
 
   useEffect(() => {
     if (recording) {
@@ -64,11 +65,57 @@ export default function RecordingScreenAndroid() {
   }, [recording, animation]);
 
   useEffect(() => {
+    let isMounted = true;
+
     const initializeVoice = async () => {
+      if (!Voice) {
+        console.error('Voice module is not loaded');
+        return;
+      }
+
       try {
+        // Check if Google app is installed (required for speech recognition)
+        const isGoogleVoiceAvailable = await new Promise(resolve => {
+          Voice.isAvailable()
+            .then(() => resolve(true))
+            .catch(() => resolve(false));
+        });
+
+        if (!isGoogleVoiceAvailable) {
+          Alert.alert(
+            'Speech Recognition Unavailable',
+            'Please make sure the Google app is installed and up to date.',
+            [
+              {
+                text: 'OK',
+                onPress: () => navigation.goBack(),
+              },
+            ],
+          );
+          return;
+        }
+
+        // First destroy any existing instance
         await Voice.destroy();
         await Voice.removeAllListeners();
-        Voice.onSpeechResults = event => {
+
+        // Set up event handlers
+        Voice.onSpeechStart = () => {
+          if (isMounted) console.log('Speech started');
+        };
+        Voice.onSpeechEnd = () => {
+          if (isMounted) console.log('Speech ended');
+        };
+        Voice.onSpeechError = error => {
+          if (isMounted) {
+            console.error('Speech error:', error);
+            if (error.error?.message) {
+              Alert.alert('Speech Error', error.error.message);
+            }
+          }
+        };
+        Voice.onSpeechResults = (event: SpeechResultsEvent) => {
+          if (!isMounted) return;
           const newText = event.value?.[0] || '';
           if (!savedTranscript?.includes(newText)) {
             const updatedTranscript = savedTranscript
@@ -79,51 +126,89 @@ export default function RecordingScreenAndroid() {
         };
       } catch (e) {
         console.error('Error initializing Voice:', e);
+        if (isMounted) {
+          Alert.alert(
+            'Voice Recognition Error',
+            'Please make sure you have granted microphone permissions and the Google app is installed.',
+            [
+              {
+                text: 'Open Settings',
+                onPress: () => {
+                  // Open app settings
+                  if (Platform.OS === 'android') {
+                    PermissionsAndroid.openSettings();
+                  }
+                },
+              },
+              {
+                text: 'Cancel',
+                style: 'cancel',
+              },
+            ],
+          );
+        }
       }
     };
 
-    initializeVoice();
+    // Add a delay before initialization
+    setTimeout(() => {
+      if (isMounted) {
+        initializeVoice();
+      }
+    }, 500);
 
     return () => {
-      Voice.destroy().then(() => {
-        Voice.removeAllListeners();
-      });
+      isMounted = false;
+      if (Voice) {
+        Voice.destroy().then(() => {
+          Voice.removeAllListeners();
+        });
+      }
     };
-  }, []);
+  }, [dispatch, savedTranscript, navigation]);
 
   const requestPermissions = async () => {
-    if (Platform.OS === 'android') {
-      try {
-        const granted = await PermissionsAndroid.requestMultiple([
-          PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-          PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
-          PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
-        ]);
+    try {
+      const granted = await PermissionsAndroid.requestMultiple([
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+        PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
+        PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
+      ]);
 
-        const audioGranted =
-          granted['android.permission.RECORD_AUDIO'] ===
-          PermissionsAndroid.RESULTS.GRANTED;
-        if (!audioGranted) {
-          Alert.alert(
-            'Permission Required',
-            'Microphone permission is required to record audio.',
-          );
-          return false;
-        }
-        return true;
-      } catch (err) {
-        console.error('Permission request error:', err);
+      const audioGranted =
+        granted['android.permission.RECORD_AUDIO'] ===
+        PermissionsAndroid.RESULTS.GRANTED;
+      if (!audioGranted) {
+        Alert.alert(
+          'Permission Required',
+          'Microphone permission is required to record audio.',
+        );
         return false;
       }
+      return true;
+    } catch (err) {
+      console.error('Permission request error:', err);
+      return false;
     }
-    return true;
   };
 
   const startSpeechToText = async () => {
     try {
+      const isAvailable = await Voice.isAvailable();
+      if (!isAvailable) {
+        Alert.alert(
+          'Speech Recognition Unavailable',
+          'Please make sure the Google app is installed and up to date.',
+        );
+        return;
+      }
       await Voice.start('en-US');
     } catch (e) {
       console.error('Error starting Voice:', e);
+      Alert.alert(
+        'Error',
+        'Failed to start speech recognition. Please make sure the Google app is installed and microphone permissions are granted.',
+      );
     }
   };
 
@@ -144,16 +229,15 @@ export default function RecordingScreenAndroid() {
       setRecording(true);
       setIsProcessing(false);
       const timestamp = new Date().getTime();
-      const path = Platform.select({
-        ios: `recording_${timestamp}.m4a`,
-        android: `${RNFS.CachesDirectoryPath}/recording_${timestamp}.mp3`,
-      });
+      const path = `${RNFS.CachesDirectoryPath}/recording_${timestamp}.mp3`;
+      setRecordingPath(path);
 
       try {
         await audioRecorderPlayer.startRecorder(path);
-        startSpeechToText();
+        await startSpeechToText();
       } catch (error) {
         console.error('Error starting recording:', error);
+        setRecording(false);
         Alert.alert('Error', 'Failed to start recording. Please try again.');
       }
     } else {
@@ -162,8 +246,7 @@ export default function RecordingScreenAndroid() {
       if (!savedTranscript || savedTranscript.trim().length === 0) {
         Alert.alert(
           'No Speech Detected',
-          'No speech was detected during the recording. Please try again and make sure you speak clearly.',
-          [{text: 'OK'}],
+          'No speech was detected during the recording. Please try again.',
         );
         dispatch(updateTranscript(''));
         return;
@@ -172,38 +255,35 @@ export default function RecordingScreenAndroid() {
       setIsProcessing(true);
 
       try {
-        const result = await audioRecorderPlayer.stopRecorder();
-        stopSpeechToText();
-        await audioRecorderPlayer.startPlayer(result);
-        audioRecorderPlayer.addPlayBackListener(async e => {
-          const duration = Math.floor(e.duration / 1000);
-          audioRecorderPlayer.stopPlayer();
-          audioRecorderPlayer.removePlayBackListener();
-          try {
-            const summary = await summarizeTextCohere(savedTranscript);
-            const newNoteId = generateUUID();
-            dispatch(
-              addNote({
-                id: newNoteId,
-                title: savedTranscript.slice(0, 30) + '...',
-                text: savedTranscript || '',
-                audioPath: result,
-                date: new Date().toISOString(),
-                duration,
-                summary: summary,
-              }),
-            );
-            dispatch(updateTranscript(''));
-            navigation.goBack();
-          } catch (error) {
-            console.error('Error generating summary:', error);
-            setIsProcessing(false);
-            Alert.alert(
-              'Error',
-              'Failed to generate summary. Please try again.',
-            );
+        await audioRecorderPlayer.stopRecorder();
+        await stopSpeechToText();
+
+        if (recordingPath) {
+          const exists = await RNFS.exists(recordingPath);
+          if (!exists) {
+            throw new Error('Recording file not found');
           }
-        });
+
+          const stats = await RNFS.stat(recordingPath);
+          const duration = Math.floor(stats.size / (32 * 1024));
+
+          const summary = await summarizeTextCohere(savedTranscript);
+          const newNoteId = generateUUID();
+
+          dispatch(
+            addNote({
+              id: newNoteId,
+              title: savedTranscript.slice(0, 30) + '...',
+              text: savedTranscript || '',
+              audioPath: recordingPath,
+              created_at: new Date().toISOString(),
+              duration,
+              summary: summary,
+            }),
+          );
+          dispatch(updateTranscript(''));
+          navigation.goBack();
+        }
       } catch (error) {
         console.error('Error stopping recording:', error);
         setIsProcessing(false);
@@ -222,7 +302,7 @@ export default function RecordingScreenAndroid() {
           id: newNoteId,
           title: text.slice(0, 30) + '...',
           text: text,
-          date: new Date().toISOString(),
+          created_at: new Date().toISOString(),
           duration: 0,
           audioPath: '',
           summary: summary,

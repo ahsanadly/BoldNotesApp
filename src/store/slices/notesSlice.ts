@@ -5,7 +5,7 @@ export interface Note {
   title: string;
   text: string;
   audioPath: string;
-  date: string;
+  created_at: string;
   duration: number;
   summary?: string;
 }
@@ -34,8 +34,11 @@ const notesSlice = createSlice({
         state.notes[index] = action.payload;
       }
     },
+    setNotes: (state, action) => {
+      state.notes = action.payload;
+    },
   },
 });
 
-export const {addNote, resetNotes, updateNote} = notesSlice.actions;
+export const {addNote, resetNotes, updateNote, setNotes} = notesSlice.actions;
 export default notesSlice.reducer;

@@ -5,71 +5,193 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
+  ActivityIndicator,
 } from 'react-native';
-import {useDispatch} from 'react-redux';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import { setUser } from '../store/slices/authSlice';
 import {theme} from '../constants/THEME';
+import {supabase} from '../lib/supabase';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
+};
+
+type ValidationErrors = {
+  email?: string;
+  password?: string;
+  confirmPassword?: string;
+  general?: string;
 };
 
 export default function SignupScreen({navigation}: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const dispatch = useDispatch();
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<ValidationErrors>({});
 
-  const handleSignup = () => {
-    if (!email || !password || !confirmPassword) {
-      Alert.alert('Error', 'Please fill in all fields');
+  const validateForm = () => {
+    const newErrors: ValidationErrors = {};
+
+    // Email validation
+    if (!email) {
+      newErrors.email = 'Email is required';
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
+      newErrors.email = 'Please enter a valid email';
+    }
+
+    // Password validation
+    if (!password) {
+      newErrors.password = 'Password is required';
+    } else if (password.length < 8) {
+      newErrors.password = 'Password must be at least 8 characters';
+    }
+
+    // Confirm password validation
+    if (!confirmPassword) {
+      newErrors.confirmPassword = 'Please confirm your password';
+    } else if (password !== confirmPassword) {
+      newErrors.confirmPassword = 'Passwords do not match';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSignup = async () => {
+    if (!validateForm()) {
       return;
     }
-    if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
-      return;
+
+    try {
+      setLoading(true);
+      setErrors({});
+
+      const {data, error} = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: 'boldnotes://', // Your app's URL scheme
+        },
+      });
+
+      if (error) throw error;
+
+      // Show success message
+      setErrors({
+        general:
+          'Registration successful! Please check your email to verify your account.',
+      });
+
+      // Clear form
+      setEmail('');
+      setPassword('');
+      setConfirmPassword('');
+
+      // Navigate to login after a delay
+      setTimeout(() => {
+        navigation.navigate('Login');
+      }, 2000);
+    } catch (error: any) {
+      setErrors({
+        general: error?.message || 'An error occurred during signup',
+      });
+    } finally {
+      setLoading(false);
     }
-    dispatch(setUser({email}));
+  };
+
+  const handleEmailChange = (text: string) => {
+    setEmail(text);
+    if (errors.email) {
+      setErrors(prev => ({...prev, email: undefined}));
+    }
+  };
+
+  const handlePasswordChange = (text: string) => {
+    setPassword(text);
+    if (errors.password) {
+      setErrors(prev => ({...prev, password: undefined}));
+    }
+  };
+
+  const handleConfirmPasswordChange = (text: string) => {
+    setConfirmPassword(text);
+    if (errors.confirmPassword) {
+      setErrors(prev => ({...prev, confirmPassword: undefined}));
+    }
   };
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Create Account</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={[styles.input, errors.email && styles.inputError]}
+          placeholder="Email"
+          value={email}
+          onChangeText={handleEmailChange}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          editable={!loading}
+        />
+        {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+      </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={[styles.input, errors.password && styles.inputError]}
+          placeholder="Password"
+          value={password}
+          onChangeText={handlePasswordChange}
+          secureTextEntry
+          editable={!loading}
+        />
+        {errors.password && (
+          <Text style={styles.errorText}>{errors.password}</Text>
+        )}
+      </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Confirm Password"
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-        secureTextEntry
-      />
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={[styles.input, errors.confirmPassword && styles.inputError]}
+          placeholder="Confirm Password"
+          value={confirmPassword}
+          onChangeText={handleConfirmPasswordChange}
+          secureTextEntry
+          editable={!loading}
+        />
+        {errors.confirmPassword && (
+          <Text style={styles.errorText}>{errors.confirmPassword}</Text>
+        )}
+      </View>
 
-      <TouchableOpacity style={styles.button} onPress={handleSignup}>
-        <Text style={styles.buttonText}>Sign Up</Text>
+      {errors.general && (
+        <Text
+          style={[
+            styles.errorText,
+            styles.generalError,
+            errors.general.includes('successful') && styles.successText,
+          ]}>
+          {errors.general}
+        </Text>
+      )}
+
+      <TouchableOpacity
+        style={[styles.button, loading && styles.buttonDisabled]}
+        onPress={handleSignup}
+        disabled={loading}>
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.buttonText}>Sign Up</Text>
+        )}
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.linkButton}
-        onPress={() => navigation.navigate('Login')}>
+        onPress={() => navigation.navigate('Login')}
+        disabled={loading}>
         <Text style={styles.linkText}>Already have an account? Login</Text>
       </TouchableOpacity>
     </View>
@@ -89,14 +211,33 @@ const styles = StyleSheet.create({
     marginBottom: 30,
     textAlign: 'center',
   },
+  inputContainer: {
+    marginBottom: 15,
+  },
   input: {
     height: 50,
     borderWidth: 1,
     borderColor: '#ddd',
     borderRadius: 8,
     paddingHorizontal: 15,
-    marginBottom: 15,
     fontSize: 16,
+  },
+  inputError: {
+    borderColor: '#ff4444',
+  },
+  errorText: {
+    color: '#ff4444',
+    fontSize: 12,
+    marginTop: 5,
+    marginLeft: 5,
+  },
+  successText: {
+    color: '#4CAF50',
+  },
+  generalError: {
+    textAlign: 'center',
+    marginBottom: 15,
+    fontSize: 14,
   },
   button: {
     backgroundColor: theme.colors.primary,
@@ -118,5 +259,8 @@ const styles = StyleSheet.create({
     color: theme.colors.primary,
     textAlign: 'center',
     fontSize: 16,
+  },
+  buttonDisabled: {
+    opacity: 0.7,
   },
 });

@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import Voice from '@react-native-voice/voice';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
-import {useDispatch, useSelector} from 'react-redux';
+import {useDispatch} from 'react-redux';
 import {updateTranscript} from '../../../store/slices/transcriptSlice';
 import {addNote} from '../../../store/slices/notesSlice';
 import {summarizeTextCohere} from '../../../utils/summariseText';
@@ -24,6 +24,9 @@ import type {RootState} from '../../../store';
 import {generateUUID} from '../../../utils/idGenerator';
 import {TabSelector} from '../../../components/TabSelector';
 import {TextInputComponent} from '../../../components/TextInput';
+import {decode} from 'base64-arraybuffer';
+import {useSelector} from 'react-redux';
+import {checkAuthStatus, supabase} from '../../../lib/supabase';
 
 export default function RecordingScreeniOS() {
   const dispatch = useDispatch();
@@ -31,12 +34,14 @@ export default function RecordingScreeniOS() {
   const savedTranscript = useSelector(
     (state: RootState) => state.transcript.text,
   );
+  const user = useSelector((state: RootState) => state.auth.user);
 
   const [recording, setRecording] = useState(false);
   const [animation] = useState(new Animated.Value(1));
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeTab, setActiveTab] = useState('voice');
+  const [recordingDuration, setRecordingDuration] = useState(0);
 
   useEffect(() => {
     if (recording) {
@@ -89,7 +94,7 @@ export default function RecordingScreeniOS() {
         Voice.removeAllListeners();
       });
     };
-  }, []);
+  }, [dispatch, savedTranscript]);
 
   const requestPermissions = async () => {
     if (Platform.OS === 'android') {
@@ -139,7 +144,6 @@ export default function RecordingScreeniOS() {
   const handleRecord = async () => {
     const hasPermission = await requestPermissions();
     if (!hasPermission) return;
-
     if (!recording) {
       setRecording(true);
       setIsProcessing(false);
@@ -150,6 +154,9 @@ export default function RecordingScreeniOS() {
       });
 
       try {
+        audioRecorderPlayer.addRecordBackListener(e => {
+          setRecordingDuration(Math.floor(e.currentPosition / 1000));
+        });
         await audioRecorderPlayer.startRecorder(path);
         startSpeechToText();
       } catch (error) {
@@ -162,8 +169,7 @@ export default function RecordingScreeniOS() {
       if (!savedTranscript || savedTranscript.trim().length === 0) {
         Alert.alert(
           'No Speech Detected',
-          'No speech was detected during the recording. Please try again and make sure you speak clearly.',
-          [{text: 'OK'}],
+          'No speech was detected during the recording. Please try again.',
         );
         dispatch(updateTranscript(''));
         return;
@@ -172,40 +178,72 @@ export default function RecordingScreeniOS() {
       setIsProcessing(true);
 
       try {
+        audioRecorderPlayer.removeRecordBackListener();
         const result = await audioRecorderPlayer.stopRecorder();
-        stopSpeechToText();
-        await audioRecorderPlayer.startPlayer(result);
-        audioRecorderPlayer.addPlayBackListener(async e => {
-          const duration = Math.floor(e.duration / 1000);
-          audioRecorderPlayer.stopPlayer();
-          audioRecorderPlayer.removePlayBackListener();
-          try {
-            const summary = await summarizeTextCohere(savedTranscript);
-            const newNoteId = generateUUID();
-            dispatch(
-              addNote({
-                id: newNoteId,
-                title: savedTranscript.slice(0, 30) + '...',
-                text: savedTranscript || '',
-                audioPath: result,
-                date: new Date().toISOString(),
-                duration,
-                summary: summary,
-              }),
-            );
-            dispatch(updateTranscript(''));
-            navigation.goBack();
-          } catch (error) {
-            console.error('Error generating summary:', error);
-            setIsProcessing(false);
-            Alert.alert(
-              'Error',
-              'Failed to generate summary. Please try again.',
-            );
+        await stopSpeechToText();
+        const audioData = await RNFS.readFile(result, 'base64');
+        const fileName = `${user?.id}/${generateUUID()}.m4a`;
+
+        try {
+          const session = await checkAuthStatus();
+          if (!session) {
+            console.error('No valid session found');
+            throw new Error('Authentication required');
           }
-        });
+          const {error: storageError} = await supabase.storage
+            .from('audio-recordings')
+            .upload(fileName, decode(audioData), {
+              contentType: 'audio/m4a',
+              cacheControl: '3600',
+              upsert: false,
+            });
+
+          if (storageError) {
+            console.error('Storage error:', storageError);
+            throw storageError;
+          }
+          const {data: publicURL} = supabase.storage
+            .from('audio-recordings')
+            .getPublicUrl(fileName);
+          const summary = await summarizeTextCohere(savedTranscript);
+          const {data: noteData, error: dbError} = await supabase
+            .from('notes')
+            .insert({
+              user_id: session?.user.id,
+              title: savedTranscript.slice(0, 30) + '...',
+              text: savedTranscript,
+              summary: summary,
+              audio_url: publicURL.publicUrl,
+              duration: recordingDuration,
+            })
+            .select()
+            .single();
+
+          if (dbError) {
+            console.error('Database error:', dbError); // Add detailed logging
+            throw dbError;
+          }
+
+          dispatch(
+            addNote({
+              id: noteData.id,
+              title: noteData.title,
+              text: noteData.text,
+              audioPath: publicURL.publicUrl,
+              created_at: noteData.created_at,
+              duration: noteData.duration,
+              summary: noteData.summary,
+            }),
+          );
+
+          dispatch(updateTranscript(''));
+          navigation.goBack();
+        } catch (error) {
+          console.error('Upload error:', error);
+          throw error;
+        }
       } catch (error) {
-        console.error('Error stopping recording:', error);
+        console.error('Full error:', error);
         setIsProcessing(false);
         Alert.alert('Error', 'Failed to save recording. Please try again.');
       }
@@ -222,7 +260,7 @@ export default function RecordingScreeniOS() {
           id: newNoteId,
           title: text.slice(0, 30) + '...',
           text: text,
-          date: new Date().toISOString(),
+          created_at: new Date().toISOString(),
           duration: 0,
           audioPath: '',
           summary: summary,

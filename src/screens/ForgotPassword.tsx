@@ -1,0 +1,211 @@
+import React, {useState} from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {theme} from '../constants/THEME';
+import {supabase} from '../lib/supabase';
+
+type Props = {
+  navigation: NativeStackNavigationProp<any>;
+};
+
+type ValidationErrors = {
+  email?: string;
+  general?: string;
+};
+
+export default function ForgotPasswordScreen({navigation}: Props) {
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<ValidationErrors>({});
+
+  const validateForm = () => {
+    const newErrors: ValidationErrors = {};
+
+    if (!email) {
+      newErrors.email = 'Email is required';
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
+      newErrors.email = 'Please enter a valid email';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleResetPassword = async () => {
+    if (!validateForm()) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setErrors({});
+
+      const {error} = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: 'boldnotes://reset-password',
+      });
+
+      if (error) throw error;
+
+      // Show success message
+      setErrors({
+        general:
+          'Password reset instructions have been sent to your email address.',
+      });
+
+      // Clear form
+      setEmail('');
+
+      // Navigate back to login after a delay
+      setTimeout(() => {
+        navigation.navigate('Login');
+      }, 2000);
+    } catch (error: any) {
+      setErrors({
+        general: error?.message || 'An error occurred. Please try again.',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEmailChange = (text: string) => {
+    setEmail(text);
+    if (errors.email) {
+      setErrors(prev => ({...prev, email: undefined}));
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Reset Password</Text>
+
+      <Text style={styles.description}>
+        Enter your email address and we'll send you instructions to reset your
+        password.
+      </Text>
+
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={[styles.input, errors.email && styles.inputError]}
+          placeholder="Email"
+          value={email}
+          onChangeText={handleEmailChange}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          editable={!loading}
+        />
+        {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+      </View>
+
+      {errors.general && (
+        <Text
+          style={[
+            styles.errorText,
+            styles.generalError,
+            errors.general.includes('sent') && styles.successText,
+          ]}>
+          {errors.general}
+        </Text>
+      )}
+
+      <TouchableOpacity
+        style={[styles.button, loading && styles.buttonDisabled]}
+        onPress={handleResetPassword}
+        disabled={loading}>
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.buttonText}>Send Reset Instructions</Text>
+        )}
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.linkButton}
+        onPress={() => navigation.navigate('Login')}
+        disabled={loading}>
+        <Text style={styles.linkText}>Back to Login</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: 20,
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  description: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 30,
+    paddingHorizontal: 20,
+  },
+  inputContainer: {
+    marginBottom: 15,
+  },
+  input: {
+    height: 50,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    paddingHorizontal: 15,
+    fontSize: 16,
+  },
+  inputError: {
+    borderColor: '#ff4444',
+  },
+  errorText: {
+    color: '#ff4444',
+    fontSize: 12,
+    marginTop: 5,
+    marginLeft: 5,
+  },
+  successText: {
+    color: '#4CAF50',
+  },
+  generalError: {
+    textAlign: 'center',
+    marginBottom: 15,
+    fontSize: 14,
+  },
+  button: {
+    backgroundColor: theme.colors.primary,
+    height: 50,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 15,
+  },
+  buttonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  linkButton: {
+    marginTop: 20,
+  },
+  linkText: {
+    color: theme.colors.primary,
+    textAlign: 'center',
+    fontSize: 16,
+  },
+  buttonDisabled: {
+    opacity: 0.7,
+  },
+});

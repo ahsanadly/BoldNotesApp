@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useNavigation} from '@react-navigation/native';
@@ -13,9 +15,11 @@ import {useSelector, useDispatch} from 'react-redux';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
 import {RootState} from '../store';
-import {Note, resetNotes} from '../store/slices/notesSlice';
+import {Note, resetNotes, setNotes} from '../store/slices/notesSlice';
 import {resetTranscript} from '../store/slices/transcriptSlice';
 import {logout} from '../store/slices/authSlice';
+import {supabase} from '../lib/supabase';
+import moment from 'moment';
 
 type RootStackParamList = {
   Recording: undefined;
@@ -38,16 +42,10 @@ const EmptyState = () => (
 export default function NotesListScreen() {
   const navigation = useNavigation<NavigationProp>();
   const notes = useSelector((state: RootState) => state.notes.notes);
+  const user = useSelector((state: RootState) => state.auth.user);
   const dispatch = useDispatch();
-
-  const formatDate = (dateString: string) => {
-    const options: Intl.DateTimeFormatOptions = {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    };
-    return new Date(dateString).toLocaleDateString(undefined, options);
-  };
+  const [isLoading, setIsLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -55,33 +53,70 @@ export default function NotesListScreen() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const renderItem = ({item}: {item: Note}) => (
-    <TouchableOpacity
-      style={styles.noteCard}
-      onPress={() => navigation.navigate('NoteView', {noteId: item.id})}>
-      <View style={styles.noteHeader}>
-        <Text style={styles.noteTitle} numberOfLines={1}>
-          {item.title}
+  const renderItem = ({item}: {item: Note}) => {
+    return (
+      <TouchableOpacity
+        style={styles.noteCard}
+        onPress={() => navigation.navigate('NoteView', {noteId: item.id})}>
+        <View style={styles.noteHeader}>
+          <Text style={styles.noteTitle} numberOfLines={1}>
+            {item.title}
+          </Text>
+          <Text style={styles.noteDate}>
+            {moment(item.created_at).fromNow()}
+          </Text>
+        </View>
+        <Text style={styles.notePreview} numberOfLines={2}>
+          {item.text}
         </Text>
-        <Text style={styles.noteDate}>{formatDate(item.date)}</Text>
-      </View>
-      <Text style={styles.notePreview} numberOfLines={2}>
-        {item.text}
-      </Text>
-      <View style={styles.audioIndicator}>
-        <Icon name="microphone" size={16} color={theme.colors.primary} />
-        <Text style={styles.audioDuration}>
-          {formatDuration(item.duration)}
-        </Text>
-      </View>
-    </TouchableOpacity>
-  );
+        <View style={styles.audioIndicator}>
+          <Icon name="microphone" size={16} color={theme.colors.primary} />
+          <Text style={styles.audioDuration}>
+            {formatDuration(item.duration)}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   const handleLogout = () => {
     dispatch(logout());
     dispatch(resetNotes());
     dispatch(resetTranscript());
   };
+
+  useEffect(() => {
+    fetchNotes();
+  }, [user]);
+
+  const fetchNotes = async () => {
+    try {
+      setIsLoading(true);
+      const {data, error} = await supabase
+        .from('notes')
+        .select('*')
+        .eq('user_id', user?.id)
+        .order('created_at', {ascending: false});
+
+      if (error) {
+        throw error;
+      }
+
+      if (data) {
+        dispatch(setNotes(data));
+      }
+    } catch (error) {
+      console.error('Error fetching notes:', error);
+      // You might want to add error handling UI here
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const onRefresh = React.useCallback(() => {
+    setRefreshing(true);
+    fetchNotes().finally(() => setRefreshing(false));
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -98,16 +133,30 @@ export default function NotesListScreen() {
           </TouchableOpacity>
         </View>
       </View>
-      <FlatList
-        data={notes}
-        renderItem={renderItem}
-        keyExtractor={item => item.id}
-        contentContainerStyle={[
-          styles.listContainer,
-          notes.length === 0 && styles.emptyListContainer,
-        ]}
-        ListEmptyComponent={EmptyState}
-      />
+      {isLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={notes}
+          renderItem={renderItem}
+          keyExtractor={item => item.id}
+          contentContainerStyle={[
+            styles.listContainer,
+            notes.length === 0 && styles.emptyListContainer,
+          ]}
+          ListEmptyComponent={EmptyState}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[theme.colors.primary]}
+              tintColor={theme.colors.primary}
+            />
+          }
+        />
+      )}
     </View>
   );
 }
@@ -209,5 +258,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
