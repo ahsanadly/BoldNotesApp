@@ -28,7 +28,7 @@ function AuthStack() {
   );
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
-      {!onboardingComplete && (
+      {!false && (
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       )}
       <Stack.Screen name="Login" component={LoginScreen} />

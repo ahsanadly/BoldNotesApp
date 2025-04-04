@@ -15,22 +15,27 @@ const {width} = Dimensions.get('window');
 
 const onboardingSteps = [
   {
-    title: 'Record Your Thoughts',
+    title: '👋 Welcome to VoiceNote',
+    description:
+      'Your thoughts, captured perfectly. Transform voice into organized, actionable insights in seconds.',
+  },
+  {
+    title: '🎙️ Record Your Thoughts',
     description:
       'Tap the mic to instantly record meetings, lectures, or your own ideas — hands-free and on the go.',
   },
   {
-    title: 'Get Instant Transcripts',
+    title: '📝 Get Instant Transcripts',
     description:
       'Watch your audio turn into clean, structured paragraphs. No more messy notes or forgotten details.',
   },
   {
-    title: 'Auto-Summarize in Seconds',
+    title: '✨ Auto-Summarize in Seconds',
     description:
       'AI highlights the key points for you — decisions, action items, and important ideas. Ready to share or review anytime.',
   },
   {
-    title: 'Organize Everything',
+    title: '📁 Organize Everything',
     description:
       'Save your recordings, transcripts, and summaries in custom folders so nothing gets lost again.',
   },
