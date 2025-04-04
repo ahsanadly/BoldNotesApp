@@ -2,7 +2,9 @@ import {AppState} from 'react-native';
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {createClient} from '@supabase/supabase-js';
+import axios from 'axios';
 
+const LOOPS_API_KEY = 'ab2eb47b91049737e6a50ccccb5ae399';
 const supabaseUrl = 'https://hwdfktdtqtoketbohsuz.supabase.co';
 const supabaseAnonKey =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3ZGZrdGR0cXRva2V0Ym9oc3V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMzNzcyNDYsImV4cCI6MjA1ODk1MzI0Nn0.kT1rSE2hcIYx7S4TMmFXLiB5_1UL26Nz8siezWZVcME';
@@ -16,11 +18,6 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 });
 
-// Tells Supabase Auth to continuously refresh the session automatically
-// if the app is in the foreground. When this is added, you will continue
-// to receive `onAuthStateChange` events with the `TOKEN_REFRESHED` or
-// `SIGNED_OUT` event if the user's session is terminated. This should
-// only be registered once.
 AppState.addEventListener('change', state => {
   if (state === 'active') {
     supabase.auth.startAutoRefresh();
@@ -41,3 +38,35 @@ export const checkAuthStatus = async () => {
   });
   return session;
 };
+
+const addUserToLoops = async (email: string, userId: string) => {
+  try {
+    const response = await axios.post(
+      'https://app.loops.so/api/v1/contacts/create',
+      {
+        email,
+        userId,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${LOOPS_API_KEY}`,
+        },
+      },
+    );
+    console.log('User added to Loops.so:', response.data);
+    return response.data;
+  } catch (error) {
+    console.log('Error adding user to Loops.so:', error);
+    throw error;
+  }
+};
+
+supabase.auth.onAuthStateChange(async (event, session) => {
+  if (event === 'SIGNED_IN' && session?.user) {
+    try {
+      await addUserToLoops(session.user.email!, session.user.id);
+    } catch (error) {
+      console.log('Failed to add user to Loops.so:', error);
+    }
+  }
+});

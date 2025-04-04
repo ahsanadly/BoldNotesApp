@@ -48,7 +48,6 @@ export default function NoteViewScreen() {
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
-  console.log('🚀 ~ handlePlayRecording ~ currentNote:', currentNote);
 
   const handlePlayRecording = async () => {
     if (!currentNote?.audio_url) {
