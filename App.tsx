@@ -6,7 +6,15 @@ import {store, persistor, RootState} from './src/store';
 import 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {Platform, StyleSheet, Linking, Alert} from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  Linking,
+  Alert,
+  View,
+  TouchableOpacity,
+  Text,
+} from 'react-native';
 import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
 import NoteViewScreen from './src/screens/NoteViewScreen';
@@ -19,10 +27,16 @@ import {supabase} from './src/lib/supabase';
 import {useDispatch} from 'react-redux';
 import {logout, setUser} from './src/store/slices/authSlice';
 import OnboardingScreen from './src/screens/OnboardingScreen';
+import {createDrawerNavigator} from '@react-navigation/drawer';
+import {DrawerItem} from '@react-navigation/drawer';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {resetNotes} from './src/store/slices/notesSlice';
+import {resetTranscript} from './src/store/slices/transcriptSlice';
 // import Superwall from '@superwall/react-native-superwall';
 // import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
 const Stack = createNativeStackNavigator();
+const Drawer = createDrawerNavigator();
 
 function AuthStack() {
   // const onboardingComplete = useSelector(
@@ -77,6 +91,103 @@ const linking: LinkingOptions<any> = {
   },
 };
 
+function CustomDrawerContent({navigation}: any) {
+  const dispatch = useDispatch();
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Logout',
+          style: 'destructive',
+          onPress: async () => {
+            await supabase.auth.signOut();
+            dispatch(logout());
+            dispatch(resetNotes());
+            dispatch(resetTranscript());
+          },
+        },
+      ],
+      {cancelable: true},
+    );
+  };
+
+  const handleContactUs = () => {
+    Linking.openURL('mailto:support@boldnotes.ai');
+  };
+
+  return (
+    <View style={{flex: 1, padding: 20, paddingTop: 60}}>
+      <View style={{flex: 1}}>
+        <DrawerItem
+          label="Home"
+          onPress={() => navigation.navigate('Main', {screen: 'NotesList'})}
+          icon={({color, size}) => (
+            <Icon name="home" size={size} color={color} />
+          )}
+        />
+        <DrawerItem
+          label="Record"
+          onPress={() => navigation.navigate('Main', {screen: 'Recording'})}
+          icon={({color, size}) => (
+            <Icon name="microphone" size={size} color={color} />
+          )}
+        />
+        <DrawerItem
+          label="Logout"
+          onPress={handleLogout}
+          icon={({color, size}) => (
+            <Icon name="logout" size={size} color="#FF0000" />
+          )}
+          labelStyle={{color: '#FF0000'}}
+          style={{opacity: 0.8}}
+        />
+      </View>
+
+      <View style={styles.bottomLinks}>
+        <View style={styles.topRow}>
+          <TouchableOpacity
+            onPress={() => Linking.openURL('https://boldnotes.ai/privacy')}
+            style={styles.bottomLink}>
+            <Text style={styles.bottomLinkText}>Privacy Policy</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => Linking.openURL('https://boldnotes.ai/terms')}
+            style={styles.bottomLink}>
+            <Text style={styles.bottomLinkText}>Terms of Service</Text>
+          </TouchableOpacity>
+        </View>
+        <TouchableOpacity
+          onPress={handleContactUs}
+          style={[styles.bottomLink, styles.contactLink]}>
+          <Text style={styles.bottomLinkText}>Contact Us</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function MainStack() {
+  return (
+    <Stack.Navigator screenOptions={{headerShown: false}}>
+      <Stack.Screen name="NotesList" component={NotesListScreen} />
+      <Stack.Screen
+        name="Recording"
+        component={
+          Platform.OS === 'ios' ? RecordingScreeniOS : RecordingScreenAndroid
+        }
+      />
+      <Stack.Screen name="NoteView" component={NoteViewScreen} />
+    </Stack.Navigator>
+  );
+}
+
 function RootNavigator() {
   const isAuthenticated = useSelector(
     (state: RootState) => state.auth.isAuthenticated,
@@ -107,25 +218,18 @@ function RootNavigator() {
     };
   }, [dispatch]);
 
+  if (!isAuthenticated) {
+    return <AuthStack />;
+  }
+
   return (
-    <Stack.Navigator screenOptions={{headerShown: false}}>
-      {!isAuthenticated ? (
-        <Stack.Screen name="Auth" component={AuthStack} />
-      ) : (
-        <>
-          <Stack.Screen name="NotesList" component={NotesListScreen} />
-          <Stack.Screen
-            name="Recording"
-            component={
-              Platform.OS === 'ios'
-                ? RecordingScreeniOS
-                : RecordingScreenAndroid
-            }
-          />
-          <Stack.Screen name="NoteView" component={NoteViewScreen} />
-        </>
-      )}
-    </Stack.Navigator>
+    <Drawer.Navigator
+      drawerContent={props => <CustomDrawerContent {...props} />}
+      screenOptions={{
+        headerShown: false,
+      }}>
+      <Drawer.Screen name="Main" component={MainStack} />
+    </Drawer.Navigator>
   );
 }
 
@@ -154,5 +258,29 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  bottomLinks: {
+    borderTopWidth: 1,
+    borderTopColor: '#E5E5E5',
+    paddingTop: 20,
+    marginTop: 'auto',
+    alignItems: 'center',
+  },
+  topRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    // marginBottom: 12,
+  },
+  bottomLink: {
+    paddingTop: 0,
+    paddingBottom: 20,
+    paddingHorizontal: 12,
+  },
+  contactLink: {},
+  bottomLinkText: {
+    color: '#666666',
+    fontSize: 14,
+    opacity: 0.8,
+    textAlign: 'center',
   },
 });

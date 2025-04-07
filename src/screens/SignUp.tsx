@@ -111,10 +111,19 @@ export default function SignupScreen({navigation}: Props) {
         return;
       }
 
-      // Show success message for new registration
+      // Attempt to sign in immediately after successful signup
+      const {error: signInError} = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (signInError) {
+        throw signInError;
+      }
+
+      // Show success message
       setErrors({
-        general:
-          'Registration successful! Please check your email to verify your account.',
+        general: 'Registration successful! You are now logged in.',
       });
 
       // Clear form
@@ -122,10 +131,10 @@ export default function SignupScreen({navigation}: Props) {
       setPassword('');
       setConfirmPassword('');
 
-      // Navigate to login after a delay
-      setTimeout(() => {
-        navigation.navigate('Login');
-      }, 2000);
+      // // Navigate to main app screen instead of login
+      // setTimeout(() => {
+      //   navigation.navigate('Main'); // Make sure 'Main' is the correct screen name for your app
+      // }, 2000);
     } catch (error: any) {
       console.log('Error details:', {
         message: error?.message,

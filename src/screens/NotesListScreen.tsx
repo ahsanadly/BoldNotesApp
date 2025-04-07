@@ -10,7 +10,6 @@ import {
   RefreshControl,
   Alert,
 } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useNavigation} from '@react-navigation/native';
 import {useSelector, useDispatch} from 'react-redux';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -22,6 +21,7 @@ import {logout} from '../store/slices/authSlice';
 import {supabase} from '../lib/supabase';
 import moment from 'moment';
 import {Swipeable} from 'react-native-gesture-handler';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 // import Superwall from '@superwall/react-native-superwall';
 
 type RootStackParamList = {
@@ -204,6 +204,10 @@ export default function NotesListScreen() {
     // }
   };
 
+  const openDrawer = () => {
+    navigation.openDrawer();
+  };
+
   useEffect(() => {
     fetchNotes();
   }, [user]);
@@ -240,6 +244,9 @@ export default function NotesListScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <TouchableOpacity onPress={openDrawer} style={styles.menuButton}>
+          <Icon name="menu" size={30} color="#000" />
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>Bold Notes</Text>
         <View style={styles.buttonContainer}>
           {/* <TouchableOpacity onPress={handlePremiumPress}>
@@ -250,9 +257,9 @@ export default function NotesListScreen() {
             onPress={() => navigation.navigate('Recording')}>
             <Icon name="plus" size={24} color="white" />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => handleLogout()}>
+          {/* <TouchableOpacity onPress={() => handleLogout()}>
             <Icon name="logout" size={24} color={theme.colors.primary} />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
       </View>
       {isLoading ? (
@@ -292,12 +299,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 60 : 20,
-    paddingBottom: 10,
-    backgroundColor: '#fff',
+    padding: 16,
+    paddingTop: 60,
     borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
+    borderBottomColor: '#eee',
+  },
+  menuButton: {
+    padding: 8,
   },
   headerTitle: {
     fontSize: 24,
