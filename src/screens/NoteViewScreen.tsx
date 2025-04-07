@@ -175,12 +175,14 @@ export default function NoteViewScreen() {
     <Provider>
       <View style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}>
-            <Icon name="arrow-left" size={24} color={theme.colors.primary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>{currentNote.title}</Text>
+          <View style={styles.leftHeader}>
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={styles.backButton}>
+              <Icon name="arrow-left" size={24} color={theme.colors.primary} />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>{currentNote.title}</Text>
+          </View>
           <Menu
             visible={menuVisible}
             onDismiss={() => setMenuVisible(false)}
@@ -289,6 +291,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 10,
     paddingTop: Platform.OS === 'ios' ? 60 : 20,
     paddingBottom: 10,
@@ -301,6 +304,10 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#000',
     marginLeft: 8,
+  },
+  leftHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   backButton: {
     padding: 8,
