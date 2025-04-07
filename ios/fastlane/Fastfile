@@ -11,6 +11,7 @@ platform :ios do
     )
 
     build_app(
+      workspace: "BoldNotes.xcworkspace",
       scheme: "BoldNotes",
       export_method: "app-store"
     )
