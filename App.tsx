@@ -19,8 +19,8 @@ import {supabase} from './src/lib/supabase';
 import {useDispatch} from 'react-redux';
 import {logout, setUser} from './src/store/slices/authSlice';
 import OnboardingScreen from './src/screens/OnboardingScreen';
-import Superwall from '@superwall/react-native-superwall';
-import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
+// import Superwall from '@superwall/react-native-superwall';
+// import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
 const Stack = createNativeStackNavigator();
 
@@ -130,13 +130,13 @@ function RootNavigator() {
 }
 
 export default function App() {
-  useEffect(() => {
-    const purchaseController = new MyPurchaseController();
-    Superwall.configure({
-      apiKey: 'pk_5f6ee140f0c84d770c52fbc93cf6118a0647c0a3e1aae636',
-      purchaseController: purchaseController,
-    });
-  }, []);
+  // useEffect(() => {
+  //   const purchaseController = new MyPurchaseController();
+  //   Superwall.configure({
+  //     apiKey: 'pk_5f6ee140f0c84d770c52fbc93cf6118a0647c0a3e1aae636',
+  //     purchaseController: purchaseController,
+  //   });
+  // }, []);
 
   return (
     <GestureHandlerRootView style={styles.container}>

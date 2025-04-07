@@ -22,7 +22,7 @@ import {logout} from '../store/slices/authSlice';
 import {supabase} from '../lib/supabase';
 import moment from 'moment';
 import {Swipeable} from 'react-native-gesture-handler';
-import Superwall from '@superwall/react-native-superwall';
+// import Superwall from '@superwall/react-native-superwall';
 
 type RootStackParamList = {
   Recording: undefined;
@@ -190,18 +190,18 @@ export default function NotesListScreen() {
   };
 
   const handlePremiumPress = () => {
-    try {
-      Superwall.shared.register({
-        placement: 'get_more_notes',
-        feature: () => {
-          Alert.alert(
-            'Congratulations, you are a pro member on BoldNotes now!',
-          );
-        },
-      });
-    } catch (error) {
-      console.error('Error registering placement:', error);
-    }
+    // try {
+    //   Superwall.shared.register({
+    //     placement: 'get_more_notes',
+    //     feature: () => {
+    //       Alert.alert(
+    //         'Congratulations, you are a pro member on BoldNotes now!',
+    //       );
+    //     },
+    //   });
+    // } catch (error) {
+    //   console.error('Error registering placement:', error);
+    // }
   };
 
   useEffect(() => {
@@ -242,9 +242,9 @@ export default function NotesListScreen() {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Bold Notes</Text>
         <View style={styles.buttonContainer}>
-          <TouchableOpacity onPress={handlePremiumPress}>
+          {/* <TouchableOpacity onPress={handlePremiumPress}>
             <Icon name="crown" size={24} color={theme.colors.primary} />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
           <TouchableOpacity
             style={styles.newButton}
             onPress={() => navigation.navigate('Recording')}>
