@@ -229,7 +229,7 @@ export default function RecordingScreeniOS() {
           summary: summary,
         }),
       );
-      navigation.replace('Note', {noteId: newNoteId});
+      navigation.replace('NoteView', {noteId: newNoteId});
     } catch (error) {
       console.error('Error generating summary:', error);
       setIsProcessing(false);

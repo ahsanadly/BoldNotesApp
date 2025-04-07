@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   ScrollView,
   Platform,
+  Share,
+  Alert,
 } from 'react-native';
 import {useSelector} from 'react-redux';
 import {useRoute, useNavigation} from '@react-navigation/native';
@@ -16,6 +18,8 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Markdown from 'react-native-markdown-display';
 import {theme} from '../constants/THEME';
 import type {RootState} from '../store';
+import {Menu, Provider} from 'react-native-paper';
+import RNHTMLtoPDF from 'react-native-html-to-pdf'; // 👈 add at the top
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -33,6 +37,7 @@ export default function NoteViewScreen() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(currentNote?.duration || 0);
+  const [menuVisible, setMenuVisible] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -88,6 +93,76 @@ export default function NoteViewScreen() {
     await audioRecorderPlayer.seekToPlayer(value * 1000);
   };
 
+  const generatePDF = async () => {
+    try {
+      if (!currentNote?.summary) {
+        Alert.alert('No content', 'This note has no summary to export.');
+        return;
+      }
+
+      // Convert markdown to HTML (basic)
+      const markdownToHTML = (md: string) => {
+        return md
+          .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+          .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+          .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+          .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
+          .replace(/\*(.*?)\*/gim, '<em>$1</em>')
+          .replace(/\n/gim, '<br />');
+      };
+
+      const htmlContent = `
+      <html>
+        <head>
+          <style>
+            body { font-family: Arial; padding: 20px; font-size: 14px; color: #333; }
+            h1, h2, h3 { color: #111; }
+            strong { font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          ${markdownToHTML(currentNote.summary)}
+        </body>
+      </html>
+    `;
+
+      const options = {
+        html: htmlContent,
+        fileName: 'note_summary',
+        directory: 'Documents',
+      };
+
+      const file = await RNHTMLtoPDF.convert(options);
+
+      if (file.filePath) {
+        await Share.share({
+          url:
+            Platform.OS === 'ios' ? file.filePath : `file://${file.filePath}`,
+          title: 'Share Note as PDF',
+        });
+      } else {
+        throw new Error('PDF file path not found');
+      }
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      Alert.alert('Error', 'Failed to generate PDF');
+    }
+  };
+
+  const shareAsText = async () => {
+    if (!currentNote?.summary) return;
+
+    try {
+      await Share.share({
+        message: currentNote.summary,
+        title: 'Share Note Summary',
+      });
+    } catch (error) {
+      console.error('Error sharing text:', error);
+      Alert.alert('Error', 'Failed to share text');
+    }
+  };
+
   if (!currentNote) {
     return (
       <View style={styles.container}>
@@ -97,73 +172,112 @@ export default function NoteViewScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}>
-          <Icon name="arrow-left" size={24} color={theme.colors.primary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{currentNote.title}</Text>
-      </View>
-
-      <ScrollView
-        style={styles.contentContainer}
-        contentContainerStyle={styles.scrollContent}>
-        {currentNote.summary && (
-          <Markdown style={markdownStyles}>{currentNote.summary}</Markdown>
-        )}
-      </ScrollView>
-
-      {duration > 0 && (
-        <View style={styles.audioPlayerWrapper}>
-          <View style={styles.audioPlayerContainer}>
-            <View style={styles.audioControls}>
+    <Provider>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}>
+            <Icon name="arrow-left" size={24} color={theme.colors.primary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>{currentNote.title}</Text>
+          <Menu
+            visible={menuVisible}
+            onDismiss={() => setMenuVisible(false)}
+            anchor={
               <TouchableOpacity
-                onPress={() => handleSkip(-5)}
-                style={styles.controlButton}>
-                <Icon name="rewind-5" size={22} color={theme.colors.primary} />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={handlePlayRecording}
-                style={styles.playPauseButton}>
+                onPress={() => setMenuVisible(true)}
+                style={styles.menuButton}>
                 <Icon
-                  name={isPlaying ? 'pause' : 'play'}
+                  name="dots-vertical"
                   size={24}
-                  color="white"
-                />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => handleSkip(5)}
-                style={styles.controlButton}>
-                <Icon
-                  name="fast-forward-5"
-                  size={22}
                   color={theme.colors.primary}
                 />
               </TouchableOpacity>
-            </View>
+            }>
+            <Menu.Item
+              onPress={() => {
+                setMenuVisible(false);
+                generatePDF();
+              }}
+              title="Export as PDF"
+              leadingIcon="file-pdf-box"
+            />
+            <Menu.Item
+              onPress={() => {
+                setMenuVisible(false);
+                shareAsText();
+              }}
+              title="Share as text"
+              leadingIcon="share-variant"
+            />
+          </Menu>
+        </View>
 
-            <View style={styles.progressContainer}>
-              <Text style={styles.timeText}>{formatTime(currentPosition)}</Text>
-              <Slider
-                style={styles.progressBar}
-                minimumValue={0}
-                maximumValue={duration}
-                value={currentPosition}
-                onSlidingComplete={handleSeek}
-                minimumTrackTintColor={theme.colors.primary}
-                maximumTrackTintColor="#ddd"
-                thumbTintColor={theme.colors.primary}
-              />
-              <Text style={styles.timeText}>{formatTime(duration)}</Text>
+        <ScrollView
+          style={styles.contentContainer}
+          contentContainerStyle={styles.scrollContent}>
+          {currentNote.summary && (
+            <Markdown style={markdownStyles}>{currentNote.summary}</Markdown>
+          )}
+        </ScrollView>
+
+        {duration > 0 && (
+          <View style={styles.audioPlayerWrapper}>
+            <View style={styles.audioPlayerContainer}>
+              <View style={styles.audioControls}>
+                <TouchableOpacity
+                  onPress={() => handleSkip(-5)}
+                  style={styles.controlButton}>
+                  <Icon
+                    name="rewind-5"
+                    size={22}
+                    color={theme.colors.primary}
+                  />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handlePlayRecording}
+                  style={styles.playPauseButton}>
+                  <Icon
+                    name={isPlaying ? 'pause' : 'play'}
+                    size={24}
+                    color="white"
+                  />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => handleSkip(5)}
+                  style={styles.controlButton}>
+                  <Icon
+                    name="fast-forward-5"
+                    size={22}
+                    color={theme.colors.primary}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.progressContainer}>
+                <Text style={styles.timeText}>
+                  {formatTime(currentPosition)}
+                </Text>
+                <Slider
+                  style={styles.progressBar}
+                  minimumValue={0}
+                  maximumValue={duration}
+                  value={currentPosition}
+                  onSlidingComplete={handleSeek}
+                  minimumTrackTintColor={theme.colors.primary}
+                  maximumTrackTintColor="#ddd"
+                  thumbTintColor={theme.colors.primary}
+                />
+                <Text style={styles.timeText}>{formatTime(duration)}</Text>
+              </View>
             </View>
           </View>
-        </View>
-      )}
-    </View>
+        )}
+      </View>
+    </Provider>
   );
 }
 
@@ -250,6 +364,10 @@ const styles = StyleSheet.create({
     color: '#666',
     minWidth: 35,
     textAlign: 'center',
+  },
+  menuButton: {
+    padding: 8,
+    marginLeft: 'auto',
   },
 });
 
