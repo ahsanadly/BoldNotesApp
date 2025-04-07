@@ -200,7 +200,7 @@ export default function RecordingScreeniOS() {
           );
 
           dispatch(updateTranscript(''));
-          navigation.goBack();
+          navigation.replace('NoteView', {noteId: noteData.id});
         } catch (error) {
           console.error('Upload error:', error);
           throw error;
@@ -229,7 +229,7 @@ export default function RecordingScreeniOS() {
           summary: summary,
         }),
       );
-      navigation.goBack();
+      navigation.replace('Note', {noteId: newNoteId});
     } catch (error) {
       console.error('Error generating summary:', error);
       setIsProcessing(false);
@@ -251,14 +251,14 @@ export default function RecordingScreeniOS() {
         <Text style={styles.headerTitle}>New Recording</Text>
       </View>
 
-      <TabSelector
+      {/* <TabSelector
         tabs={[
           {id: 'voice', label: 'Voice'},
           {id: 'text', label: 'Text'},
         ]}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-      />
+      /> */}
 
       <View style={styles.contentContainer}>
         {isProcessing ? (

@@ -330,14 +330,14 @@ export default function RecordingScreenAndroid() {
         <Text style={styles.headerTitle}>New Recording</Text>
       </View>
 
-      <TabSelector
+      {/* <TabSelector
         tabs={[
           {id: 'voice', label: 'Voice'},
-          {id: 'text', label: 'Text'},
+          // {id: 'text', label: 'Text'},
         ]}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-      />
+      /> */}
 
       <View style={styles.contentContainer}>
         {isProcessing ? (
