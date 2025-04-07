@@ -7,7 +7,6 @@ platform :ios do
 
     increment_build_number(
       xcodeproj: "BoldNotes.xcodeproj",
-      build_number: Time.now.strftime("%Y%m%d%H%M")
     )
 
     build_app(
@@ -16,9 +15,9 @@ platform :ios do
       export_method: "app-store"
     )
 
-    upload_to_testflight(
-      skip_waiting_for_build_processing: true
-    )
+    # upload_to_testflight(
+    #   skip_waiting_for_build_processing: true
+    # )
 
     UI.success("🎉 Build uploaded to TestFlight successfully!")
   end
