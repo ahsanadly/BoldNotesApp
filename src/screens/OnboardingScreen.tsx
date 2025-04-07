@@ -15,7 +15,7 @@ const {width} = Dimensions.get('window');
 
 const onboardingSteps = [
   {
-    title: '👋 Welcome to VoiceNote',
+    title: '👋 Welcome to Bold Notes',
     description:
       'Your thoughts, captured perfectly. Transform voice into organized, actionable insights in seconds.',
   },

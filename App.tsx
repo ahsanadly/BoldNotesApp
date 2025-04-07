@@ -6,7 +6,7 @@ import {store, persistor, RootState} from './src/store';
 import 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {Platform, StyleSheet, Linking} from 'react-native';
+import {Platform, StyleSheet, Linking, Alert} from 'react-native';
 import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
 import NoteViewScreen from './src/screens/NoteViewScreen';
@@ -19,13 +19,15 @@ import {supabase} from './src/lib/supabase';
 import {useDispatch} from 'react-redux';
 import {logout, setUser} from './src/store/slices/authSlice';
 import OnboardingScreen from './src/screens/OnboardingScreen';
+import Superwall from '@superwall/react-native-superwall';
+import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
 const Stack = createNativeStackNavigator();
 
 function AuthStack() {
-  const onboardingComplete = useSelector(
-    (state: RootState) => state.auth.onboardingComplete,
-  );
+  // const onboardingComplete = useSelector(
+  //   (state: RootState) => state.auth.onboardingComplete,
+  // );
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
       {!false && (
@@ -128,6 +130,14 @@ function RootNavigator() {
 }
 
 export default function App() {
+  useEffect(() => {
+    const purchaseController = new MyPurchaseController();
+    Superwall.configure({
+      apiKey: 'pk_5f6ee140f0c84d770c52fbc93cf6118a0647c0a3e1aae636',
+      purchaseController: purchaseController,
+    });
+  }, []);
+
   return (
     <GestureHandlerRootView style={styles.container}>
       <Provider store={store}>

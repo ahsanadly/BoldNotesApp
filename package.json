@@ -19,6 +19,7 @@
     "@react-navigation/native-stack": "^7.3.3",
     "@reduxjs/toolkit": "^2.6.1",
     "@supabase/supabase-js": "^2.49.4",
+    "@superwall/react-native-superwall": "^2.0.9",
     "axios": "^1.8.4",
     "base64-arraybuffer": "^1.0.2",
     "moment": "^2.30.1",
