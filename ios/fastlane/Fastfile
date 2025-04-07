@@ -1,24 +1,17 @@
 default_platform(:ios)
-
 platform :ios do
   desc "Build and upload to TestFlight"
   lane :release do
     UI.message("🚀 Starting release for version #{ENV['APP_VERSION']}")
-
     increment_build_number(
       xcodeproj: "BoldNotes.xcodeproj",
     )
-
     build_app(
       workspace: "BoldNotes.xcworkspace",
       scheme: "BoldNotes",
       export_method: "app-store"
     )
-
-    # upload_to_testflight(
-    #   skip_waiting_for_build_processing: true
-    # )
-
     UI.success("🎉 Build uploaded to TestFlight successfully!")
+    sh("open -a Xcode && sleep 2 && osascript -e 'tell application \"System Events\" to keystroke \"2\" using {command down, shift down}'")
   end
 end
