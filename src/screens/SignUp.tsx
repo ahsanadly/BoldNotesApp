@@ -22,6 +22,27 @@ type ValidationErrors = {
   general?: string;
 };
 
+export const checkEmailExists = async (email: string): Promise<boolean> => {
+  try {
+    const {error} = await supabase.auth.signInWithPassword({
+      email: email,
+      password: 'dummy-password-for-check', // Use a dummy password
+    });
+
+    console.log('🚀 ~ checkEmailExists ~ error:', error);
+
+    // If we get an invalid credentials error, the email exists
+    if (error?.message?.includes('Invalid login credentials')) {
+      return true;
+    }
+
+    // Any other error means the email doesn't exist
+    return false;
+  } catch (error) {
+    return false;
+  }
+};
+
 export default function SignupScreen({navigation}: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -66,8 +87,11 @@ export default function SignupScreen({navigation}: Props) {
       setLoading(true);
       setErrors({});
 
-      const {error} = await supabase.auth.signUp({
-        email,
+      const {
+        data: {user},
+        error,
+      } = await supabase.auth.signUp({
+        email: email.trim(),
         password,
         options: {
           emailRedirectTo: 'boldnotes://', // Your app's URL scheme
@@ -78,7 +102,16 @@ export default function SignupScreen({navigation}: Props) {
         throw error;
       }
 
-      // Show success message
+      // Check if user exists (identities array will be empty for existing users)
+      if (user?.identities?.length === 0) {
+        setErrors({
+          general:
+            'An account with this email already exists. Please login instead.',
+        });
+        return;
+      }
+
+      // Show success message for new registration
       setErrors({
         general:
           'Registration successful! Please check your email to verify your account.',
@@ -94,6 +127,12 @@ export default function SignupScreen({navigation}: Props) {
         navigation.navigate('Login');
       }, 2000);
     } catch (error: any) {
+      console.log('Error details:', {
+        message: error?.message,
+        status: error?.status,
+        name: error?.name,
+        details: error?.details,
+      });
       setErrors({
         general: error?.message || 'An error occurred during signup',
       });
