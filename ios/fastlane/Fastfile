@@ -12,6 +12,6 @@ platform :ios do
       export_method: "app-store"
     )
     UI.success("🎉 Build uploaded to TestFlight successfully!")
-    sh("open -a Xcode && sleep 2 && osascript -e 'tell application \"System Events\" to keystroke \"2\" using {command down, shift down}'")
+    # sh("open -a Xcode && sleep 2 && osascript -e 'tell application \"System Events\" to keystroke \"2\" using {command down, shift down}'")
   end
 end
