@@ -39,16 +39,16 @@ const Stack = createNativeStackNavigator();
 const Drawer = createDrawerNavigator();
 
 function AuthStack() {
-  // const onboardingComplete = useSelector(
-  //   (state: RootState) => state.auth.onboardingComplete,
-  // );
+  const onboardingComplete = useSelector(
+    (state: RootState) => state.auth.onboardingComplete,
+  );
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
-      {!false && (
+      {!onboardingComplete && (
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       )}
-      <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="Signup" component={SignupScreen} />
+      <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
     </Stack.Navigator>
   );
