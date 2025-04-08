@@ -94,16 +94,15 @@ export default function SignupScreen({navigation}: Props) {
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: 'boldnotes://', // Your app's URL scheme
+          emailRedirectTo: 'boldnotes://com.boldnotes.app',
         },
       });
 
-      if (error) {
-        throw error;
-      }
+      console.log('Signup response:', {user});
 
-      // Check if user exists (identities array will be empty for existing users)
-      if (user?.identities?.length === 0) {
+      // For new signups, identities array will have exactly one item
+      // For existing users, the response might be different
+      if (!user || !user.identities || user.identities.length !== 1) {
         setErrors({
           general:
             'An account with this email already exists. Please login instead.',
@@ -111,19 +110,9 @@ export default function SignupScreen({navigation}: Props) {
         return;
       }
 
-      // Attempt to sign in immediately after successful signup
-      const {error: signInError} = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-
-      if (signInError) {
-        throw signInError;
-      }
-
       // Show success message
       setErrors({
-        general: 'Registration successful! You are now logged in.',
+        general: 'Registration successful! A confirmation email has been sent.',
       });
 
       // Clear form
@@ -131,10 +120,10 @@ export default function SignupScreen({navigation}: Props) {
       setPassword('');
       setConfirmPassword('');
 
-      // // Navigate to main app screen instead of login
-      // setTimeout(() => {
-      //   navigation.navigate('Main'); // Make sure 'Main' is the correct screen name for your app
-      // }, 2000);
+      // Navigate to main app screen instead of login
+      setTimeout(() => {
+        navigation.goBack(); // Make sure 'Main' is the correct screen name for your app
+      }, 2000);
     } catch (error: any) {
       console.log('Error details:', {
         message: error?.message,

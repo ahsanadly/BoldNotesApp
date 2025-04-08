@@ -175,7 +175,6 @@ export default function RecordingScreeniOS({
             .from('audio-recordings')
             .getPublicUrl(fileName);
           const summary = await summarizeTextCohere(savedTranscript);
-          console.log('🚀 ~ handleRecord ~ summary:', summary);
 
           const {data: noteData, error: dbError} = await supabase
             .from('notes')
