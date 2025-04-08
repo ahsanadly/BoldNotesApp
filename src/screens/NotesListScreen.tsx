@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useState, useMemo, useRef} from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,8 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
+  TextInput,
+  Animated,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {useSelector, useDispatch} from 'react-redux';
@@ -34,16 +36,27 @@ type RootStackParamList = {
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-const EmptyState = () => (
-  <RecordingScreeniOS hideHeader={true} />
-  // <View style={styles.emptyState}>
-  //   <Icon name="note-text-outline" size={48} color="#ccc" />
-  //   <Text style={styles.emptyStateTitle}>No Notes Yet</Text>
-  //   <Text style={styles.emptyStateText}>
-  //     Tap the + button to create your first note
-  //   </Text>
-  // </View>
-);
+const EmptyState = ({
+  isSearching,
+  searchQuery,
+}: {
+  isSearching: boolean;
+  searchQuery: string;
+}) => {
+  if (isSearching) {
+    return (
+      <View style={styles.emptyState}>
+        <Icon name="file-search-outline" size={48} color="#ccc" />
+        <Text style={styles.emptyStateTitle}>No Results Found</Text>
+        <Text style={styles.emptyStateText}>
+          No notes match "{searchQuery}"
+        </Text>
+      </View>
+    );
+  }
+
+  return <RecordingScreeniOS hideHeader={true} />;
+};
 
 export default function NotesListScreen() {
   const navigation = useNavigation<NavigationProp>();
@@ -52,6 +65,10 @@ export default function NotesListScreen() {
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [isSearchVisible, setIsSearchVisible] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchBarHeight = useRef(new Animated.Value(0)).current;
+  const searchBarOpacity = useRef(new Animated.Value(0)).current;
 
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -243,6 +260,52 @@ export default function NotesListScreen() {
     fetchNotes().finally(() => setRefreshing(false));
   }, []);
 
+  const filteredNotes = useMemo(() => {
+    if (!searchQuery.trim()) return notes;
+    const query = searchQuery.toLowerCase();
+    return notes.filter(
+      note =>
+        note.title.toLowerCase().includes(query) ||
+        note.text.toLowerCase().includes(query),
+    );
+  }, [notes, searchQuery]);
+
+  const toggleSearch = () => {
+    if (isSearchVisible) {
+      // Animate out
+      Animated.parallel([
+        Animated.timing(searchBarHeight, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: false,
+        }),
+        Animated.timing(searchBarOpacity, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: false,
+        }),
+      ]).start(() => {
+        setIsSearchVisible(false);
+        setSearchQuery('');
+      });
+    } else {
+      // Animate in
+      setIsSearchVisible(true);
+      Animated.parallel([
+        Animated.timing(searchBarHeight, {
+          toValue: 72, // Height of search container + margins
+          duration: 300,
+          useNativeDriver: false,
+        }),
+        Animated.timing(searchBarOpacity, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: false,
+        }),
+      ]).start();
+    }
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -251,33 +314,76 @@ export default function NotesListScreen() {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Bold Notes</Text>
         <View style={styles.buttonContainer}>
-          {/* <TouchableOpacity onPress={handlePremiumPress}>
-            <Icon name="crown" size={24} color={theme.colors.primary} />
-          </TouchableOpacity> */}
+          {notes.length > 0 && (
+            <TouchableOpacity onPress={toggleSearch}>
+              <Icon
+                name={isSearchVisible ? 'close' : 'magnify'}
+                size={24}
+                color={theme.colors.primary}
+              />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={styles.newButton}
             onPress={() => navigation.navigate('Recording')}>
             <Icon name="plus" size={24} color="white" />
           </TouchableOpacity>
-          {/* <TouchableOpacity onPress={() => handleLogout()}>
-            <Icon name="logout" size={24} color={theme.colors.primary} />
-          </TouchableOpacity> */}
         </View>
       </View>
+
+      <Animated.View
+        style={[
+          styles.searchWrapper,
+          {
+            height: searchBarHeight,
+            opacity: searchBarOpacity,
+          },
+        ]}>
+        {isSearchVisible && (
+          <View style={styles.searchContainer}>
+            <Icon
+              name="magnify"
+              size={20}
+              color="#666"
+              style={styles.searchIcon}
+            />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search notes..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoFocus
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity
+                onPress={() => setSearchQuery('')}
+                style={styles.clearButton}>
+                <Icon name="close" size={20} color="#666" />
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+      </Animated.View>
+
       {isLoading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
       ) : (
         <FlatList
-          data={notes}
+          data={filteredNotes}
           renderItem={renderItem}
           keyExtractor={item => item.id}
           contentContainerStyle={[
             styles.listContainer,
-            notes.length === 0 && styles.emptyListContainer,
+            filteredNotes.length === 0 && styles.emptyListContainer,
           ]}
-          ListEmptyComponent={EmptyState}
+          ListEmptyComponent={
+            <EmptyState
+              isSearching={isSearchVisible && searchQuery.length > 0}
+              searchQuery={searchQuery}
+            />
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -422,5 +528,29 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 4,
     fontWeight: '600',
+  },
+  searchWrapper: {
+    overflow: 'hidden',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+    margin: 16,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    height: 40,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    marginLeft: 8,
+    color: '#000',
+  },
+  searchIcon: {
+    marginRight: 4,
+  },
+  clearButton: {
+    padding: 4,
   },
 });

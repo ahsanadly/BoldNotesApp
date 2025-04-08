@@ -1,19 +1,20 @@
 #!/bin/bash
 set -e
 
-# Pre-step: Commit any current changes before bumping version
+# Step 1: Stage changes and create initial commit
 git add .
-git commit -m "chore: pre-release cleanup" || echo "🧼 Nothing to commit"
+echo "Enter commit message:"
+read commit_message
+git commit -m "$commit_message"
 
-# Step 1: Bump npm version (this now works because git is clean)
-npm version patch
+# Step 2: Bump version (will create a version tag)
+APP_VERSION=$(npm version patch)
 
-# Step 2: Commit version bump (npm already commits + tags, but we do it explicitly too)
+# Step 3: Push changes
 git push && git push --tags
 
-# Step 3: Sync version to Info.plist
+# Step 4: Sync version to Info.plist
 npx react-native-version
 
-# Step 4: Trigger Fastlane release
-export APP_VERSION=$(node -p "require('./package.json').version")
+# Step 5: Trigger Fastlane release
 cd ios && fastlane release
