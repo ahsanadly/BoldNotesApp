@@ -22,6 +22,7 @@ import {supabase} from '../lib/supabase';
 import moment from 'moment';
 import {Swipeable} from 'react-native-gesture-handler';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import RecordingScreeniOS from './RecordingScreen/ios';
 // import Superwall from '@superwall/react-native-superwall';
 
 type RootStackParamList = {
@@ -34,13 +35,14 @@ type RootStackParamList = {
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const EmptyState = () => (
-  <View style={styles.emptyState}>
-    <Icon name="note-text-outline" size={48} color="#ccc" />
-    <Text style={styles.emptyStateTitle}>No Notes Yet</Text>
-    <Text style={styles.emptyStateText}>
-      Tap the + button to create your first note
-    </Text>
-  </View>
+  <RecordingScreeniOS hideHeader={true} />
+  // <View style={styles.emptyState}>
+  //   <Icon name="note-text-outline" size={48} color="#ccc" />
+  //   <Text style={styles.emptyStateTitle}>No Notes Yet</Text>
+  //   <Text style={styles.emptyStateText}>
+  //     Tap the + button to create your first note
+  //   </Text>
+  // </View>
 );
 
 export default function NotesListScreen() {

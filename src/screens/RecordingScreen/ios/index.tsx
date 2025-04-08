@@ -27,7 +27,13 @@ import {decode} from 'base64-arraybuffer';
 import {useSelector} from 'react-redux';
 import {checkAuthStatus, supabase} from '../../../lib/supabase';
 
-export default function RecordingScreeniOS() {
+interface RecordingScreeniOSProps {
+  hideHeader?: boolean;
+}
+
+export default function RecordingScreeniOS({
+  hideHeader = false,
+}: RecordingScreeniOSProps) {
   const dispatch = useDispatch();
   const navigation = useNavigation();
   const savedTranscript = useSelector(
@@ -200,7 +206,11 @@ export default function RecordingScreeniOS() {
           );
 
           dispatch(updateTranscript(''));
-          navigation.replace('NoteView', {noteId: noteData.id});
+          if (hideHeader) {
+            navigation.navigate('NoteView', {noteId: noteData.id});
+          } else {
+            navigation.replace('NoteView', {noteId: noteData.id});
+          }
         } catch (error) {
           console.error('Upload error:', error);
           throw error;
@@ -241,15 +251,17 @@ export default function RecordingScreeniOS() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          disabled={isProcessing}>
-          <Icon name="arrow-left" size={24} color={theme.colors.primary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>New Recording</Text>
-      </View>
+      {!hideHeader && (
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+            disabled={isProcessing}>
+            <Icon name="arrow-left" size={24} color={theme.colors.primary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>New Recording</Text>
+        </View>
+      )}
 
       {/* <TabSelector
         tabs={[
