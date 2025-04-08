@@ -182,7 +182,7 @@ export default function NoteViewScreen() {
               <Icon name="arrow-left" size={24} color={theme.colors.primary} />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>
-              {currentNote.title.substring(0, 30)}...
+              {currentNote.title.substring(0, 25)}...
             </Text>
           </View>
           <Menu

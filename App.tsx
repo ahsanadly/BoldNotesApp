@@ -179,9 +179,10 @@ function MainStack() {
       <Stack.Screen name="NotesList" component={NotesListScreen} />
       <Stack.Screen
         name="Recording"
-        component={
-          Platform.OS === 'ios' ? RecordingScreeniOS : RecordingScreenAndroid
-        }
+        component={RecordingScreeniOS}
+        // component={
+        //   Platform.OS === 'ios' ? RecordingScreeniOS : RecordingScreenAndroid
+        // }
       />
       <Stack.Screen name="NoteView" component={NoteViewScreen} />
     </Stack.Navigator>

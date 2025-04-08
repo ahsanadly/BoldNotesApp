@@ -9,9 +9,8 @@ import {
   ActivityIndicator,
   Alert,
   PermissionsAndroid,
-  Linking,
 } from 'react-native';
-import Voice, {SpeechResultsEvent} from '@react-native-voice/voice';
+import Voice from '@react-native-voice/voice';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import {useDispatch} from 'react-redux';
 import {updateTranscript} from '../../../store/slices/transcriptSlice';
@@ -29,18 +28,20 @@ import {decode} from 'base64-arraybuffer';
 import {useSelector} from 'react-redux';
 import {checkAuthStatus, supabase} from '../../../lib/supabase';
 
-interface RecordingScreenAndroidProps {
+interface RecordingScreeniOSProps {
   hideHeader?: boolean;
 }
 
-export default function RecordingScreenAndroid({
+export default function RecordingScreeniOS({
   hideHeader = false,
-}: RecordingScreenAndroidProps) {
+}: RecordingScreeniOSProps) {
   const dispatch = useDispatch();
   const navigation = useNavigation();
   const savedTranscript = useSelector(
     (state: RootState) => state.transcript.text,
   );
+
+  console.log('🚀 ~ savedTranscript:', savedTranscript);
 
   const user = useSelector((state: RootState) => state.auth.user);
   const [recording, setRecording] = useState(false);
@@ -75,42 +76,33 @@ export default function RecordingScreenAndroid({
     }
   }, [recording, animation]);
 
+  // TEMPORARY SHITT ((((((((((((()))))))))))))
   useEffect(() => {
-    const initializeVoice = async () => {
-      try {
-        await Voice.destroy();
-        await Voice.removeAllListeners();
-        Voice.onSpeechResults = (event: SpeechResultsEvent) => {
-          const newText = event.value?.[0] || '';
-          if (!savedTranscript?.includes(newText)) {
-            const updatedTranscript = savedTranscript
-              ? `${savedTranscript}\n${newText}`
-              : newText;
-            dispatch(updateTranscript(updatedTranscript));
-          }
-        };
-      } catch (e) {
-        console.error('Error initializing Voice:', e);
+    Voice.onSpeechResults = event => {
+      const newText = event.value?.[0] || '';
+      if (!savedTranscript?.includes(newText)) {
+        const updatedTranscript = savedTranscript
+          ? `${savedTranscript}\n${newText}`
+          : newText;
+        dispatch(updateTranscript(updatedTranscript));
       }
     };
-
-    initializeVoice();
 
     return () => {
       Voice.destroy().then(Voice.removeAllListeners);
     };
-  }, []);
+  }, [savedTranscript, dispatch]);
+  // TEMPORARY SHITT ((((((((((((()))))))))))))
 
   const startSpeechToText = async () => {
     try {
       await Voice.destroy();
-      await Voice.start('en-US');
+      await Voice.start('en-US'), console.log('Voice recognition started');
     } catch (e) {
       console.error('Error starting Voice:', e);
       if (recording) {
-        setTimeout(() => {
-          startSpeechToText();
-        }, 1000);
+        console.log('Attempting to restart Voice recognition');
+        setTimeout(startSpeechToText, 100);
       }
     }
   };
@@ -126,19 +118,13 @@ export default function RecordingScreenAndroid({
 
   const requestPermissions = async () => {
     try {
-      const granted = await PermissionsAndroid.request(
-        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-        {
-          title: 'Microphone Permission',
-          message:
-            'Bold Notes needs access to your microphone to record audio.',
-          buttonNeutral: 'Ask Me Later',
-          buttonNegative: 'Cancel',
-          buttonPositive: 'OK',
-        },
-      );
+      const permissions = [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
 
-      return granted === PermissionsAndroid.RESULTS.GRANTED;
+      const granted = await PermissionsAndroid.requestMultiple(permissions);
+
+      return Object.values(granted).every(
+        permission => permission === PermissionsAndroid.RESULTS.GRANTED,
+      );
     } catch (err) {
       console.warn(err);
       return false;
@@ -150,121 +136,121 @@ export default function RecordingScreenAndroid({
     if (!hasPermission) {
       Alert.alert(
         'Permission Required',
-        'This app needs access to your microphone to record audio.',
+        'Microphone permission is required for recording.',
       );
       return;
     }
+    startSpeechToText();
+    // if (!recording) {
+    //   setRecording(true);
+    //   setIsProcessing(false);
+    //   const timestamp = new Date().getTime();
+    //   const path = Platform.select({
+    //     ios: `recording_${timestamp}.m4a`,
+    //     android: `${RNFS.CachesDirectoryPath}/recording_${timestamp}.mp3`,
+    //   });
 
-    if (!recording) {
-      setRecording(true);
-      setIsProcessing(false);
-      const timestamp = new Date().getTime();
-      const path = Platform.select({
-        ios: `recording_${timestamp}.m4a`,
-        android: `${RNFS.CachesDirectoryPath}/recording_${timestamp}.mp3`,
-      });
+    //   try {
+    //     audioRecorderPlayer.addRecordBackListener(e => {
+    //       setRecordingDuration(Math.floor(e.currentPosition / 1000));
+    //     });
+    //     await audioRecorderPlayer.startRecorder(path);
+    //     await startSpeechToText();
+    //   } catch (error) {
+    //     console.error('Error starting recording:', error);
+    //     Alert.alert('Error', 'Failed to start recording. Please try again.');
+    //   }
+    // } else {
+    //   setRecording(false);
 
-      try {
-        audioRecorderPlayer.addRecordBackListener(e => {
-          setRecordingDuration(Math.floor(e.currentPosition / 1000));
-        });
-        await audioRecorderPlayer.startRecorder(path);
+    //   if (!savedTranscript || savedTranscript.trim().length === 0) {
+    //     Alert.alert(
+    //       'No Speech Detected',
+    //       'No speech was detected during the recording. Please try again.',
+    //     );
+    //     dispatch(updateTranscript(''));
+    //     return;
+    //   }
 
-        await startSpeechToText();
-      } catch (error) {
-        console.error('Error starting recording:', error);
-        Alert.alert('Error', 'Failed to start recording. Please try again.');
-      }
-    } else {
-      setRecording(false);
+    //   setIsProcessing(true);
 
-      if (!savedTranscript || savedTranscript.trim().length === 0) {
-        Alert.alert(
-          'No Speech Detected',
-          'No speech was detected during the recording. Please try again.',
-        );
-        dispatch(updateTranscript(''));
-        return;
-      }
+    //   try {
+    //     audioRecorderPlayer.removeRecordBackListener();
+    //     const result = await audioRecorderPlayer.stopRecorder();
+    //     await stopSpeechToText();
+    //     const audioData = await RNFS.readFile(result, 'base64');
+    //     const fileName = `${user?.id}/${generateUUID()}.m4a`;
 
-      setIsProcessing(true);
+    //     try {
+    //       const session = await checkAuthStatus();
+    //       if (!session) {
+    //         console.error('No valid session found');
+    //         throw new Error('Authentication required');
+    //       }
+    //       const {error: storageError} = await supabase.storage
+    //         .from('audio-recordings')
+    //         .upload(fileName, decode(audioData), {
+    //           contentType: 'audio/m4a',
+    //           cacheControl: '3600',
+    //           upsert: false,
+    //         });
 
-      try {
-        audioRecorderPlayer.removeRecordBackListener();
-        const result = await audioRecorderPlayer.stopRecorder();
-        await stopSpeechToText();
-        const audioData = await RNFS.readFile(result, 'base64');
-        const fileName = `${user?.id}/${generateUUID()}.m4a`;
+    //       if (storageError) {
+    //         console.error('Storage error:', storageError);
+    //         throw storageError;
+    //       }
+    //       const {data: publicURL} = supabase.storage
+    //         .from('audio-recordings')
+    //         .getPublicUrl(fileName);
+    //       const summary = await summarizeTextCohere(savedTranscript);
 
-        try {
-          const session = await checkAuthStatus();
-          if (!session) {
-            console.error('No valid session found');
-            throw new Error('Authentication required');
-          }
-          const {error: storageError} = await supabase.storage
-            .from('audio-recordings')
-            .upload(fileName, decode(audioData), {
-              contentType: 'audio/m4a',
-              cacheControl: '3600',
-              upsert: false,
-            });
+    //       const {data: noteData, error: dbError} = await supabase
+    //         .from('notes')
+    //         .insert({
+    //           user_id: session?.user.id,
+    //           // title: savedTranscript.slice(0, 30) + '...',
+    //           title: summary.heading,
+    //           text: savedTranscript,
+    //           summary: summary.markdown,
+    //           audio_url: publicURL.publicUrl,
+    //           duration: recordingDuration,
+    //         })
+    //         .select()
+    //         .single();
 
-          if (storageError) {
-            console.error('Storage error:', storageError);
-            throw storageError;
-          }
-          const {data: publicURL} = supabase.storage
-            .from('audio-recordings')
-            .getPublicUrl(fileName);
-          const summary = await summarizeTextCohere(savedTranscript);
+    //       if (dbError) {
+    //         console.error('Database error:', dbError); // Add detailed logging
+    //         throw dbError;
+    //       }
 
-          const {data: noteData, error: dbError} = await supabase
-            .from('notes')
-            .insert({
-              user_id: session?.user.id,
-              title: summary.heading,
-              text: savedTranscript,
-              summary: summary.markdown,
-              audio_url: publicURL.publicUrl,
-              duration: recordingDuration,
-            })
-            .select()
-            .single();
+    //       dispatch(
+    //         addNote({
+    //           id: noteData.id,
+    //           title: noteData.title,
+    //           text: noteData.text,
+    //           audio_url: publicURL.publicUrl,
+    //           created_at: noteData.created_at,
+    //           duration: noteData.duration,
+    //           summary: noteData.summary,
+    //         }),
+    //       );
 
-          if (dbError) {
-            console.error('Database error:', dbError);
-            throw dbError;
-          }
-
-          dispatch(
-            addNote({
-              id: noteData.id,
-              title: noteData.title,
-              text: noteData.text,
-              audio_url: publicURL.publicUrl,
-              created_at: noteData.created_at,
-              duration: noteData.duration,
-              summary: noteData.summary,
-            }),
-          );
-
-          dispatch(updateTranscript(''));
-          if (hideHeader) {
-            navigation.navigate('NoteView', {noteId: noteData.id});
-          } else {
-            navigation.replace('NoteView', {noteId: noteData.id});
-          }
-        } catch (error) {
-          console.error('Upload error:', error);
-          throw error;
-        }
-      } catch (error) {
-        console.error('Full error:', error);
-        setIsProcessing(false);
-        Alert.alert('Error', 'Failed to save recording. Please try again.');
-      }
-    }
+    //       dispatch(updateTranscript(''));
+    //       if (hideHeader) {
+    //         navigation.navigate('NoteView', {noteId: noteData.id});
+    //       } else {
+    //         navigation.replace('NoteView', {noteId: noteData.id});
+    //       }
+    //     } catch (error) {
+    //       console.error('Upload error:', error);
+    //       throw error;
+    //     }
+    //   } catch (error) {
+    //     console.error('Full error:', error);
+    //     setIsProcessing(false);
+    //     Alert.alert('Error', 'Failed to save recording. Please try again.');
+    //   }
+    // }
   };
 
   const handleTextSubmit = async (text: string) => {
