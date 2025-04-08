@@ -23,7 +23,9 @@ export const summarizeTextOpenAI = async (text: string): Promise<string> => {
   return data.choices?.[0]?.message?.content?.trim() || 'Could not summarize.';
 };
 
-export const summarizeTextCohere = async (text: string): Promise<string> => {
+export const summarizeTextCohere = async (
+  text: string,
+): Promise<{heading: string; markdown: string}> => {
   const res = await fetch('https://api.cohere.ai/v1/chat', {
     method: 'POST',
     headers: {
@@ -33,10 +35,14 @@ export const summarizeTextCohere = async (text: string): Promise<string> => {
     },
     body: JSON.stringify({
       message: `
-        Act as an expert meeting assistant. Analyze the following transcript and create a well-structured summary.
-        Format the output using markdown with the following structure:
-
-        # Main Title of Discussion
+        Act as an expert meeting assistant. First, create a very brief title (4-5 words max) that captures the main topic.
+        Then, analyze the transcript and create a well-structured summary.
+        
+        Format your response exactly like this:
+        TITLE: [Your 4-5 word title here]
+        ---
+        [Then your markdown summary below:]
+        # [Same title as above]
         
         ## Major Topic 1
         - Key point about the topic
@@ -72,7 +78,15 @@ export const summarizeTextCohere = async (text: string): Promise<string> => {
   const data = await res.json();
 
   if (data?.text) {
-    return data.text;
+    // Extract the title and markdown separately
+    const [titleLine, ...rest] = data.text.split('\n');
+    const heading = titleLine.replace('TITLE:', '').trim();
+    const markdown = rest.slice(1).join('\n').trim(); // Skip the "---" line
+
+    return {
+      heading,
+      markdown,
+    };
   } else {
     console.error('Cohere Error:', data);
     throw new Error('Failed to summarize.');

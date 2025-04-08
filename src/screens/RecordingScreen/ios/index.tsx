@@ -175,13 +175,16 @@ export default function RecordingScreeniOS({
             .from('audio-recordings')
             .getPublicUrl(fileName);
           const summary = await summarizeTextCohere(savedTranscript);
+          console.log('🚀 ~ handleRecord ~ summary:', summary);
+
           const {data: noteData, error: dbError} = await supabase
             .from('notes')
             .insert({
               user_id: session?.user.id,
-              title: savedTranscript.slice(0, 30) + '...',
+              // title: savedTranscript.slice(0, 30) + '...',
+              title: summary.heading,
               text: savedTranscript,
-              summary: summary,
+              summary: summary.markdown,
               audio_url: publicURL.publicUrl,
               duration: recordingDuration,
             })
