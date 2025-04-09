@@ -38,6 +38,7 @@ import {DrawerItem} from '@react-navigation/drawer';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {resetNotes} from './src/store/slices/notesSlice';
 import {resetTranscript} from './src/store/slices/transcriptSlice';
+import BootSplash from 'react-native-bootsplash';
 // import Superwall from '@superwall/react-native-superwall';
 // import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
@@ -203,25 +204,34 @@ function RootNavigator() {
 
   useEffect(() => {
     // Listen for auth state changes
-    const {
-      data: {subscription},
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === 'SIGNED_IN' && session?.user) {
-        // Handle successful sign in
-        dispatch(
-          setUser({
-            email: session.user.email,
-            id: session.user.id,
-          }),
-        );
-      } else if (event === 'SIGNED_OUT') {
-        // Handle sign out
-        dispatch(logout());
-      }
+    let subs: any = null;
+    const init = async () => {
+      const {
+        data: {subscription},
+      } = supabase.auth.onAuthStateChange(async (event, session) => {
+        if (event === 'SIGNED_IN' && session?.user) {
+          // Handle successful sign in
+          dispatch(
+            setUser({
+              email: session.user.email,
+              id: session.user.id,
+            }),
+          );
+        } else if (event === 'SIGNED_OUT') {
+          // Handle sign out
+          dispatch(logout());
+        }
+      });
+      subs = subscription;
+    };
+
+    init().finally(async () => {
+      await BootSplash.hide({fade: true});
+      console.log('BootSplash has been hidden successfully');
     });
 
     return () => {
-      subscription.unsubscribe();
+      subs?.unsubscribe();
     };
   }, [dispatch]);
 

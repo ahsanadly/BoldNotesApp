@@ -1,0 +1,33 @@
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="10dp">
+
+    <ImageView
+        android:id="@+id/bootsplash_logo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:src="@drawable/bootsplash_logo" />
+
+    <TextView
+        android:id="@+id/bold_notes"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="BoldNotes"
+        android:textSize="20sp"
+        android:layout_marginTop="10dp"
+        android:gravity="center" />
+
+    <TextView
+        android:id="@+id/ai_meeting_note_taker"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="AI Meeting Note Taker"
+        android:textSize="16sp"
+        android:layout_marginTop="10dp"
+        android:gravity="center" />
+
+</LinearLayout>
