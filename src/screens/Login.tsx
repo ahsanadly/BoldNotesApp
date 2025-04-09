@@ -149,6 +149,7 @@ export default function LoginScreen({navigation}: Props) {
           onChangeText={handleEmailChange}
           keyboardType="email-address"
           autoCapitalize="none"
+          placeholderTextColor="#e4e4e4"
           editable={!loading}
         />
         {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
@@ -158,6 +159,7 @@ export default function LoginScreen({navigation}: Props) {
         <TextInput
           style={[styles.input, errors.password && styles.inputError]}
           placeholder="Password"
+          placeholderTextColor="#e4e4e4"
           value={password}
           onChangeText={handlePasswordChange}
           secureTextEntry
@@ -251,6 +253,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 15,
     fontSize: 16,
+    color: 'black',
   },
   inputError: {
     borderColor: '#ff4444',

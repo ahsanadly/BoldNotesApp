@@ -1,5 +1,10 @@
 import React, {useEffect} from 'react';
-import {NavigationContainer, LinkingOptions} from '@react-navigation/native';
+import {
+  NavigationContainer,
+  LinkingOptions,
+  DefaultTheme,
+  Theme,
+} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {Provider, useSelector} from 'react-redux';
 import {store, persistor, RootState} from './src/store';
@@ -14,6 +19,7 @@ import {
   View,
   TouchableOpacity,
   Text,
+  StatusBar,
 } from 'react-native';
 import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
@@ -234,6 +240,14 @@ function RootNavigator() {
   );
 }
 
+const customNavigationTheme: Theme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    text: '#000000', // Set your desired text color
+  },
+};
+
 export default function App() {
   // useEffect(() => {
   //   const purchaseController = new MyPurchaseController();
@@ -245,9 +259,10 @@ export default function App() {
 
   return (
     <GestureHandlerRootView style={styles.container}>
+      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
       <Provider store={store}>
         <PersistGate loading={null} persistor={persistor}>
-          <NavigationContainer linking={linking}>
+          <NavigationContainer theme={customNavigationTheme} linking={linking}>
             <RootNavigator />
           </NavigationContainer>
         </PersistGate>

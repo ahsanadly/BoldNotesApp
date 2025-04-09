@@ -35,34 +35,17 @@ export const summarizeTextCohere = async (
     },
     body: JSON.stringify({
       message: `
-        Act as an expert meeting assistant. First, create a very brief title (4-5 words max) that captures the main topic.
-        Then, analyze the transcript and create a well-structured summary.
-        
+        Act as an expert meeting assistant. Create a concise title (3-4 words max) that captures the main topic.
+        Analyze the transcript and generate a well-structured summary in markdown format.
+
         Format your response exactly like this:
-        TITLE: [Your 4-5 word title here]
-        ---
+        TITLE: [Your 3-4 word title here]
+
         [Then your markdown summary below:]
         # [Same title as above]
-        
-        ## Major Topic 1
-        - Key point about the topic
-        - Another important point
-          - Sub-point with more detail
-          - Additional detail
-        
-        ## Major Topic 2
-        - Important point
-        **Key Decisions:**
-        - Decision 1
-        - Decision 2
 
-        Make sure to:
-        1. Use proper markdown headings (# for title, ## for sections)
-        2. Use bullet points (-) for key points
-        3. Use nested bullets for sub-points
-        4. Use **bold** for emphasis on important terms or decisions
-        5. Keep the structure clean and consistent
-        
+        Identify and summarize the main topics discussed. Use markdown headings for each topic and bullet points for key points. Use **bold** for emphasis where necessary.
+
         Transcript: ${text}
       `,
       model: 'command',

@@ -32,12 +32,14 @@ export default function NoteViewScreen() {
   const navigation = useNavigation();
   const notes = useSelector((state: RootState) => state.notes.notes);
   const currentNote = notes.find(note => note.id === route.params.noteId);
+  console.log('🚀 ~ NoteViewScreen ~ currentNote:', currentNote);
 
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(currentNote?.duration || 0);
   const [menuVisible, setMenuVisible] = useState(false);
+  const [activeTab, setActiveTab] = useState('Summary');
 
   useEffect(() => {
     return () => {
@@ -171,6 +173,107 @@ export default function NoteViewScreen() {
     );
   }
 
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'Summary':
+        return currentNote.summary ? (
+          <Markdown style={markdownStyles}>{currentNote.summary}</Markdown>
+        ) : (
+          <Text style={styles.emptyMessage}>No summary available</Text>
+        );
+      case 'Transcript':
+        return currentNote.text ? (
+          <View style={styles.transcriptContainer}>
+            {formatTranscript(currentNote.text)}
+          </View>
+        ) : (
+          <Text style={styles.emptyMessage}>No transcript available</Text>
+        );
+      case 'Chat':
+        return (
+          <View style={styles.comingSoonContainer}>
+            <Text style={styles.comingSoonText}>Coming Soon!</Text>
+          </View>
+        );
+      default:
+        return null;
+    }
+  };
+
+  // Helper function to format transcript text
+  const formatTranscript = text => {
+    if (!text) return null;
+
+    // First, try to detect if this is a structured transcript with speakers
+    const hasStructuredSpeakers = /^([A-Za-z0-9\s]+):\s/m.test(text);
+
+    if (hasStructuredSpeakers) {
+      // Process as a multi-speaker transcript
+      const lines = text.split('\n');
+      let currentSpeaker = '';
+      let segments = [];
+      let currentSegment = null;
+
+      lines.forEach(line => {
+        const speakerMatch = line.match(/^([A-Za-z0-9\s]+):\s*(.*)/);
+
+        if (speakerMatch) {
+          // New speaker detected
+          const speaker = speakerMatch[1].trim();
+          const content = speakerMatch[2].trim();
+
+          if (speaker !== currentSpeaker) {
+            // Create a new segment for the new speaker
+            currentSpeaker = speaker;
+            currentSegment = {
+              speaker: currentSpeaker,
+              content: [content],
+            };
+            segments.push(currentSegment);
+          } else if (currentSegment) {
+            // Same speaker continues
+            currentSegment.content.push(content);
+          }
+        } else if (line.trim() && currentSegment) {
+          // Continuation of previous speaker's text
+          currentSegment.content.push(line.trim());
+        }
+      });
+
+      // Render the structured transcript
+      return (
+        <>
+          {segments.map((segment, index) => (
+            <View key={index} style={styles.transcriptSegment}>
+              <Text style={styles.speakerName}>{segment.speaker}</Text>
+              <View style={styles.speechBubble}>
+                {segment.content.map((line, lineIndex) => (
+                  <Text key={lineIndex} style={styles.transcriptText}>
+                    {line}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          ))}
+        </>
+      );
+    } else {
+      // Process as a single-speaker or unstructured transcript
+      // Split by paragraphs for better readability
+      const paragraphs = text.split(/\n\s*\n/);
+
+      return (
+        <>
+          {paragraphs.map((paragraph, index) => (
+            <View key={index} style={styles.paragraphBubble}>
+              <Text style={styles.transcriptText}>{paragraph.trim()}</Text>
+            </View>
+          ))}
+        </>
+      );
+    }
+  };
+
   return (
     <Provider>
       <View style={styles.container}>
@@ -218,12 +321,35 @@ export default function NoteViewScreen() {
           </Menu>
         </View>
 
+        <View style={styles.tabContainer}>
+          {['Summary', 'Transcript', 'Chat'].map(tab => (
+            <TouchableOpacity
+              key={tab}
+              style={[
+                styles.tabButton,
+                activeTab === tab && styles.activeTabButton,
+              ]}
+              onPress={() => {
+                setActiveTab(tab);
+                // if (tab === 'Chat') {
+                //   Alert.alert('Coming Soon', 'Chat feature is coming soon!');
+                // }
+              }}>
+              <Text
+                style={[
+                  styles.tabButtonText,
+                  activeTab === tab && styles.activeTabButtonText,
+                ]}>
+                {tab}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         <ScrollView
           style={styles.contentContainer}
           contentContainerStyle={styles.scrollContent}>
-          {currentNote.summary && (
-            <Markdown style={markdownStyles}>{currentNote.summary}</Markdown>
-          )}
+          {renderContent()}
         </ScrollView>
 
         {duration > 0 && (
@@ -318,7 +444,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: 20,
+    paddingHorizontal: 20,
   },
   audioPlayerWrapper: {
     paddingHorizontal: 16,
@@ -378,6 +504,76 @@ const styles = StyleSheet.create({
     padding: 8,
     marginLeft: 'auto',
   },
+  tabContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#fff',
+  },
+  tabButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    marginRight: 8,
+    backgroundColor: '#f0f0f0',
+  },
+  activeTabButton: {
+    backgroundColor: theme.colors.primary,
+  },
+  tabButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#666',
+  },
+  activeTabButtonText: {
+    color: '#fff',
+  },
+  emptyMessage: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    marginTop: 40,
+  },
+  transcriptContainer: {
+    paddingVertical: 10,
+  },
+  transcriptSegment: {
+    marginBottom: 16,
+  },
+  speakerName: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: theme.colors.primary,
+    marginBottom: 4,
+  },
+  speechBubble: {
+    backgroundColor: '#f0f0f0',
+    borderRadius: 12,
+    padding: 12,
+    maxWidth: '85%',
+  },
+  paragraphBubble: {
+    backgroundColor: '#f0f0f0',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  transcriptText: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#333',
+  },
+  comingSoonContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 40,
+  },
+  comingSoonText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#666',
+  },
 });
 
 const markdownStyles = {
@@ -386,7 +582,7 @@ const markdownStyles = {
     fontWeight: '700',
     color: '#000',
     marginBottom: 10,
-    marginTop: 20,
+    // marginTop: 20,
   },
   heading2: {
     fontSize: 20,
