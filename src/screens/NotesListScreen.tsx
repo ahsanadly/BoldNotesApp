@@ -25,6 +25,7 @@ import moment from 'moment';
 import {Swipeable} from 'react-native-gesture-handler';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import RecordingScreeniOS from './RecordingScreen/ios';
+import {usePostHog} from 'posthog-react-native';
 // import Superwall from '@superwall/react-native-superwall';
 
 type RootStackParamList = {
@@ -69,6 +70,11 @@ export default function NotesListScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const searchBarHeight = useRef(new Animated.Value(0)).current;
   const searchBarOpacity = useRef(new Animated.Value(0)).current;
+  const posthog = usePostHog();
+
+  useEffect(() => {
+    posthog.capture('page_view', {page: 'Notes Screen'});
+  }, [posthog]);
 
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -200,12 +206,6 @@ export default function NotesListScreen() {
         </TouchableOpacity>
       </Swipeable>
     );
-  };
-
-  const handleLogout = () => {
-    dispatch(logout());
-    dispatch(resetNotes());
-    dispatch(resetTranscript());
   };
 
   const handlePremiumPress = () => {

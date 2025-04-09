@@ -39,6 +39,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {resetNotes} from './src/store/slices/notesSlice';
 import {resetTranscript} from './src/store/slices/transcriptSlice';
 import BootSplash from 'react-native-bootsplash';
+import {PostHogProvider, usePostHog} from 'posthog-react-native';
 // import Superwall from '@superwall/react-native-superwall';
 // import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
@@ -273,7 +274,11 @@ export default function App() {
       <Provider store={store}>
         <PersistGate loading={null} persistor={persistor}>
           <NavigationContainer theme={customNavigationTheme} linking={linking}>
-            <RootNavigator />
+            <PostHogProvider
+              apiKey="phc_8GZnUYILEevrHIBkZXqK4JOVFgztZ60gujNbRFqTFzF"
+              options={{host: 'https://us.i.posthog.com'}}>
+              <RootNavigator />
+            </PostHogProvider>
           </NavigationContainer>
         </PersistGate>
       </Provider>

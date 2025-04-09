@@ -26,6 +26,7 @@ import {TextInputComponent} from '../../../components/TextInput';
 import {decode} from 'base64-arraybuffer';
 import {useSelector} from 'react-redux';
 import {checkAuthStatus, supabase} from '../../../lib/supabase';
+import {usePostHog} from 'posthog-react-native';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -39,7 +40,11 @@ export default function RecordingScreeniOS({
   const savedTranscript = useSelector(
     (state: RootState) => state.transcript.text,
   );
+  const posthog = usePostHog();
 
+  useEffect(() => {
+    posthog.capture('page_view', {page: 'Recording Screen'});
+  }, [posthog]);
   const user = useSelector((state: RootState) => state.auth.user);
   const [recording, setRecording] = useState(false);
   const [animation] = useState(new Animated.Value(1));
@@ -206,6 +211,12 @@ export default function RecordingScreeniOS({
               summary: noteData.summary,
             }),
           );
+
+          posthog.capture('note_created', {
+            note_id: noteData.id,
+            note_title: noteData.title,
+            note_duration: noteData.duration,
+          });
 
           dispatch(updateTranscript(''));
           if (hideHeader) {
