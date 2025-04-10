@@ -15,34 +15,45 @@ interface SocialLoginButtonsProps {
   onGooglePress: () => void;
   onApplePress: () => void;
   onSignUpPress: () => void;
+  loading: boolean;
 }
 
 const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
   onGooglePress,
   onApplePress,
   onSignUpPress,
+  loading,
 }) => {
   return (
     <View style={styles.container}>
       <TouchableOpacity
         style={styles.googleButton}
         onPress={onGooglePress}
-        activeOpacity={0.8}>
+        activeOpacity={0.8}
+        disabled={loading}>
         <Image source={GoogleIcon} style={styles.googleIcon} />
-        <Text style={styles.googleButtonText}>Sign in with Google</Text>
+        <Text style={styles.googleButtonText}>
+          {loading ? 'Loading...' : 'Sign in with Google'}
+        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.appleButton}
         onPress={onApplePress}
-        activeOpacity={0.8}>
+        activeOpacity={0.8}
+        disabled={loading}>
         <Image source={AppleIcon} style={styles.appleIcon} />
-        <Text style={styles.appleButtonText}>Sign in with Apple</Text>
+        <Text style={styles.appleButtonText}>
+          {loading ? 'Loading...' : 'Sign in with Apple'}
+        </Text>
       </TouchableOpacity>
 
       <View style={styles.signUpContainer}>
         <Text style={styles.accountText}>Don't have an Account? </Text>
-        <TouchableOpacity onPress={onSignUpPress}>
+        <TouchableOpacity
+          onPress={onSignUpPress}
+          disabled={loading}
+          activeOpacity={0.8}>
           <Text style={styles.signUpText}>Sign Up</Text>
         </TouchableOpacity>
       </View>

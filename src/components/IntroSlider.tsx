@@ -1,11 +1,24 @@
 import React, {useState} from 'react';
-import {View, Text, Image, StyleSheet, Dimensions} from 'react-native';
+import {
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  Dimensions,
+  Alert,
+  Platform,
+} from 'react-native';
 import Carousel from 'react-native-reanimated-carousel';
 import FirstImage from '../assets/Intro/Intro1.png';
 import SecondImage from '../assets/Intro/Intro2.png';
 import ThirdImage from '../assets/Intro/Intro3.png';
 import {theme} from '../constants/THEME';
 import SocialLoginButtons from './SocialLoginButtons';
+import {supabase} from '../lib/supabase';
+import {useNavigation} from '@react-navigation/native';
+import {useDispatch} from 'react-redux';
+import {setUser} from '../store/slices/authSlice';
+import {appleAuth} from '@invertase/react-native-apple-authentication';
 
 const sliderData = [
   {
@@ -33,20 +46,107 @@ const sliderData = [
 const IntroSlider = () => {
   const {width: screenWidth} = Dimensions.get('window');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const navigation = useNavigation();
+  const dispatch = useDispatch();
 
-  const handleGoogleSignIn = () => {
-    // Implement Google sign in logic
-    console.log('Google sign in pressed');
+  const handleGoogleSignIn = async () => {
+    try {
+      setLoading(true);
+      const {data, error} = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: 'boldnotes://', // Your app's URL scheme
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent',
+          },
+        },
+      });
+
+      if (error) {
+        Alert.alert('Error', error.message);
+        console.error('Google sign in error:', error);
+      } else if (data.user) {
+        dispatch(
+          setUser({
+            email: data.user.email,
+            id: data.user.id,
+          }),
+        );
+      }
+    } catch (error) {
+      console.error('Unexpected error during Google sign in:', error);
+      Alert.alert('Error', 'An unexpected error occurred');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleAppleSignIn = () => {
-    // Implement Apple sign in logic
-    console.log('Apple sign in pressed');
+  const handleAppleSignIn = async () => {
+    try {
+      setLoading(true);
+      if (Platform.OS === 'ios') {
+        if (!appleAuth.isSupported) {
+          Alert.alert('Error', 'Apple Sign In is not supported on this device');
+          return;
+        }
+        const appleAuthRequestResponse = await appleAuth.performRequest({
+          requestedOperation: appleAuth.Operation.LOGIN,
+          requestedScopes: [appleAuth.Scope.FULL_NAME, appleAuth.Scope.EMAIL],
+        });
+        if (!appleAuthRequestResponse.identityToken) {
+          console.log('User cancelled Apple Sign In');
+          return;
+        }
+        const {identityToken, nonce} = appleAuthRequestResponse;
+        if (identityToken) {
+          const {data, error} = await supabase.auth.signInWithIdToken({
+            provider: 'apple',
+            token: identityToken,
+            nonce: nonce,
+          });
+          if (error) {
+            console.error('Supabase sign in error:', error);
+            throw error;
+          }
+          if (data.user) {
+            dispatch(
+              setUser({
+                email: data.user.email,
+                id: data.user.id,
+              }),
+            );
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Apple sign in error:', error);
+      if (Platform.OS === 'ios' && error.code === '1000') {
+        console.log('User cancelled the sign-in flow');
+      } else {
+        Alert.alert(
+          'Authentication Error',
+          'There was a problem signing in with Apple. Please try again later.',
+          [
+            {
+              text: 'Try Again',
+              onPress: () => handleAppleSignIn(),
+            },
+            {
+              text: 'Cancel',
+              style: 'cancel',
+            },
+          ],
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSignUp = () => {
-    // Navigate to sign up screen
-    console.log('Sign up pressed');
+    navigation.navigate('Signup');
   };
 
   const renderItem = ({item}) => {
@@ -102,6 +202,7 @@ const IntroSlider = () => {
         onGooglePress={handleGoogleSignIn}
         onApplePress={handleAppleSignIn}
         onSignUpPress={handleSignUp}
+        loading={loading}
       />
     </View>
   );
