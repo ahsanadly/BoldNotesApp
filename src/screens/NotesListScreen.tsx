@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   },
   welcomeText: {
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
-    fontSize: 17,
+    fontSize: 16,
     color: '#212636',
     marginVertical: 10,
   },
