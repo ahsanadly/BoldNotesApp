@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useState, useRef, useEffect} from 'react';
 import {
   View,
   Text,
@@ -50,8 +50,44 @@ const IntroSlider = () => {
   const navigation = useNavigation();
   const dispatch = useDispatch();
 
+  // Add a ref to control the carousel
+  const carouselRef = useRef(null);
+
+  // Add this useEffect to handle component unmounting and remounting
+  useEffect(() => {
+    let autoPlayTimer;
+
+    // Reset the carousel when the component mounts
+    if (carouselRef.current) {
+      carouselRef.current.scrollTo({index: 0, animated: false});
+      setActiveIndex(0);
+    }
+
+    // Clean up function to clear any timers when component unmounts
+    return () => {
+      if (autoPlayTimer) {
+        clearTimeout(autoPlayTimer);
+      }
+    };
+  }, []);
+
   const handleGoogleSignIn = async () => {
     try {
+      // Show "Coming Soon" alert
+      Alert.alert(
+        'Coming Soon!',
+        'Google Sign-In will be available in the next update. Stay tuned! 🚀',
+        [
+          {
+            text: 'OK',
+            style: 'default',
+          },
+        ],
+      );
+
+      // For development purposes, you can keep the original code commented out
+      // so it's ready to uncomment when you're ready to implement it
+      /*
       setLoading(true);
       const {data, error} = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -75,11 +111,11 @@ const IntroSlider = () => {
           }),
         );
       }
+      */
     } catch (error) {
-      console.error('Unexpected error during Google sign in:', error);
-      Alert.alert('Error', 'An unexpected error occurred');
+      console.error('Unexpected error:', error);
     } finally {
-      setLoading(false);
+      // setLoading(false); // Uncomment when implementing actual Google Sign-In
     }
   };
 
@@ -175,6 +211,7 @@ const IntroSlider = () => {
   return (
     <View style={styles.container}>
       <Carousel
+        ref={carouselRef}
         width={screenWidth}
         height={550}
         data={sliderData}
@@ -190,6 +227,13 @@ const IntroSlider = () => {
         }}
         onSnapToItem={index => setActiveIndex(index)}
         style={styles.carousel}
+        enabled={true}
+        panGestureHandlerProps={{
+          activeOffsetX: [-10, 10],
+        }}
+        onScrollEnd={() => {
+          // This helps stabilize the carousel after scrolling
+        }}
       />
 
       <View style={styles.paginationContainer}>

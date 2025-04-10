@@ -48,7 +48,7 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
         </Text>
       </TouchableOpacity>
 
-      <View style={styles.signUpContainer}>
+      {/* <View style={styles.signUpContainer}>
         <Text style={styles.accountText}>Don't have an Account? </Text>
         <TouchableOpacity
           onPress={onSignUpPress}
@@ -56,7 +56,7 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
           activeOpacity={0.8}>
           <Text style={styles.signUpText}>Sign Up</Text>
         </TouchableOpacity>
-      </View>
+      </View> */}
     </View>
   );
 };
