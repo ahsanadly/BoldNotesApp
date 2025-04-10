@@ -187,34 +187,6 @@ export default function NotesListScreen() {
 
   const renderItem = ({item}: {item: Note}) => {
     return (
-      // <Swipeable
-      //   renderRightActions={(progress, dragX, swipeableRow) =>
-      //     renderRightActions(item, dragX, swipeableRow)
-      //   }
-      //   rightThreshold={40}
-      //   overshootRight={false}>
-      //   <TouchableOpacity
-      //     style={styles.noteCard}
-      //     onPress={() => navigation.navigate('NoteView', {noteId: item.id})}>
-      //     <View style={styles.noteHeader}>
-      //       <Text style={styles.noteTitle} numberOfLines={1}>
-      //         {item.title}
-      //       </Text>
-      //       <Text style={styles.noteDate}>
-      //         {moment(item.created_at).fromNow()}
-      //       </Text>
-      //     </View>
-      //     <Text style={styles.notePreview} numberOfLines={2}>
-      //       {item.text}
-      //     </Text>
-      //     <View style={styles.audioIndicator}>
-      //       <Icon name="microphone" size={16} color={theme.colors.primary} />
-      //       <Text style={styles.audioDuration}>
-      //         {formatDuration(item.duration)}
-      //       </Text>
-      //     </View>
-      //   </TouchableOpacity>
-      // </Swipeable>
       <SwipeableNoteCard
         title={item.title}
         date={moment(item.created_at).format('Do MMM, YYYY')}
@@ -449,7 +421,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
   },
   welcomeText: {
-    fontFamily: FONTS.LATO.MEDIUM,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
     fontSize: 17,
     color: '#212636',
     marginVertical: 10,
@@ -461,7 +433,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 12,
     gap: 20,
-    width: 250,
+    width: 230,
     paddingVertical: 10,
     position: 'absolute',
     bottom: 50,
