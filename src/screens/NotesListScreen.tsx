@@ -12,6 +12,7 @@ import {
   TextInput,
   Animated,
   Image,
+  Share,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {useSelector, useDispatch} from 'react-redux';
@@ -30,9 +31,12 @@ import {usePostHog} from 'posthog-react-native';
 import {FONTS} from '../constants/fonts';
 // import Superwall from '@superwall/react-native-superwall';
 import SettingsIcon from '../assets/Icons/Setting.png';
+import SearchIcon from '../assets/Icons/Search.png';
 import MicrophoneIcon from '../assets/Icons/Microphone.png';
 import NoRecordings from '../assets/Placeholders/NoRecordings.png';
 import Screen from '../components/Screen';
+import Chip from '../components/Chip';
+import SwipeableNoteCard from '../components/NoteCard';
 
 type RootStackParamList = {
   Recording: undefined;
@@ -183,34 +187,49 @@ export default function NotesListScreen() {
 
   const renderItem = ({item}: {item: Note}) => {
     return (
-      <Swipeable
-        renderRightActions={(progress, dragX, swipeableRow) =>
-          renderRightActions(item, dragX, swipeableRow)
-        }
-        rightThreshold={40}
-        overshootRight={false}>
-        <TouchableOpacity
-          style={styles.noteCard}
-          onPress={() => navigation.navigate('NoteView', {noteId: item.id})}>
-          <View style={styles.noteHeader}>
-            <Text style={styles.noteTitle} numberOfLines={1}>
-              {item.title}
-            </Text>
-            <Text style={styles.noteDate}>
-              {moment(item.created_at).fromNow()}
-            </Text>
-          </View>
-          <Text style={styles.notePreview} numberOfLines={2}>
-            {item.text}
-          </Text>
-          <View style={styles.audioIndicator}>
-            <Icon name="microphone" size={16} color={theme.colors.primary} />
-            <Text style={styles.audioDuration}>
-              {formatDuration(item.duration)}
-            </Text>
-          </View>
-        </TouchableOpacity>
-      </Swipeable>
+      // <Swipeable
+      //   renderRightActions={(progress, dragX, swipeableRow) =>
+      //     renderRightActions(item, dragX, swipeableRow)
+      //   }
+      //   rightThreshold={40}
+      //   overshootRight={false}>
+      //   <TouchableOpacity
+      //     style={styles.noteCard}
+      //     onPress={() => navigation.navigate('NoteView', {noteId: item.id})}>
+      //     <View style={styles.noteHeader}>
+      //       <Text style={styles.noteTitle} numberOfLines={1}>
+      //         {item.title}
+      //       </Text>
+      //       <Text style={styles.noteDate}>
+      //         {moment(item.created_at).fromNow()}
+      //       </Text>
+      //     </View>
+      //     <Text style={styles.notePreview} numberOfLines={2}>
+      //       {item.text}
+      //     </Text>
+      //     <View style={styles.audioIndicator}>
+      //       <Icon name="microphone" size={16} color={theme.colors.primary} />
+      //       <Text style={styles.audioDuration}>
+      //         {formatDuration(item.duration)}
+      //       </Text>
+      //     </View>
+      //   </TouchableOpacity>
+      // </Swipeable>
+      <SwipeableNoteCard
+        title={item.title}
+        date={moment(item.created_at).format('Do MMM, YYYY')}
+        onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
+        onShare={() => {
+          // Handle sharing functionality
+          // Share.share({
+          //   message: item.content || item.title,
+          //   title: item.title,
+          // });
+        }}
+        onDelete={() => {
+          deleteNote(item.id);
+        }}
+      />
     );
   };
 
@@ -318,7 +337,7 @@ export default function NotesListScreen() {
         {/* <TouchableOpacity onPress={openDrawer} style={styles.menuButton}>
           <Icon name="menu" size={30} color="#000" />
         </TouchableOpacity> */}
-        <Text style={styles.headerTitle}>BoldNotes</Text>
+        <Text style={styles.headerTitle}>Boldnotes</Text>
         <TouchableOpacity style={styles.settingsIconContainer}>
           <Image source={SettingsIcon} style={styles.settingsIcon} />
         </TouchableOpacity>
@@ -340,40 +359,29 @@ export default function NotesListScreen() {
         </View> */}
       </View>
 
-      <Animated.View
-        style={[
-          styles.searchWrapper,
-          {
-            height: searchBarHeight,
-            opacity: searchBarOpacity,
-          },
-        ]}>
-        {isSearchVisible && (
-          <View style={styles.searchContainer}>
-            <Icon
-              name="magnify"
-              size={20}
-              color="#666"
-              style={styles.searchIcon}
-            />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search notes..."
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              autoFocus
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity
-                onPress={() => setSearchQuery('')}
-                style={styles.clearButton}>
-                <Icon name="close" size={20} color="#666" />
-              </TouchableOpacity>
-            )}
-          </View>
+      <View style={styles.searchContainer}>
+        <Image source={SearchIcon} style={styles.searchIcon} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search files"
+          value={searchQuery}
+          placeholderTextColor="#4E4E4E"
+          onChangeText={setSearchQuery}
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity
+            onPress={() => setSearchQuery('')}
+            style={styles.clearButton}>
+            <Icon name="close" size={20} color="#666" />
+          </TouchableOpacity>
         )}
-      </Animated.View>
-
+      </View>
+      {filteredNotes.length > 0 && (
+        <View style={styles.topContainer}>
+          <Text style={styles.welcomeText}>Welcome to Boldnotes</Text>
+          <Chip label="All Notes" count={filteredNotes.length} />
+        </View>
+      )}
       {isLoading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -404,7 +412,9 @@ export default function NotesListScreen() {
           }
         />
       )}
-      <TouchableOpacity style={styles.microphoneIconContainer}>
+      <TouchableOpacity
+        style={styles.microphoneIconContainer}
+        onPress={() => navigation.navigate('Recording')}>
         <View style={styles.settingsIconContainer}>
           <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
         </View>
@@ -426,10 +436,23 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
   },
+  searchIcon: {
+    width: 24,
+    height: 24,
+  },
   microphoneText: {
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
     fontSize: 18,
     color: '#FFF',
+  },
+  topContainer: {
+    marginHorizontal: 16,
+  },
+  welcomeText: {
+    fontFamily: FONTS.LATO.MEDIUM,
+    fontSize: 17,
+    color: '#212636',
+    marginVertical: 10,
   },
   microphoneIconContainer: {
     flexDirection: 'row',
@@ -451,6 +474,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#EAECF0',
   },
   header: {
     flexDirection: 'row',
@@ -539,6 +564,8 @@ const styles = StyleSheet.create({
   },
   emptyListContainer: {
     flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   buttonContainer: {
     flexDirection: 'row',
@@ -583,11 +610,14 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    margin: 16,
+    backgroundColor: '#FFF',
+    marginHorizontal: 16,
+    marginVertical: 5,
     paddingHorizontal: 12,
-    borderRadius: 8,
-    height: 40,
+    borderRadius: 12,
+    height: 52,
+    borderWidth: 1,
+    borderColor: '#E1E1E1',
   },
   searchInput: {
     flex: 1,
