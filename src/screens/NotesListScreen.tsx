@@ -11,6 +11,7 @@ import {
   Alert,
   TextInput,
   Animated,
+  Image,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {useSelector, useDispatch} from 'react-redux';
@@ -26,7 +27,12 @@ import {Swipeable} from 'react-native-gesture-handler';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import RecordingScreeniOS from './RecordingScreen/ios';
 import {usePostHog} from 'posthog-react-native';
+import {FONTS} from '../constants/fonts';
 // import Superwall from '@superwall/react-native-superwall';
+import SettingsIcon from '../assets/Icons/Setting.png';
+import MicrophoneIcon from '../assets/Icons/Microphone.png';
+import NoRecordings from '../assets/Placeholders/NoRecordings.png';
+import Screen from '../components/Screen';
 
 type RootStackParamList = {
   Recording: undefined;
@@ -44,19 +50,19 @@ const EmptyState = ({
   isSearching: boolean;
   searchQuery: string;
 }) => {
-  if (isSearching) {
-    return (
-      <View style={styles.emptyState}>
-        <Icon name="file-search-outline" size={48} color="#ccc" />
-        <Text style={styles.emptyStateTitle}>No Results Found</Text>
-        <Text style={styles.emptyStateText}>
-          No notes match "{searchQuery}"
-        </Text>
-      </View>
-    );
-  }
+  // if (isSearching) {
+  return (
+    <View style={styles.emptyState}>
+      <Image source={NoRecordings} style={styles.noRecordingIcon} />
+      <Text style={styles.emptyStateTitle}>No recordings , files Yet</Text>
+      <Text style={styles.emptyStateText}>
+        Start recording your first session
+      </Text>
+    </View>
+  );
+  // }
 
-  return <RecordingScreeniOS hideHeader={true} />;
+  // return <RecordingScreeniOS hideHeader={true} />;
 };
 
 export default function NotesListScreen() {
@@ -307,13 +313,16 @@ export default function NotesListScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <Screen style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={openDrawer} style={styles.menuButton}>
+        {/* <TouchableOpacity onPress={openDrawer} style={styles.menuButton}>
           <Icon name="menu" size={30} color="#000" />
+        </TouchableOpacity> */}
+        <Text style={styles.headerTitle}>BoldNotes</Text>
+        <TouchableOpacity style={styles.settingsIconContainer}>
+          <Image source={SettingsIcon} style={styles.settingsIcon} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Bold Notes</Text>
-        <View style={styles.buttonContainer}>
+        {/* <View style={styles.buttonContainer}>
           {notes.length > 0 && (
             <TouchableOpacity onPress={toggleSearch}>
               <Icon
@@ -328,7 +337,7 @@ export default function NotesListScreen() {
             onPress={() => navigation.navigate('Recording')}>
             <Icon name="plus" size={24} color="white" />
           </TouchableOpacity>
-        </View>
+        </View> */}
       </View>
 
       <Animated.View
@@ -374,6 +383,7 @@ export default function NotesListScreen() {
           data={filteredNotes}
           renderItem={renderItem}
           keyExtractor={item => item.id}
+          scrollEnabled={filteredNotes.length > 0}
           contentContainerStyle={[
             styles.listContainer,
             filteredNotes.length === 0 && styles.emptyListContainer,
@@ -394,14 +404,53 @@ export default function NotesListScreen() {
           }
         />
       )}
-    </View>
+      <TouchableOpacity style={styles.microphoneIconContainer}>
+        <View style={styles.settingsIconContainer}>
+          <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
+        </View>
+        <Text style={styles.microphoneText}>Start Recording</Text>
+      </TouchableOpacity>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+  },
+  settingsIcon: {
+    width: 24,
+    height: 24,
+  },
+  microphoneIcon: {
+    width: 24,
+    height: 24,
+  },
+  microphoneText: {
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontSize: 18,
+    color: '#FFF',
+  },
+  microphoneIconContainer: {
+    flexDirection: 'row',
+    backgroundColor: '#34A853',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 12,
+    gap: 20,
+    width: 250,
+    paddingVertical: 10,
+    position: 'absolute',
+    bottom: 50,
+    alignSelf: 'center',
+  },
+  settingsIconContainer: {
+    backgroundColor: '#FFF',
+    width: 48,
+    height: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 10,
   },
   header: {
     flexDirection: 'row',
@@ -409,16 +458,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     paddingTop: Platform.OS === 'ios' ? 60 : 50,
-    borderBottomWidth: 1,
+    // borderBottomWidth: 1,
     borderBottomColor: '#eee',
   },
   menuButton: {
     padding: 8,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#000',
+    fontSize: 18,
+    color: theme.text.dark,
+    fontFamily: FONTS.MANROPE.REGULAR,
   },
   newButton: {
     width: 30,
@@ -475,19 +524,18 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 40,
+    gap: 10,
   },
   emptyStateTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#666',
-    marginTop: 16,
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.BOLD,
+    color: '#212636',
   },
   emptyStateText: {
-    fontSize: 14,
-    color: '#999',
+    fontFamily: FONTS.MANROPE.REGULAR,
+    fontSize: 12,
+    color: '#71717A',
     textAlign: 'center',
-    marginTop: 8,
   },
   emptyListContainer: {
     flex: 1,
@@ -547,8 +595,9 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     color: '#000',
   },
-  searchIcon: {
-    marginRight: 4,
+  noRecordingIcon: {
+    width: 101,
+    height: 101,
   },
   clearButton: {
     padding: 4,
