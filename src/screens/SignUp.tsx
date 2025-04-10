@@ -10,6 +10,7 @@ import {
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
+import IntroSlider from '../components/IntroSlider';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -162,7 +163,8 @@ export default function SignupScreen({navigation}: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Create Account</Text>
+      <IntroSlider />
+      {/* <Text style={styles.title}>Create Account</Text>
 
       <View style={styles.inputContainer}>
         <TextInput
@@ -232,7 +234,7 @@ export default function SignupScreen({navigation}: Props) {
         onPress={() => navigation.navigate('Login')}
         disabled={loading}>
         <Text style={styles.linkText}>Already have an account? Login</Text>
-      </TouchableOpacity>
+      </TouchableOpacity> */}
     </View>
   );
 }
