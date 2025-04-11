@@ -47,6 +47,8 @@ const IntroSlider = () => {
   const {width: screenWidth} = Dimensions.get('window');
   const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [dimensions, setDimensions] = useState({width: screenWidth});
+  const [carouselReady, setCarouselReady] = useState(false);
   const navigation = useNavigation();
   const dispatch = useDispatch();
 
@@ -55,6 +57,9 @@ const IntroSlider = () => {
 
   // Add this useEffect to handle component unmounting and remounting
   useEffect(() => {
+    // Set a flag to indicate the component is mounted
+    setCarouselReady(true);
+
     let autoPlayTimer;
 
     // Reset the carousel when the component mounts
@@ -63,11 +68,26 @@ const IntroSlider = () => {
       setActiveIndex(0);
     }
 
+    // Add event listener for dimension changes
+    const dimensionsListener = Dimensions.addEventListener('change', () => {
+      setDimensions({width: Dimensions.get('window').width});
+    });
+
+    // Force a layout calculation after component mounts
+    const layoutTimer = setTimeout(() => {
+      setDimensions({width: Dimensions.get('window').width});
+    }, 100);
+
     // Clean up function to clear any timers when component unmounts
     return () => {
+      setCarouselReady(false);
       if (autoPlayTimer) {
         clearTimeout(autoPlayTimer);
       }
+      if (layoutTimer) {
+        clearTimeout(layoutTimer);
+      }
+      dimensionsListener.remove();
     };
   }, []);
 
@@ -188,7 +208,17 @@ const IntroSlider = () => {
   const renderItem = ({item}) => {
     return (
       <View style={styles.slide}>
-        <Image source={item.image} style={styles.image} resizeMode="contain" />
+        <Image
+          source={item.image}
+          style={styles.image}
+          resizeMode="contain"
+          onLoad={() => {
+            // Force re-render when images load
+            if (carouselRef.current) {
+              setDimensions({...dimensions});
+            }
+          }}
+        />
         <View style={styles.textContainer}>
           <Text style={styles.title}>{item.title}</Text>
           <Text style={styles.description}>{item.description}</Text>
@@ -209,32 +239,42 @@ const IntroSlider = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <Carousel
-        ref={carouselRef}
-        width={screenWidth}
-        height={550}
-        data={sliderData}
-        renderItem={renderItem}
-        loop={true}
-        autoPlay={true}
-        autoPlayInterval={3000}
-        scrollAnimationDuration={800}
-        mode="parallax"
-        modeConfig={{
-          parallaxScrollingScale: 0.9,
-          parallaxScrollingOffset: 50,
-        }}
-        onSnapToItem={index => setActiveIndex(index)}
-        style={styles.carousel}
-        enabled={true}
-        panGestureHandlerProps={{
-          activeOffsetX: [-10, 10],
-        }}
-        onScrollEnd={() => {
-          // This helps stabilize the carousel after scrolling
-        }}
-      />
+    <View
+      style={styles.container}
+      onLayout={() => {
+        // Force update when container layout is calculated
+        setDimensions({width: Dimensions.get('window').width});
+      }}>
+      {carouselReady && (
+        <Carousel
+          ref={carouselRef}
+          width={dimensions.width}
+          height={550}
+          data={sliderData}
+          renderItem={renderItem}
+          loop={true}
+          autoPlay={true}
+          autoPlayInterval={3000}
+          scrollAnimationDuration={800}
+          mode="parallax"
+          modeConfig={{
+            parallaxScrollingScale: 0.9,
+            parallaxScrollingOffset: 50,
+          }}
+          onSnapToItem={index => setActiveIndex(index)}
+          style={[styles.carousel, {width: dimensions.width}]}
+          enabled={true}
+          panGestureHandlerProps={{
+            activeOffsetX: [-10, 10],
+          }}
+          onProgressChange={() => {
+            // This can help with rendering updates
+          }}
+          onScrollEnd={() => {
+            // This helps stabilize the carousel after scrolling
+          }}
+        />
+      )}
 
       <View style={styles.paginationContainer}>
         {sliderData.map((_, index) => (

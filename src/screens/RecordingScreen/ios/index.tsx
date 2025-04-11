@@ -8,6 +8,8 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  ImageBackground,
+  Image,
 } from 'react-native';
 import Voice from '@react-native-voice/voice';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
@@ -27,6 +29,13 @@ import {decode} from 'base64-arraybuffer';
 import {useSelector} from 'react-redux';
 import {checkAuthStatus, supabase} from '../../../lib/supabase';
 import {usePostHog} from 'posthog-react-native';
+import RecordingBackground from '../../../assets/Background/Recording.png';
+import BackIcon from '../../../assets/Icons/Back.png';
+import CloseIcon from '../../../assets/Icons/Close.png';
+import DownloadIcon from '../../../assets/Icons/Save.png';
+import {FONTS} from '../../../constants/fonts';
+import Ripple from '../../../components/Ripple';
+import ProcessingLoader from '../../../components/ProcessingLoader';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -45,11 +54,24 @@ export default function RecordingScreeniOS({
   useEffect(() => {
     posthog.capture('page_view', {page: 'Recording Screen'});
   }, [posthog]);
+
+  // Auto-start recording when component mounts
+  useEffect(() => {
+    // Small delay to ensure everything is initialized properly
+    const timer = setTimeout(() => {
+      handleRecord();
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, []); // Empty dependency array means this runs once on mount
+
   const user = useSelector((state: RootState) => state.auth.user);
   const [recording, setRecording] = useState(false);
   const [animation] = useState(new Animated.Value(1));
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isProcessing, setIsProcessing] = useState(false);
+  const [processingProgress, setProcessingProgress] = useState(0);
+  const [processingMessage, setProcessingMessage] = useState('Uploading...');
   const [activeTab, setActiveTab] = useState('voice');
   const [recordingDuration, setRecordingDuration] = useState(0);
 
@@ -77,6 +99,11 @@ export default function RecordingScreeniOS({
       }).start();
     }
   }, [recording, animation]);
+
+  // Add this console log to see when recording state changes
+  useEffect(() => {
+    console.log('Recording state changed:', recording);
+  }, [recording]);
 
   const startSpeechToText = async () => {
     try {
@@ -150,13 +177,19 @@ export default function RecordingScreeniOS({
       }
 
       setIsProcessing(true);
-
+      setProcessingProgress(10); // Start progress
+      setProcessingMessage('Analyzing audio');
       try {
         audioRecorderPlayer.removeRecordBackListener();
         const result = await audioRecorderPlayer.stopRecorder();
         await stopSpeechToText();
+        setProcessingProgress(25); // Update progress
+        setProcessingMessage('Creating summary of your recording');
+
         const audioData = await RNFS.readFile(result, 'base64');
         const fileName = `${user?.id}/${generateUUID()}.m4a`;
+        setProcessingProgress(40); // Update progress
+        setProcessingMessage('Creating audio file');
 
         try {
           const session = await checkAuthStatus();
@@ -164,6 +197,9 @@ export default function RecordingScreeniOS({
             console.error('No valid session found');
             throw new Error('Authentication required');
           }
+          setProcessingProgress(50); // Update progress
+          setProcessingMessage('Uploading audio file');
+
           const {error: storageError} = await supabase.storage
             .from('audio-recordings')
             .upload(fileName, decode(audioData), {
@@ -176,16 +212,22 @@ export default function RecordingScreeniOS({
             console.error('Storage error:', storageError);
             throw storageError;
           }
+          setProcessingProgress(65); // Update progress
+          setProcessingMessage('Processing your summary');
+
           const {data: publicURL} = supabase.storage
             .from('audio-recordings')
             .getPublicUrl(fileName);
-          const summary = await summarizeTextCohere(savedTranscript);
 
+          setProcessingProgress(75); // Update progress
+          const summary = await summarizeTextCohere(savedTranscript);
+          setProcessingProgress(85); // Update progress
+
+          setProcessingMessage('Saving your note');
           const {data: noteData, error: dbError} = await supabase
             .from('notes')
             .insert({
               user_id: session?.user.id,
-              // title: savedTranscript.slice(0, 30) + '...',
               title: summary.heading,
               text: savedTranscript,
               summary: summary.markdown,
@@ -196,9 +238,11 @@ export default function RecordingScreeniOS({
             .single();
 
           if (dbError) {
-            console.error('Database error:', dbError); // Add detailed logging
+            console.error('Database error:', dbError);
             throw dbError;
           }
+          setProcessingProgress(95); // Update progress
+          setProcessingMessage('Done');
 
           dispatch(
             addNote({
@@ -218,12 +262,17 @@ export default function RecordingScreeniOS({
             note_duration: noteData.duration,
           });
 
-          dispatch(updateTranscript(''));
-          if (hideHeader) {
-            navigation.navigate('NoteView', {noteId: noteData.id});
-          } else {
-            navigation.replace('NoteView', {noteId: noteData.id});
-          }
+          setProcessingProgress(100); // Complete progress
+
+          // Small delay to show 100% completion before navigating
+          setTimeout(() => {
+            dispatch(updateTranscript(''));
+            if (hideHeader) {
+              navigation.navigate('NoteView', {noteId: noteData.id});
+            } else {
+              navigation.replace('NoteView', {noteId: noteData.id});
+            }
+          }, 500);
         } catch (error) {
           console.error('Upload error:', error);
           throw error;
@@ -231,6 +280,7 @@ export default function RecordingScreeniOS({
       } catch (error) {
         console.error('Full error:', error);
         setIsProcessing(false);
+        setProcessingProgress(0);
         Alert.alert('Error', 'Failed to save recording. Please try again.');
       }
     }
@@ -260,72 +310,150 @@ export default function RecordingScreeniOS({
     }
   };
 
+  const handleCancel = async () => {
+    Alert.alert(
+      'Cancel Recording',
+      'Are you sure you want to cancel this recording? All recorded content will be lost.',
+      [
+        {
+          text: 'No, Continue',
+          style: 'cancel',
+        },
+        {
+          text: 'Yes, Cancel',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              // Stop recording if active
+              if (recording) {
+                setRecording(false);
+                audioRecorderPlayer.removeRecordBackListener();
+                await audioRecorderPlayer.stopRecorder();
+                await stopSpeechToText();
+              }
+
+              // Clear transcript
+              dispatch(updateTranscript(''));
+
+              // Track cancellation in analytics
+              posthog.capture('recording_cancelled', {
+                duration: recordingDuration,
+              });
+
+              // Navigate back
+              navigation.goBack();
+            } catch (error) {
+              console.error('Error cancelling recording:', error);
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const buttonBackgroundColor = recording ? '#ff4444' : theme.colors.primary;
 
   return (
-    <View style={styles.container}>
-      {!hideHeader && (
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-            disabled={isProcessing}>
-            <Icon name="arrow-left" size={24} color={theme.colors.primary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>New Recording</Text>
-        </View>
-      )}
-
-      {/* <TabSelector
-        tabs={[
-          {id: 'voice', label: 'Voice'},
-          {id: 'text', label: 'Text'},
-        ]}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-      /> */}
-
-      <View style={styles.contentContainer}>
-        {isProcessing ? (
-          <View style={styles.loaderOverlay}>
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={styles.loaderText}>
-              Processing and generating summary...
-            </Text>
-          </View>
-        ) : activeTab === 'voice' ? (
-          <View style={styles.emptyStateContainer}>
+    <>
+      {isProcessing ? (
+        <ProcessingLoader
+          progress={processingProgress}
+          message={processingMessage}
+        />
+      ) : (
+        <ImageBackground source={RecordingBackground} style={styles.container}>
+          <View style={styles.header}>
             <TouchableOpacity
-              onPress={handleRecord}
-              style={styles.recordButton}
+              onPress={() => navigation.goBack()}
+              style={styles.backButton}
               disabled={isProcessing}>
-              <Animated.View
-                style={[
-                  styles.recordButtonInner,
-                  {
-                    transform: [{scale: animation}],
-                    backgroundColor: buttonBackgroundColor,
-                  },
-                ]}>
-                <Icon
-                  name={recording ? 'microphone' : 'microphone-outline'}
-                  size={40}
-                  color="white"
-                />
-              </Animated.View>
+              <Image source={BackIcon} style={styles.backIcon} />
             </TouchableOpacity>
-            <Text style={styles.emptyStateText}>
-              {recording ? 'Recording...' : 'Tap to start recording'}
+            <Text style={styles.headerTitle}>Recording Started</Text>
+            <View style={styles.headerSpacer} />
+          </View>
+          <View style={styles.rippleContainer}>
+            <Ripple isActive={recording} />
+          </View>
+
+          {/* Timer display - moved closer to buttons */}
+          <View style={styles.timerContainer}>
+            <Text style={styles.timerText}>
+              {formatTime(recordingDuration)}
             </Text>
           </View>
-        ) : (
-          <TextInputComponent
-            onSubmit={handleTextSubmit}
-            isProcessing={isProcessing}
-          />
-        )}
-      </View>
-    </View>
+
+          {/* Bottom buttons */}
+          <View style={styles.bottomContainer}>
+            <TouchableOpacity
+              style={styles.cancelButton}
+              onPress={handleCancel}
+              disabled={isProcessing}>
+              <Image source={CloseIcon} style={styles.buttonIcon} />
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.saveButton}
+              onPress={handleRecord}
+              disabled={isProcessing}>
+              <Image source={DownloadIcon} style={styles.buttonIcon} />
+              <Text style={styles.saveButtonText}>Save</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* <TabSelector
+            tabs={[
+              {id: 'voice', label: 'Voice'},
+              {id: 'text', label: 'Text'},
+            ]}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+          /> */}
+
+          {/* <View style={styles.contentContainer}>
+            {isProcessing ? (
+              <View style={styles.loaderOverlay}>
+                <ActivityIndicator size="large" color={theme.colors.primary} />
+                <Text style={styles.loaderText}>
+                  Processing and generating summary...
+                </Text>
+              </View>
+            ) : activeTab === 'voice' ? (
+              <View style={styles.emptyStateContainer}>
+                <TouchableOpacity
+                  onPress={handleRecord}
+                  style={styles.recordButton}
+                  disabled={isProcessing}>
+                  <Animated.View
+                    style={[
+                      styles.recordButtonInner,
+                      {
+                        transform: [{scale: animation}],
+                        backgroundColor: buttonBackgroundColor,
+                      },
+                    ]}>
+                    <Icon
+                      name={recording ? 'microphone' : 'microphone-outline'}
+                      size={40}
+                      color="white"
+                    />
+                  </Animated.View>
+                </TouchableOpacity>
+                <Text style={styles.emptyStateText}>
+                  {recording ? 'Recording...' : 'Tap to start recording'}
+                </Text>
+              </View>
+            ) : (
+              <TextInputComponent
+                onSubmit={handleTextSubmit}
+                isProcessing={isProcessing}
+              />
+            )}
+          </View> */}
+        </ImageBackground>
+      )}
+    </>
   );
 }
 
@@ -337,21 +465,40 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
     paddingTop: 60,
     paddingBottom: 10,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
+    zIndex: 100,
+  },
+  rippleContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: -250,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 0,
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#000',
-    marginLeft: 16,
+    fontSize: 18,
+    color: '#FFF',
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontWeight: '500',
+  },
+  backIcon: {
+    width: 24,
+    height: 24,
   },
   backButton: {
-    padding: 8,
+    padding: 12,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 10,
+  },
+  headerSpacer: {
+    width: 48,
+    height: 24,
   },
   contentContainer: {
     flex: 1,
@@ -394,4 +541,70 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: 32,
   },
+  timerContainer: {
+    position: 'absolute',
+    bottom: 140,
+    alignSelf: 'center',
+  },
+  timerText: {
+    fontSize: 32,
+    color: '#FFFFFF',
+    fontFamily: FONTS.MANROPE.BOLD,
+  },
+  bottomContainer: {
+    position: 'absolute',
+    bottom: 40,
+    left: 20,
+    right: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#F9F9F920',
+    borderRadius: 16,
+    overflow: 'hidden',
+    padding: 10,
+    borderWidth: 2.22,
+    borderColor: '#FFFFFF10',
+  },
+  cancelButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 15,
+    paddingHorizontal: 25,
+    flex: 1,
+  },
+  saveButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#4CAF50',
+    paddingVertical: 15,
+    paddingHorizontal: 25,
+    flex: 1,
+    borderRadius: 20,
+  },
+  buttonIcon: {
+    width: 24,
+    height: 24,
+    marginRight: 8,
+    tintColor: '#FFFFFF',
+  },
+  cancelButtonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+  },
 });
+
+// Helper function to format time (MM:SS)
+const formatTime = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.floor(seconds % 60);
+  return `${minutes}:${remainingSeconds < 10 ? '0' : ''}${remainingSeconds}`;
+};

@@ -42,23 +42,24 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
           style={styles.deleteAction}
           onPress={() => {
             closeSwipeable();
-            if (onDelete) {
-              Alert.alert(
-                'Delete Note',
-                'Are you sure you want to delete this note?',
-                [
-                  {
-                    text: 'Cancel',
-                    style: 'cancel',
-                  },
-                  {
-                    text: 'Delete',
-                    style: 'destructive',
-                    onPress: onDelete,
-                  },
-                ],
-              );
-            }
+            onDelete?.();
+            // if (onDelete) {
+            //   Alert.alert(
+            //     'Delete Note',
+            //     'Are you sure you want to delete this note?',
+            //     [
+            //       {
+            //         text: 'Cancel',
+            //         style: 'cancel',
+            //       },
+            //       {
+            //         text: 'Delete',
+            //         style: 'destructive',
+            //         onPress: onDelete,
+            //       },
+            //     ],
+            //   );
+            // }
           }}>
           <Image source={TrashIcon} style={styles.actionIcon} />
           <Text style={styles.actionText}>Delete</Text>

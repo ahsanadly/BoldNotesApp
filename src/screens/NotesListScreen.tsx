@@ -367,6 +367,7 @@ export default function NotesListScreen() {
           contentContainerStyle={[
             styles.listContainer,
             filteredNotes.length === 0 && styles.emptyListContainer,
+            {paddingBottom: 130},
           ]}
           ListEmptyComponent={
             <EmptyState
