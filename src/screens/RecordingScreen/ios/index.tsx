@@ -10,6 +10,8 @@ import {
   Alert,
   ImageBackground,
   Image,
+  ScrollView,
+  TextInput,
 } from 'react-native';
 import Voice from '@react-native-voice/voice';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
@@ -74,6 +76,17 @@ export default function RecordingScreeniOS({
   const [processingMessage, setProcessingMessage] = useState('Uploading...');
   const [activeTab, setActiveTab] = useState('voice');
   const [recordingDuration, setRecordingDuration] = useState(0);
+  const [customTitle, setCustomTitle] = useState('');
+
+  const scrollViewRef = React.useRef<ScrollView>(null);
+
+  useEffect(() => {
+    if (scrollViewRef.current && savedTranscript) {
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({animated: true});
+      }, 100);
+    }
+  }, [savedTranscript]);
 
   useEffect(() => {
     if (recording) {
@@ -228,7 +241,7 @@ export default function RecordingScreeniOS({
             .from('notes')
             .insert({
               user_id: session?.user.id,
-              title: summary.heading,
+              title: customTitle || summary.heading,
               text: savedTranscript,
               summary: summary.markdown,
               audio_url: publicURL.publicUrl,
@@ -374,6 +387,30 @@ export default function RecordingScreeniOS({
           </View>
           <View style={styles.rippleContainer}>
             <Ripple isActive={recording} />
+          </View>
+
+          {/* Transcription Card - now with fixed height and centered */}
+          <View style={styles.transcriptionCardContainer}>
+            <View style={styles.transcriptionCard}>
+              <TextInput
+                style={styles.headingInput}
+                placeholder="Add a title for your recording..."
+                placeholderTextColor="#999"
+                maxLength={50}
+                value={customTitle}
+                onChangeText={setCustomTitle}
+              />
+              <View style={styles.divider} />
+              <ScrollView
+                ref={scrollViewRef}
+                style={styles.transcriptionScrollView}
+                contentContainerStyle={styles.transcriptionScrollContent}>
+                <Text style={styles.transcriptionText}>
+                  {savedTranscript ||
+                    'Your transcription will appear here as you speak...'}
+                </Text>
+              </ScrollView>
+            </View>
           </View>
 
           {/* Timer display - moved closer to buttons */}
@@ -599,6 +636,57 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 18,
     fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  transcriptionCardContainer: {
+    position: 'absolute',
+    top: '20%', // Position it in the middle of the screen
+    left: 20,
+    right: 20,
+    height: 400, // Fixed height
+  },
+  transcriptionCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    height: '100%', // Take full height of container
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: '#21263610',
+  },
+  headingInput: {
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontSize: 14,
+    color: '#4E4E4E',
+    paddingHorizontal: 12,
+    paddingVertical: 15,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#E1E1E1',
+    borderRadius: 12,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#E0E0E0',
+    marginVertical: 8,
+  },
+  transcriptionScrollView: {
+    flex: 1,
+  },
+  transcriptionScrollContent: {
+    flexGrow: 1,
+  },
+  transcriptionText: {
+    fontFamily: FONTS.MANROPE.REGULAR,
+    fontSize: 16,
+    color: '#333',
+    lineHeight: 24,
   },
 });
 
