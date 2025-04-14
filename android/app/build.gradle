@@ -85,7 +85,7 @@ android {
 
     namespace "com.boldnotes"
     defaultConfig {
-        applicationId "com.boldnotes"
+        applicationId "com.boldnotes.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 33

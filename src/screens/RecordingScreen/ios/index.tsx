@@ -38,6 +38,7 @@ import DownloadIcon from '../../../assets/Icons/Save.png';
 import {FONTS} from '../../../constants/fonts';
 import Ripple from '../../../components/Ripple';
 import ProcessingLoader from '../../../components/ProcessingLoader';
+import Header from '../../../components/Header';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -375,16 +376,12 @@ export default function RecordingScreeniOS({
         />
       ) : (
         <ImageBackground source={RecordingBackground} style={styles.container}>
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={() => navigation.goBack()}
-              style={styles.backButton}
-              disabled={isProcessing}>
-              <Image source={BackIcon} style={styles.backIcon} />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle}>Recording Started</Text>
-            <View style={styles.headerSpacer} />
-          </View>
+          <Header
+            title="Recording Started"
+            onBackPress={() => navigation.goBack()}
+            disabled={isProcessing}
+            showRightComponent={false}
+          />
           <View style={styles.rippleContainer}>
             <Ripple isActive={recording} />
           </View>

@@ -40,6 +40,7 @@ import {resetNotes} from './src/store/slices/notesSlice';
 import {resetTranscript} from './src/store/slices/transcriptSlice';
 import BootSplash from 'react-native-bootsplash';
 import {PostHogProvider, usePostHog} from 'posthog-react-native';
+import Settings from './src/screens/Settings';
 // import Superwall from '@superwall/react-native-superwall';
 // import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
@@ -102,30 +103,6 @@ const linking: LinkingOptions<any> = {
 function CustomDrawerContent({navigation}: any) {
   const dispatch = useDispatch();
 
-  const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: async () => {
-            await supabase.auth.signOut();
-            dispatch(logout());
-            dispatch(resetNotes());
-            dispatch(resetTranscript());
-          },
-        },
-      ],
-      {cancelable: true},
-    );
-  };
-
   const handleContactUs = () => {
     Linking.openURL('mailto:support@boldnotes.ai');
   };
@@ -185,14 +162,9 @@ function MainStack() {
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
       <Stack.Screen name="NotesList" component={NotesListScreen} />
-      <Stack.Screen
-        name="Recording"
-        component={RecordingScreeniOS}
-        // component={
-        //   Platform.OS === 'ios' ? RecordingScreeniOS : RecordingScreenAndroid
-        // }
-      />
+      <Stack.Screen name="Recording" component={RecordingScreeniOS} />
       <Stack.Screen name="NoteView" component={NoteViewScreen} />
+      <Stack.Screen name="Settings" component={Settings} />
     </Stack.Navigator>
   );
 }
@@ -216,6 +188,7 @@ function RootNavigator() {
             setUser({
               email: session.user.email,
               id: session.user.id,
+              name: session.user.user_metadata.name,
             }),
           );
         } else if (event === 'SIGNED_OUT') {
@@ -240,15 +213,7 @@ function RootNavigator() {
     return <AuthStack />;
   }
 
-  return (
-    <Drawer.Navigator
-      drawerContent={props => <CustomDrawerContent {...props} />}
-      screenOptions={{
-        headerShown: false,
-      }}>
-      <Drawer.Screen name="Main" component={MainStack} />
-    </Drawer.Navigator>
-  );
+  return <MainStack />;
 }
 
 const customNavigationTheme: Theme = {

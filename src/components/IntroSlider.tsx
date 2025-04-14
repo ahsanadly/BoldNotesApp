@@ -97,72 +97,67 @@ const IntroSlider = () => {
     const handleDeepLink = async (url: string) => {
       console.log('🔗 Deep link received:', url);
 
-      if (url && url.startsWith('boldnotes://')) {
-        try {
-          // Check if we have a fragment (part after #)
-          if (url.includes('#')) {
-            // Extract the fragment
-            const fragment = url.split('#')[1];
+      if (!url || !url.startsWith('boldnotes://')) return;
 
-            // Parse the fragment as if it were query parameters
-            const params = new URLSearchParams(fragment);
+      try {
+        const hasFragment = url.includes('#');
+        const fragment = hasFragment ? url.split('#')[1] : '';
+        const params = new URLSearchParams(fragment);
 
-            // Extract tokens
-            const accessToken = params.get('access_token');
-            const refreshToken = params.get('refresh_token');
+        const accessToken = params.get('access_token');
+        const refreshToken = params.get('refresh_token');
 
-            if (accessToken) {
-              // Set the session with the extracted tokens
-              const {data, error} = await supabase.auth.setSession({
-                access_token: accessToken,
-                refresh_token: refreshToken || '',
-              });
+        if (accessToken) {
+          const {data, error} = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken || '',
+          });
 
-              if (error) {
-                console.error('Error setting session:', error);
-                return;
-              }
-
-              if (data.session) {
-                console.log('User authenticated successfully!');
-                dispatch(
-                  setUser({
-                    email: data.session.user.email,
-                    id: data.session.user.id,
-                  }),
-                );
-              }
-            }
-          } else {
-            // Handle auth code flow
-            const urlObj = new URL(url);
-            const code = urlObj.searchParams.get('code');
-
-            if (code) {
-              // Exchange the code for a session
-              const {data, error} = await supabase.auth.exchangeCodeForSession(
-                code,
-              );
-
-              if (error) {
-                console.error('Error exchanging code for session:', error);
-                return;
-              }
-
-              if (data.session) {
-                console.log('User authenticated successfully!');
-                dispatch(
-                  setUser({
-                    email: data.session.user.email,
-                    id: data.session.user.id,
-                  }),
-                );
-              }
-            }
+          if (error) {
+            console.error('Error setting session:', error);
+            return;
           }
-        } catch (error) {
-          console.error('Error processing deep link:', error);
+
+          if (data.session) {
+            console.log('✅ User authenticated successfully!');
+            dispatch(
+              setUser({
+                email: data.session.user.email,
+                id: data.session.user.id,
+                name: data.session.user.user_metadata.name,
+              }),
+            );
+          }
+
+          return;
         }
+
+        // Fallback to checking for ?code= (for some setups)
+        const urlObj = new URL(url);
+        const code = urlObj.searchParams.get('code');
+        if (code) {
+          const {data, error} = await supabase.auth.exchangeCodeForSession(
+            code,
+          );
+
+          if (error) {
+            console.error('Error exchanging code for session:', error);
+            return;
+          }
+
+          if (data.session) {
+            console.log('✅ User authenticated via code exchange!');
+            dispatch(
+              setUser({
+                email: data.session.user.email,
+                id: data.session.user.id,
+                name: data.session.user.user_metadata.name,
+              }),
+            );
+          }
+        }
+      } catch (error) {
+        console.error('❌ Error processing deep link:', error);
       }
     };
 
@@ -184,10 +179,15 @@ const IntroSlider = () => {
   const handleGoogleSignIn = async () => {
     try {
       setLoading(true);
+      const redirectUrl =
+        Platform.OS === 'ios'
+          ? 'boldnotes://auth-callback' // iOS specific redirect
+          : 'boldnotes://com.boldnotes.app'; // Android redirect
+
       const {data, error} = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: 'boldnotes://com.boldnotes.app',
+          redirectTo: redirectUrl,
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',
@@ -257,6 +257,7 @@ const IntroSlider = () => {
               setUser({
                 email: data.user.email,
                 id: data.user.id,
+                name: data.user.user_metadata.name,
               }),
             );
           }

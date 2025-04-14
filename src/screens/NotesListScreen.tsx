@@ -310,7 +310,9 @@ export default function NotesListScreen() {
           <Icon name="menu" size={30} color="#000" />
         </TouchableOpacity> */}
         <Text style={styles.headerTitle}>Boldnotes</Text>
-        <TouchableOpacity style={styles.settingsIconContainer}>
+        <TouchableOpacity
+          style={styles.settingsIconContainer}
+          onPress={() => navigation.navigate('Settings')}>
           <Image source={SettingsIcon} style={styles.settingsIcon} />
         </TouchableOpacity>
         {/* <View style={styles.buttonContainer}>

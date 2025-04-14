@@ -35,45 +35,54 @@ export const summarizeTextCohere = async (
     },
     body: JSON.stringify({
       message: `
-        Act as an expert meeting assistant. Create a concise title (3-4 words max) that captures the main topic.
-        Analyze the transcript and generate a well-structured summary in markdown format.
+        Act as an expert meeting assistant. You will receive a transcript and must always return a consistent output format, regardless of how short or long the transcript is.
 
-        Format your response exactly like this:
-        TITLE: [Your 3-4 word title here]
+        Return your response in the following format:
 
-        [Then your markdown summary below:]
-        # [Same title as above]
+        TITLE: [Concise 3-4 word title only]
 
-        Identify and summarize the main topics discussed. Use markdown headings for each topic and bullet points for key points. Use **bold** for emphasis where necessary.
+        SUMMARY:
+        [Markdown-formatted bullet points only — no title, no introduction, no # headings, and no quotes or explanations]
+
+        Use markdown formatting with:
+        - Bullet points for clarity
+        - **Bold** key terms
+        - Never repeat the title inside the summary.
 
         Transcript: ${text}
       `,
+
       model: 'command',
       temperature: 0.3,
       chat_history: [],
       prompt_truncation: 'AUTO',
       connectors: [],
       preamble_override:
-        'You are an expert meeting assistant that creates well-structured summaries in markdown format.',
+        'You are an expert assistant that creates summaries and titles with strict formatting.',
     }),
   });
 
   const data = await res.json();
 
-  if (data?.text) {
-    // Extract the title and markdown separately
-    const [titleLine, ...rest] = data.text.split('\n');
-    const heading = titleLine.replace('TITLE:', '').trim();
-    const markdown = rest.slice(1).join('\n').trim(); // Skip the "---" line
-
-    return {
-      heading,
-      markdown,
-    };
-  } else {
-    console.error('Cohere Error:', data);
-    throw new Error('Failed to summarize.');
+  if (!data?.text) {
+    console.error('Cohere API Error:', data);
+    throw new Error('Failed to generate summary.');
   }
+
+  const titleMatch = data.text.match(/TITLE:\s*(.*?)(?=\n\s*SUMMARY:|$)/s);
+  const summaryMatch = data.text.match(/SUMMARY:\s*([\s\S]*?)$/);
+
+  const heading = titleMatch ? titleMatch[1].trim() : 'Untitled';
+  let markdown = summaryMatch ? summaryMatch[1].trim() : '';
+
+  // Strip out any accidental top-level headings or markdown anomalies
+  markdown = markdown.replace(/^#.*$/gm, '').trim();
+
+  if (!markdown) {
+    throw new Error('Summary format not detected. Check prompt or API output.');
+  }
+
+  return {heading, markdown};
 };
 
 // Alternatively, we could use OpenAI for this specific structured summary

@@ -74,6 +74,7 @@ export default function LoginScreen({navigation}: Props) {
           setUser({
             email: data.user.email,
             id: data.user.id,
+            name: data.user.user_metadata.name,
           }),
         );
       }
@@ -99,41 +100,6 @@ export default function LoginScreen({navigation}: Props) {
     // Clear password error when user starts typing
     if (errors.password) {
       setErrors(prev => ({...prev, password: undefined}));
-    }
-  };
-
-  const handleSocialLogin = async (provider: 'google' | 'apple') => {
-    try {
-      setLoading(true);
-      setErrors({});
-
-      const {data, error} = await supabase.auth.signInWithOAuth({
-        provider,
-        options: {
-          redirectTo: 'boldnotes://', // Your app's URL scheme
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
-          },
-        },
-      });
-
-      if (error) throw error;
-
-      if (data.user) {
-        dispatch(
-          setUser({
-            email: data.user.email,
-            id: data.user.id,
-          }),
-        );
-      }
-    } catch (error: any) {
-      setErrors({
-        general: error?.message || `Error signing in with ${provider}`,
-      });
-    } finally {
-      setLoading(false);
     }
   };
 

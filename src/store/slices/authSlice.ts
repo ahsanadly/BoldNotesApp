@@ -27,8 +27,12 @@ const authSlice = createSlice({
       state.user = null;
       state.isAuthenticated = false;
     },
+    updateUser: (state, action: PayloadAction<any>) => {
+      state.user = {...state.user, ...action.payload};
+    },
   },
 });
 
-export const {setUser, logout, setOnboardingComplete} = authSlice.actions;
+export const {setUser, logout, setOnboardingComplete, updateUser} =
+  authSlice.actions;
 export default authSlice.reducer;

@@ -8,18 +8,23 @@ import {
   Platform,
   Share,
   Alert,
+  Image,
+  Modal,
 } from 'react-native';
 import {useSelector} from 'react-redux';
 import {useRoute, useNavigation} from '@react-navigation/native';
 import type {RouteProp} from '@react-navigation/native';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
-import Slider from '@react-native-community/slider';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Markdown from 'react-native-markdown-display';
 import {theme} from '../constants/THEME';
 import type {RootState} from '../store';
-import {Menu, Provider} from 'react-native-paper';
 import RNHTMLtoPDF from 'react-native-html-to-pdf'; // 👈 add at the top
+import Header from '../components/Header';
+import {FONTS} from '../constants/fonts';
+import Screen from '../components/Screen';
+import {supabase} from '../lib/supabase';
+import AudioPlayer from '../components/AudioPlayer';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -32,14 +37,13 @@ export default function NoteViewScreen() {
   const navigation = useNavigation();
   const notes = useSelector((state: RootState) => state.notes.notes);
   const currentNote = notes.find(note => note.id === route.params.noteId);
-  console.log('🚀 ~ NoteViewScreen ~ currentNote:', currentNote);
-
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(currentNote?.duration || 0);
-  const [menuVisible, setMenuVisible] = useState(false);
   const [activeTab, setActiveTab] = useState('Summary');
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [shareModalVisible, setShareModalVisible] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -50,10 +54,15 @@ export default function NoteViewScreen() {
     };
   }, [isPlaying, audioRecorderPlayer]);
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  const formatDuration = (seconds: number) => {
+    if (seconds < 60) {
+      return `${Math.floor(seconds)}s`;
+    } else if (seconds < 3600) {
+      return `${Math.floor(seconds / 60)}m`;
+    } else {
+      const hours = Math.floor(seconds / 3600);
+      return `${hours}hr${hours > 1 ? 's' : ''}`;
+    }
   };
 
   const handlePlayRecording = async () => {
@@ -84,11 +93,6 @@ export default function NoteViewScreen() {
       console.error('Error playing recording:', error);
       setIsPlaying(false);
     }
-  };
-
-  const handleSkip = async (seconds: number) => {
-    const newPosition = (currentPosition + seconds) * 1000;
-    await audioRecorderPlayer.seekToPlayer(newPosition);
   };
 
   const handleSeek = async (value: number) => {
@@ -152,7 +156,9 @@ export default function NoteViewScreen() {
   };
 
   const shareAsText = async () => {
-    if (!currentNote?.summary) return;
+    if (!currentNote?.summary) {
+      return;
+    }
 
     try {
       await Share.share({
@@ -274,241 +280,250 @@ export default function NoteViewScreen() {
     }
   };
 
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete Note',
+      'Are you sure you want to delete this note? This action cannot be undone.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const {error: noteError} = await supabase
+                .from('notes')
+                .delete()
+                .eq('id', currentNote.id);
+
+              if (noteError) throw noteError;
+
+              const {error: storageError} = await supabase.storage
+                .from('recordings')
+                .remove([`${currentNote.id}.m4a`]);
+
+              if (storageError) throw storageError;
+
+              navigation.goBack();
+            } catch (error) {
+              console.error('Error deleting note:', error);
+              Alert.alert('Error', 'Failed to delete note');
+            }
+          },
+        },
+      ],
+    );
+  };
+
   return (
-    <Provider>
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <View style={styles.leftHeader}>
-            <TouchableOpacity
-              onPress={() => navigation.goBack()}
-              style={styles.backButton}>
-              <Icon name="arrow-left" size={24} color={theme.colors.primary} />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle}>
-              {currentNote.title.substring(0, 25)}...
+    <Screen style={styles.container}>
+      <Header
+        title="Insights"
+        onBackPress={() => navigation.goBack()}
+        titleStyle={styles.headerTitle}
+        backIconStyle={styles.headerBackIcon}
+        backButtonStyle={styles.headerBackButton}
+        showBackButton
+        showRightComponent
+        onRightButtonPress={() => setShareModalVisible(true)}
+      />
+
+      <View style={styles.noteHeader}>
+        <View style={styles.noteHeaderContainer}>
+          <View style={styles.noteTitleContainer}>
+            <Text
+              style={styles.noteTitle}
+              numberOfLines={1}
+              ellipsizeMode="tail">
+              {currentNote.title}
             </Text>
-          </View>
-          <Menu
-            visible={menuVisible}
-            onDismiss={() => setMenuVisible(false)}
-            anchor={
-              <TouchableOpacity
-                onPress={() => setMenuVisible(true)}
-                style={styles.menuButton}>
-                <Icon
-                  name="dots-vertical"
-                  size={24}
-                  color={theme.colors.primary}
-                />
-              </TouchableOpacity>
-            }>
-            <Menu.Item
-              onPress={() => {
-                setMenuVisible(false);
-                generatePDF();
-              }}
-              title="Export as PDF"
-              leadingIcon="file-pdf-box"
-            />
-            <Menu.Item
-              onPress={() => {
-                setMenuVisible(false);
-                shareAsText();
-              }}
-              title="Share as text"
-              leadingIcon="share-variant"
-            />
-          </Menu>
-        </View>
-
-        <View style={styles.tabContainer}>
-          {['Summary', 'Transcript', 'Chat'].map(tab => (
             <TouchableOpacity
-              key={tab}
-              style={[
-                styles.tabButton,
-                activeTab === tab && styles.activeTabButton,
-              ]}
-              onPress={() => {
-                setActiveTab(tab);
-                // if (tab === 'Chat') {
-                //   Alert.alert('Coming Soon', 'Chat feature is coming soon!');
-                // }
-              }}>
-              <Text
-                style={[
-                  styles.tabButtonText,
-                  activeTab === tab && styles.activeTabButtonText,
-                ]}>
-                {tab}
-              </Text>
+              style={styles.deleteButton}
+              onPress={() => handleDelete()}>
+              <Image
+                source={require('../assets/Icons/Bin.png')}
+                style={styles.deleteIcon}
+              />
             </TouchableOpacity>
-          ))}
+          </View>
+          <Text style={styles.noteDate}>
+            {new Date(currentNote.created_at).toLocaleDateString('en-US', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
+          </Text>
         </View>
+        <View style={styles.durationContainer}>
+          <Image
+            source={require('../assets/Icons/Clock.png')}
+            style={styles.clockIcon}
+          />
+          <Text style={styles.durationText}>{formatDuration(duration)}</Text>
+        </View>
+      </View>
 
+      <View style={styles.tabContainer}>
+        {['Summary', 'Transcript'].map(tab => (
+          <TouchableOpacity
+            key={tab}
+            style={[
+              styles.tabButton,
+              activeTab === tab && styles.activeTabButton,
+            ]}
+            onPress={() => setActiveTab(tab)}>
+            <Text
+              style={[
+                styles.tabButtonText,
+                activeTab === tab && styles.activeTabButtonText,
+              ]}>
+              {tab}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={styles.contentContainerFixed}>
         <ScrollView
-          style={styles.contentContainer}
-          contentContainerStyle={styles.scrollContent}>
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          nestedScrollEnabled={true}
+          scrollEnabled={true}
+          bounces={true}>
           {renderContent()}
         </ScrollView>
+      </View>
 
-        {duration > 0 && (
-          <View style={styles.audioPlayerWrapper}>
-            <View style={styles.audioPlayerContainer}>
-              <View style={styles.audioControls}>
-                <TouchableOpacity
-                  onPress={() => handleSkip(-5)}
-                  style={styles.controlButton}>
-                  <Icon
-                    name="rewind-5"
-                    size={22}
-                    color={theme.colors.primary}
-                  />
-                </TouchableOpacity>
+      {duration > 0 && (
+        <AudioPlayer
+          audioUrl={currentNote?.audio_url}
+          duration={duration}
+          currentPosition={currentPosition}
+          isPlaying={isPlaying}
+          audioRecorderPlayer={audioRecorderPlayer}
+          onPlayPause={handlePlayRecording}
+          onSeek={handleSeek}
+        />
+      )}
 
-                <TouchableOpacity
-                  onPress={handlePlayRecording}
-                  style={styles.playPauseButton}>
-                  <Icon
-                    name={isPlaying ? 'pause' : 'play'}
-                    size={24}
-                    color="white"
-                  />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => handleSkip(5)}
-                  style={styles.controlButton}>
-                  <Icon
-                    name="fast-forward-5"
-                    size={22}
-                    color={theme.colors.primary}
-                  />
+      {/* Share Options Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={shareModalVisible}
+        onRequestClose={() => setShareModalVisible(false)}>
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setShareModalVisible(false)}>
+          <View style={styles.bottomSheetContainer}>
+            <View style={styles.bottomSheet}>
+              <View style={styles.bottomSheetHeader}>
+                <Text style={styles.bottomSheetTitle}>Share Note</Text>
+                <TouchableOpacity onPress={() => setShareModalVisible(false)}>
+                  <Icon name="close" size={24} color="#333" />
                 </TouchableOpacity>
               </View>
 
-              <View style={styles.progressContainer}>
-                <Text style={styles.timeText}>
-                  {formatTime(currentPosition)}
-                </Text>
-                <Slider
-                  style={styles.progressBar}
-                  minimumValue={0}
-                  maximumValue={duration}
-                  value={currentPosition}
-                  onSlidingComplete={handleSeek}
-                  minimumTrackTintColor={theme.colors.primary}
-                  maximumTrackTintColor="#ddd"
-                  thumbTintColor={theme.colors.primary}
-                />
-                <Text style={styles.timeText}>{formatTime(duration)}</Text>
+              <View style={styles.bottomSheetContent}>
+                <TouchableOpacity
+                  style={styles.shareOption}
+                  onPress={() => {
+                    setShareModalVisible(false);
+                    generatePDF();
+                  }}>
+                  <View
+                    style={[
+                      styles.shareIconContainer,
+                      {backgroundColor: '#E91E63'},
+                    ]}>
+                    <Icon name="file-pdf-box" size={24} color="#fff" />
+                  </View>
+                  <Text style={styles.shareOptionText}>Export as PDF</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.shareOption}
+                  onPress={() => {
+                    setShareModalVisible(false);
+                    shareAsText();
+                  }}>
+                  <View
+                    style={[
+                      styles.shareIconContainer,
+                      {backgroundColor: '#2196F3'},
+                    ]}>
+                    <Icon name="share-variant" size={24} color="#fff" />
+                  </View>
+                  <Text style={styles.shareOptionText}>Share as Text</Text>
+                </TouchableOpacity>
               </View>
             </View>
           </View>
-        )}
-      </View>
-    </Provider>
+        </TouchableOpacity>
+      </Modal>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#f8f8f8',
   },
-  header: {
+  noteTitleContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingTop: Platform.OS === 'ios' ? 60 : 20,
+    width: '100%',
+  },
+  deleteButton: {
+    marginLeft: 10,
+    marginTop: -5,
+  },
+  noteHeaderContainer: {
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#D2D2D2',
     paddingBottom: 10,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
+    marginBottom: 10,
   },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#000',
-    marginLeft: 8,
+  noteHeader: {
+    marginLeft: 20,
+    marginRight: 20,
+    paddingTop: 16,
+    paddingBottom: 10,
+    marginBottom: 10,
   },
-  leftHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  backButton: {
-    padding: 8,
-  },
-  contentContainer: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-  },
-  audioPlayerWrapper: {
-    paddingHorizontal: 16,
-    paddingBottom: 40,
-  },
-  audioPlayerContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 12,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 3.84,
-    elevation: 3,
-  },
-  audioControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+  noteTitle: {
+    fontSize: 22,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    color: '#212636',
     marginBottom: 8,
-    gap: 24,
+    flex: 1,
   },
-  controlButton: {
-    width: 32,
-    height: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
+  noteDate: {
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#21263690',
+    marginBottom: 8,
   },
-  playPauseButton: {
-    backgroundColor: theme.colors.primary,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  progressContainer: {
+  durationContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 4,
   },
-  progressBar: {
-    flex: 1,
-    marginHorizontal: 8,
-    height: 32,
-  },
-  timeText: {
-    fontSize: 11,
-    color: '#666',
-    minWidth: 35,
-    textAlign: 'center',
-  },
-  menuButton: {
-    padding: 8,
-    marginLeft: 'auto',
+  durationText: {
+    fontSize: 12,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#21263690',
+    marginLeft: 6,
   },
   tabContainer: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
+    paddingHorizontal: 20,
+    marginBottom: 16,
   },
   tabButton: {
     paddingVertical: 8,
@@ -527,6 +542,74 @@ const styles = StyleSheet.create({
   },
   activeTabButtonText: {
     color: '#fff',
+  },
+  contentContainerFixed: {
+    flex: 1,
+    marginHorizontal: 20,
+    marginBottom: 16,
+    overflow: 'hidden',
+    height: 100,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    // paddingBottom: 20,
+  },
+
+  audioPlayerWrapper: {
+    padding: 16,
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+  },
+  audioPlayerContainer: {
+    backgroundColor: '#4CAF50', // Green color like in your screenshot
+    borderRadius: 12,
+    padding: 16,
+  },
+  currentTimeText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 8,
+  },
+  waveformContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  waveform: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: 24,
+    marginRight: 16,
+  },
+  waveformBar: {
+    width: 3,
+    backgroundColor: '#fff',
+    borderRadius: 1.5,
+    marginHorizontal: 2,
+  },
+  playButton: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   emptyMessage: {
     fontSize: 16,
@@ -574,6 +657,100 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#666',
   },
+  deleteIcon: {
+    width: 24,
+    height: 24,
+  },
+  clockIcon: {
+    width: 24,
+    height: 24,
+  },
+  headerTitle: {
+    color: '#212636',
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontSize: 18,
+  },
+  headerBackIcon: {
+    tintColor: theme.icon.dark,
+  },
+  headerBackButton: {
+    backgroundColor: theme.button.text,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  shareIcon: {
+    width: 24,
+    height: 24,
+    tintColor: theme.icon.dark,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+    justifyContent: 'flex-end',
+  },
+  bottomSheetContainer: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  bottomSheet: {
+    width: '100%',
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: -3,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 5,
+  },
+  bottomSheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  bottomSheetTitle: {
+    fontSize: 18,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    color: '#212636',
+  },
+  bottomSheetContent: {
+    padding: 20,
+  },
+  shareOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  shareIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 15,
+  },
+  shareOptionText: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#212636',
+  },
 });
 
 const markdownStyles = {
@@ -601,13 +778,10 @@ const markdownStyles = {
     fontSize: 16,
     lineHeight: 24,
     color: '#333',
-    marginBottom: 4,
   },
   strong: {
     fontWeight: '700',
     color: '#000',
   },
-  bullet_list: {
-    marginLeft: 20,
-  },
+  bullet_list: {},
 };
