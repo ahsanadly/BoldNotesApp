@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Image,
   Dimensions,
+  Platform,
 } from 'react-native';
 import GoogleIcon from '../assets/Icons/Google.png';
 import AppleIcon from '../assets/Icons/Apple.png';
@@ -37,17 +38,18 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
         </Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.appleButton}
-        onPress={onApplePress}
-        activeOpacity={0.8}
-        disabled={loading}>
-        <Image source={AppleIcon} style={styles.appleIcon} />
-        <Text style={styles.appleButtonText}>
-          {loading ? 'Loading...' : 'Sign in with Apple'}
-        </Text>
-      </TouchableOpacity>
-
+      {Platform.OS === 'ios' && (
+        <TouchableOpacity
+          style={styles.appleButton}
+          onPress={onApplePress}
+          activeOpacity={0.8}
+          disabled={loading}>
+          <Image source={AppleIcon} style={styles.appleIcon} />
+          <Text style={styles.appleButtonText}>
+            {loading ? 'Loading...' : 'Sign in with Apple'}
+          </Text>
+        </TouchableOpacity>
+      )}
       {/* <View style={styles.signUpContainer}>
         <Text style={styles.accountText}>Don't have an Account? </Text>
         <TouchableOpacity

@@ -7,6 +7,7 @@ import {
   Dimensions,
   Alert,
   Platform,
+  Linking,
 } from 'react-native';
 import Carousel from 'react-native-reanimated-carousel';
 import FirstImage from '../assets/Intro/Intro1.png';
@@ -91,28 +92,102 @@ const IntroSlider = () => {
     };
   }, []);
 
+  // In your App.js or similar main component
+  useEffect(() => {
+    const handleDeepLink = async (url: string) => {
+      console.log('🔗 Deep link received:', url);
+
+      if (url && url.startsWith('boldnotes://')) {
+        try {
+          // Check if we have a fragment (part after #)
+          if (url.includes('#')) {
+            // Extract the fragment
+            const fragment = url.split('#')[1];
+
+            // Parse the fragment as if it were query parameters
+            const params = new URLSearchParams(fragment);
+
+            // Extract tokens
+            const accessToken = params.get('access_token');
+            const refreshToken = params.get('refresh_token');
+
+            if (accessToken) {
+              // Set the session with the extracted tokens
+              const {data, error} = await supabase.auth.setSession({
+                access_token: accessToken,
+                refresh_token: refreshToken || '',
+              });
+
+              if (error) {
+                console.error('Error setting session:', error);
+                return;
+              }
+
+              if (data.session) {
+                console.log('User authenticated successfully!');
+                dispatch(
+                  setUser({
+                    email: data.session.user.email,
+                    id: data.session.user.id,
+                  }),
+                );
+              }
+            }
+          } else {
+            // Handle auth code flow
+            const urlObj = new URL(url);
+            const code = urlObj.searchParams.get('code');
+
+            if (code) {
+              // Exchange the code for a session
+              const {data, error} = await supabase.auth.exchangeCodeForSession(
+                code,
+              );
+
+              if (error) {
+                console.error('Error exchanging code for session:', error);
+                return;
+              }
+
+              if (data.session) {
+                console.log('User authenticated successfully!');
+                dispatch(
+                  setUser({
+                    email: data.session.user.email,
+                    id: data.session.user.id,
+                  }),
+                );
+              }
+            }
+          }
+        } catch (error) {
+          console.error('Error processing deep link:', error);
+        }
+      }
+    };
+
+    // Handle deep links when app is already open
+    const subscription = Linking.addEventListener('url', ({url}) => {
+      handleDeepLink(url);
+    });
+
+    // Handle deep links when app is opened from a link
+    Linking.getInitialURL().then(url => {
+      if (url) handleDeepLink(url);
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [dispatch]);
+
   const handleGoogleSignIn = async () => {
     try {
-      // Show "Coming Soon" alert
-      Alert.alert(
-        'Coming Soon!',
-        'Google Sign-In will be available in the next update. Stay tuned! 🚀',
-        [
-          {
-            text: 'OK',
-            style: 'default',
-          },
-        ],
-      );
-
-      // For development purposes, you can keep the original code commented out
-      // so it's ready to uncomment when you're ready to implement it
-      /*
       setLoading(true);
       const {data, error} = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: 'boldnotes://', // Your app's URL scheme
+          redirectTo: 'boldnotes://com.boldnotes.app',
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',
@@ -123,22 +198,33 @@ const IntroSlider = () => {
       if (error) {
         Alert.alert('Error', error.message);
         console.error('Google sign in error:', error);
-      } else if (data.user) {
-        dispatch(
-          setUser({
-            email: data.user.email,
-            id: data.user.id,
-          }),
-        );
+        return;
       }
-      */
+
+      // Open the URL returned by Supabase
+      if (data?.url) {
+        await Linking.openURL(data.url);
+      }
     } catch (error) {
       console.error('Unexpected error:', error);
+      Alert.alert(
+        'Authentication Error',
+        'There was a problem signing in with Google. Please try again later.',
+        [
+          {
+            text: 'Try Again',
+            onPress: () => handleGoogleSignIn(),
+          },
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+        ],
+      );
     } finally {
-      // setLoading(false); // Uncomment when implementing actual Google Sign-In
+      setLoading(false);
     }
   };
-
   const handleAppleSignIn = async () => {
     try {
       setLoading(true);
