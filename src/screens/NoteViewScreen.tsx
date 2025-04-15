@@ -397,7 +397,7 @@ export default function NoteViewScreen() {
         </ScrollView>
       </View>
 
-      {duration > 0 && (
+      {duration > 0 && currentNote.audio_url && (
         <AudioPlayer
           audioUrl={currentNote?.audio_url}
           duration={duration}

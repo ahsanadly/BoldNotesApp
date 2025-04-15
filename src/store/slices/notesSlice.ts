@@ -4,7 +4,7 @@ export interface Note {
   id: string;
   title: string;
   text: string;
-  audio_url: string;
+  audio_url?: string;
   created_at: string;
   duration: number;
   summary?: string;

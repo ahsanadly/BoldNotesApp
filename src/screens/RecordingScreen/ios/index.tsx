@@ -6,7 +6,6 @@ import {
   Platform,
   Animated,
   TouchableOpacity,
-  ActivityIndicator,
   Alert,
   ImageBackground,
   Image,
@@ -19,20 +18,16 @@ import {useDispatch} from 'react-redux';
 import {updateTranscript} from '../../../store/slices/transcriptSlice';
 import {addNote} from '../../../store/slices/notesSlice';
 import {summarizeTextCohere} from '../../../utils/summariseText';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {theme} from '../../../constants/THEME';
 import RNFS from 'react-native-fs';
 import {useNavigation} from '@react-navigation/native';
 import type {RootState} from '../../../store';
 import {generateUUID} from '../../../utils/idGenerator';
-import {TabSelector} from '../../../components/TabSelector';
-import {TextInputComponent} from '../../../components/TextInput';
 import {decode} from 'base64-arraybuffer';
 import {useSelector} from 'react-redux';
 import {checkAuthStatus, supabase} from '../../../lib/supabase';
 import {usePostHog} from 'posthog-react-native';
 import RecordingBackground from '../../../assets/Background/Recording.png';
-import BackIcon from '../../../assets/Icons/Back.png';
 import CloseIcon from '../../../assets/Icons/Close.png';
 import DownloadIcon from '../../../assets/Icons/Save.png';
 import {FONTS} from '../../../constants/fonts';
@@ -58,15 +53,12 @@ export default function RecordingScreeniOS({
     posthog.capture('page_view', {page: 'Recording Screen'});
   }, [posthog]);
 
-  // Auto-start recording when component mounts
   useEffect(() => {
-    // Small delay to ensure everything is initialized properly
     const timer = setTimeout(() => {
       handleRecord();
     }, 500);
-
     return () => clearTimeout(timer);
-  }, []); // Empty dependency array means this runs once on mount
+  }, []);
 
   const user = useSelector((state: RootState) => state.auth.user);
   const [recording, setRecording] = useState(false);
@@ -75,7 +67,6 @@ export default function RecordingScreeniOS({
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
   const [processingMessage, setProcessingMessage] = useState('Uploading...');
-  const [activeTab, setActiveTab] = useState('voice');
   const [recordingDuration, setRecordingDuration] = useState(0);
   const [customTitle, setCustomTitle] = useState('');
 
@@ -200,10 +191,12 @@ export default function RecordingScreeniOS({
         setProcessingProgress(25); // Update progress
         setProcessingMessage('Creating summary of your recording');
 
-        const audioData = await RNFS.readFile(result, 'base64');
         const fileName = `${user?.id}/${generateUUID()}.m4a`;
         setProcessingProgress(40); // Update progress
-        setProcessingMessage('Creating audio file');
+        setProcessingMessage('Processing audio file');
+
+        // Initialize publicURL as undefined
+        let audioPublicUrl = undefined;
 
         try {
           const session = await checkAuthStatus();
@@ -214,26 +207,44 @@ export default function RecordingScreeniOS({
           setProcessingProgress(50); // Update progress
           setProcessingMessage('Uploading audio file');
 
-          const {error: storageError} = await supabase.storage
-            .from('audio-recordings')
-            .upload(fileName, decode(audioData), {
-              contentType: 'audio/m4a',
-              cacheControl: '3600',
-              upsert: false,
-            });
+          // Try to upload the audio file
+          try {
+            const audioData = await RNFS.readFile(result, 'base64');
+            const {error: storageError, data} = await supabase.storage
+              .from('audio-recordings')
+              .upload(fileName, decode(audioData), {
+                contentType: 'audio/m4a',
+                cacheControl: '3600',
+                upsert: false,
+              });
 
-          if (storageError) {
-            console.error('Storage error:', storageError);
-            throw storageError;
+            if (storageError) {
+              console.error('Storage error:', storageError);
+              // Log the error but continue without throwing
+              posthog.capture('audio_upload_failed', {
+                error: storageError.message,
+                statusCode: storageError.statusCode,
+                fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
+              });
+            } else {
+              // Only get the URL if upload was successful
+              const {data: publicURL} = supabase.storage
+                .from('audio-recordings')
+                .getPublicUrl(fileName);
+
+              audioPublicUrl = publicURL.publicUrl;
+            }
+          } catch (uploadError) {
+            console.error('Upload error:', uploadError);
+            // Log the error but continue without throwing
+            posthog.capture('audio_upload_failed', {
+              error: uploadError.message,
+              fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
+            });
           }
+
           setProcessingProgress(65); // Update progress
           setProcessingMessage('Processing your summary');
-
-          const {data: publicURL} = supabase.storage
-            .from('audio-recordings')
-            .getPublicUrl(fileName);
-
-          setProcessingProgress(75); // Update progress
           const summary = await summarizeTextCohere(savedTranscript);
           setProcessingProgress(85); // Update progress
 
@@ -245,7 +256,7 @@ export default function RecordingScreeniOS({
               title: customTitle || summary.heading,
               text: savedTranscript,
               summary: summary.markdown,
-              audio_url: publicURL.publicUrl,
+              audio_url: audioPublicUrl, // This might be undefined if upload failed
               duration: recordingDuration,
             })
             .select()
@@ -263,17 +274,19 @@ export default function RecordingScreeniOS({
               id: noteData.id,
               title: noteData.title,
               text: noteData.text,
-              audio_url: publicURL.publicUrl,
+              audio_url: audioPublicUrl, // This might be undefined if upload failed
               created_at: noteData.created_at,
               duration: noteData.duration,
               summary: noteData.summary,
             }),
           );
 
+          // Track successful note creation, with flag for audio status
           posthog.capture('note_created', {
             note_id: noteData.id,
             note_title: noteData.title,
             note_duration: noteData.duration,
+            has_audio: !!audioPublicUrl, // Boolean flag indicating if audio was successfully uploaded
           });
 
           setProcessingProgress(100); // Complete progress
@@ -297,30 +310,6 @@ export default function RecordingScreeniOS({
         setProcessingProgress(0);
         Alert.alert('Error', 'Failed to save recording. Please try again.');
       }
-    }
-  };
-
-  const handleTextSubmit = async (text: string) => {
-    setIsProcessing(true);
-    try {
-      const summary = await summarizeTextCohere(text);
-      const newNoteId = generateUUID();
-      dispatch(
-        addNote({
-          id: newNoteId,
-          title: text.slice(0, 30) + '...',
-          text: text,
-          created_at: new Date().toISOString(),
-          duration: 0,
-          audio_url: '',
-          summary: summary,
-        }),
-      );
-      navigation.replace('NoteView', {noteId: newNoteId});
-    } catch (error) {
-      console.error('Error generating summary:', error);
-      setIsProcessing(false);
-      Alert.alert('Error', 'Failed to generate summary. Please try again.');
     }
   };
 
@@ -365,8 +354,6 @@ export default function RecordingScreeniOS({
     );
   };
 
-  const buttonBackgroundColor = recording ? '#ff4444' : theme.colors.primary;
-
   return (
     <>
       {isProcessing ? (
@@ -378,7 +365,7 @@ export default function RecordingScreeniOS({
         <ImageBackground source={RecordingBackground} style={styles.container}>
           <Header
             title="Recording Started"
-            onBackPress={() => navigation.goBack()}
+            onBackPress={() => handleCancel()}
             disabled={isProcessing}
             showRightComponent={false}
           />

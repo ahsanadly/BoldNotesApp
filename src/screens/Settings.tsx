@@ -12,6 +12,7 @@ import {
   Modal,
   TextInput,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
@@ -22,6 +23,8 @@ import Edit from '../assets/Icons/Edit.png';
 import Transcript from '../assets/Icons/Transcript.png';
 import Help from '../assets/Icons/Help.png';
 import Logout from '../assets/Icons/Logout.png';
+import Bin from '../assets/Icons/Bin.png';
+
 import {supabase} from '../lib/supabase';
 import {logout} from '../store/slices/authSlice';
 import {resetNotes} from '../store/slices/notesSlice';
@@ -37,6 +40,9 @@ const Settings = () => {
   const {email, name} = useSelector((state: RootState) => state.auth.user);
   const [isNameModalVisible, setIsNameModalVisible] = useState(false);
   const [isEmailModalVisible, setIsEmailModalVisible] = useState(false);
+  const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [isSendingFeedback, setIsSendingFeedback] = useState(false);
   const [newName, setNewName] = useState(name || '');
   const [newEmail, setNewEmail] = useState(email || '');
   const [isUpdatingName, setIsUpdatingName] = useState(false);
@@ -121,6 +127,93 @@ const Settings = () => {
     }
   };
 
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account',
+      'Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently lost.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const response = await supabase.rpc('delete_user');
+              console.log('🚀 ~ onPress: ~ response:', response);
+              if (response.status !== 204) throw response.error;
+
+              // Sign out and clear local state
+              await supabase.auth.signOut();
+              dispatch(logout());
+              dispatch(resetNotes());
+              dispatch(resetTranscript());
+
+              Alert.alert(
+                'Success',
+                'Your account has been deleted successfully.',
+              );
+            } catch (error) {
+              console.error('Error deleting account:', error);
+              Alert.alert(
+                'Error',
+                'Failed to delete your account. Please try again or contact support.',
+              );
+            }
+          },
+        },
+      ],
+      {cancelable: true},
+    );
+  };
+
+  const handleSendFeedback = async () => {
+    if (!feedbackText.trim()) {
+      Alert.alert('Error', 'Please enter your feedback before submitting.');
+      return;
+    }
+
+    setIsSendingFeedback(true);
+    try {
+      const url = `mailto:support@boldnotes.ai?subject=${encodeURIComponent(
+        'Feedback',
+      )}&body=${encodeURIComponent(feedbackText)}`;
+      const canOpen = await Linking.canOpenURL(url);
+
+      if (canOpen) {
+        await Linking.openURL(url);
+        setFeedbackText('');
+        setIsFeedbackModalVisible(false);
+      } else {
+        // This will happen on simulator or devices without mail apps
+        Alert.alert(
+          'Success',
+          'Thank you for your feedback! On a real device, this would open your email app to send to support@boldnotes.ai',
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                setFeedbackText('');
+                setIsFeedbackModalVisible(false);
+              },
+            },
+          ],
+        );
+        console.log('Feedback that would be sent:', feedbackText);
+      }
+    } catch (error) {
+      console.error('Error sending feedback:', error);
+      Alert.alert(
+        'Error',
+        'Could not open email client. Please send your feedback directly to support@boldnotes.ai',
+      );
+    } finally {
+      setIsSendingFeedback(false);
+    }
+  };
+
   return (
     <Screen>
       <Header
@@ -132,98 +225,120 @@ const Settings = () => {
         onBackPress={() => navigation.goBack()}
       />
 
-      {/* Usage Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Usage</Text>
-        <View style={styles.usageCard}>
-          <View style={styles.usageInfo}>
-            <View style={styles.usageTextContainer}>
-              <Text style={styles.usageText}>Usage: 12 of 30 times</Text>
-              <Text style={styles.welcomeText}>Welcome to Bold Notes</Text>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}>
+        {/* Usage Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Usage</Text>
+          <View style={styles.usageCard}>
+            <View style={styles.usageInfo}>
+              <View style={styles.usageTextContainer}>
+                <Text style={styles.usageText}>Usage: 12 of 30 times</Text>
+                <Text style={styles.welcomeText}>Welcome to Bold Notes</Text>
+              </View>
             </View>
+            <TouchableOpacity
+              style={styles.freeButton}
+              onPress={() => {
+                Superwall.shared.register({
+                  placement: 'RecordNote',
+                });
+              }}>
+              <Text style={styles.freeButtonText}>Free</Text>
+              <Icon name="chevron-right" size={16} color="#FFFFFF" />
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity
-            style={styles.freeButton}
-            onPress={() => {
-              Superwall.shared.register({
-                placement: 'RecordNote',
-              });
-            }}>
-            <Text style={styles.freeButtonText}>Free</Text>
-            <Icon name="chevron-right" size={16} color="#FFFFFF" />
-          </TouchableOpacity>
         </View>
-      </View>
 
-      {/* Profile Section */}
-      <View style={styles.profileSection}>
-        <SettingItem
-          iconType="material"
-          iconName="account"
-          label="Name"
-          value={name ?? '-'}
-          image={Person}
-          onPress={() => setIsNameModalVisible(true)}
-        />
+        {/* Profile Section */}
+        <View style={styles.profileSection}>
+          <SettingItem
+            iconType="material"
+            iconName="account"
+            label="Name"
+            value={name ?? '-'}
+            image={Person}
+            onPress={() => setIsNameModalVisible(true)}
+          />
 
-        <SettingItem
-          iconType="feather"
-          iconName="mail"
-          label="Email"
-          value={email}
-          image={Edit}
-          onPress={() =>
-            Alert.alert(
-              'Accounts linked with Google or Apple cannot change their email!',
-            )
-          }
-        />
-      </View>
+          <SettingItem
+            iconType="feather"
+            iconName="mail"
+            label="Email"
+            value={email}
+            image={Edit}
+            onPress={() =>
+              Alert.alert(
+                'Accounts linked with Google or Apple cannot change their email!',
+              )
+            }
+          />
+        </View>
 
-      {/* Preference Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Preference</Text>
-        <SettingItem
-          iconType="material"
-          iconName="text-to-speech"
-          label="Transcription"
-          value="English"
-          image={Transcript}
-          onPress={() => {
-            Alert.alert(
-              'Coming Soon',
-              'Language preferences will be available in the next update!',
-            );
-          }}
-        />
-      </View>
+        {/* Preference Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Preference</Text>
+          <SettingItem
+            iconType="material"
+            iconName="text-to-speech"
+            label="Transcription"
+            value="English"
+            image={Transcript}
+            onPress={() => {
+              Alert.alert(
+                'Coming Soon',
+                'Language preferences will be available in the next update!',
+              );
+            }}
+          />
+        </View>
 
-      {/* Others Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Others</Text>
-        <SettingItem
-          iconType="feather"
-          iconName="help-circle"
-          label="Help"
-          image={Help}
-          onPress={() => {
-            Linking.openURL('mailto:support@boldnotes.ai');
-          }}
-        />
+        {/* Others Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Others</Text>
+          <SettingItem
+            iconType="feather"
+            iconName="help-circle"
+            label="Help"
+            image={Help}
+            onPress={() => {
+              Linking.openURL('mailto:support@boldnotes.ai');
+            }}
+          />
 
-        <SettingItem
-          iconType="feather"
-          iconName="log-out"
-          label="Sign Out"
-          labelColor="#FF3B30"
-          image={Logout}
-          iconColor="#FF3B30"
-          iconContainerStyle={styles.signOutIconContainer}
-          onPress={() => {
-            handleLogout();
-          }}
-        />
-      </View>
+          <SettingItem
+            iconType="material"
+            iconName="feedback"
+            label="Send us Feedback"
+            image={Help}
+            onPress={() => setIsFeedbackModalVisible(true)}
+          />
+
+          <SettingItem
+            iconType="feather"
+            iconName="log-out"
+            label="Sign Out"
+            labelColor="#FF3B30"
+            image={Logout}
+            iconColor="#FF3B30"
+            iconContainerStyle={styles.signOutIconContainer}
+            onPress={() => {
+              handleLogout();
+            }}
+          />
+
+          <SettingItem
+            iconType="material"
+            iconName="delete"
+            label="Delete Account"
+            labelColor="#FF0000"
+            iconColor="#FF0000"
+            iconContainerStyle={styles.deleteAccountIconContainer}
+            onPress={handleDeleteAccount}
+          />
+        </View>
+      </ScrollView>
 
       {/* Name Edit Modal */}
       <Modal
@@ -311,6 +426,53 @@ const Settings = () => {
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
+
+      {/* Feedback Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={isFeedbackModalVisible}
+        onRequestClose={() => setIsFeedbackModalVisible(false)}>
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setIsFeedbackModalVisible(false)}>
+          <TouchableOpacity
+            activeOpacity={1}
+            style={styles.modalContainer}
+            onPress={e => e.stopPropagation()}>
+            <View style={styles.modalBody}>
+              <Text style={styles.modalTitle}>Send Feedback</Text>
+              <Text style={styles.modalLabel}>
+                We'd love to hear your thoughts!
+              </Text>
+              <TextInput
+                style={styles.feedbackInput}
+                value={feedbackText}
+                onChangeText={setFeedbackText}
+                placeholder="Enter your feedback here..."
+                multiline={true}
+                numberOfLines={5}
+                textAlignVertical="top"
+              />
+            </View>
+
+            <TouchableOpacity
+              style={[
+                styles.saveChangesButton,
+                isSendingFeedback && styles.saveChangesButtonDisabled,
+              ]}
+              onPress={handleSendFeedback}
+              disabled={isSendingFeedback}>
+              {isSendingFeedback ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <Text style={styles.saveChangesText}>Submit Feedback</Text>
+              )}
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </Screen>
   );
 };
@@ -339,7 +501,7 @@ const styles = StyleSheet.create({
   // New styles
   section: {
     marginHorizontal: 16,
-    marginTop: 24,
+    marginTop: 10,
   },
   sectionTitle: {
     fontSize: 16,
@@ -408,6 +570,9 @@ const styles = StyleSheet.create({
   signOutIconContainer: {
     backgroundColor: '#FFEEEE',
   },
+  deleteAccountIconContainer: {
+    backgroundColor: '#FFEEEE',
+  },
 
   // Updated Modal styles
   modalOverlay: {
@@ -474,6 +639,20 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontFamily: FONTS.MANROPE.BOLD,
     fontSize: 16,
+  },
+  scrollContent: {
+    paddingBottom: 40, // Extra padding at the bottom for better scrolling
+  },
+  feedbackInput: {
+    height: 120,
+    borderWidth: 1,
+    borderColor: '#DCDFE4',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    marginBottom: 20,
   },
 });
 
