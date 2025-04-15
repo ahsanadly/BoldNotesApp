@@ -41,7 +41,10 @@ import {resetTranscript} from './src/store/slices/transcriptSlice';
 import BootSplash from 'react-native-bootsplash';
 import {PostHogProvider, usePostHog} from 'posthog-react-native';
 import Settings from './src/screens/Settings';
-// import Superwall from '@superwall/react-native-superwall';
+import Superwall, {
+  LogLevel,
+  SuperwallOptions,
+} from '@superwall/react-native-superwall';
 // import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
 const Stack = createNativeStackNavigator();
@@ -225,13 +228,16 @@ const customNavigationTheme: Theme = {
 };
 
 export default function App() {
-  // useEffect(() => {
-  //   const purchaseController = new MyPurchaseController();
-  //   Superwall.configure({
-  //     apiKey: 'pk_5f6ee140f0c84d770c52fbc93cf6118a0647c0a3e1aae636',
-  //     purchaseController: purchaseController,
-  //   });
-  // }, []);
+  useEffect(() => {
+    const options = new SuperwallOptions();
+    options.logging.level = LogLevel.Warn;
+    options.paywalls.shouldPreload = true;
+
+    Superwall.configure({
+      apiKey: 'pk_5f6ee140f0c84d770c52fbc93cf6118a0647c0a3e1aae636',
+      options: options,
+    });
+  }, []);
 
   return (
     <GestureHandlerRootView style={styles.container}>

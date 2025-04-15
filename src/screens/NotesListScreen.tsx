@@ -37,6 +37,7 @@ import NoRecordings from '../assets/Placeholders/NoRecordings.png';
 import Screen from '../components/Screen';
 import Chip from '../components/Chip';
 import SwipeableNoteCard from '../components/NoteCard';
+import Superwall from '@superwall/react-native-superwall';
 
 type RootStackParamList = {
   Recording: undefined;
@@ -389,7 +390,9 @@ export default function NotesListScreen() {
       )}
       <TouchableOpacity
         style={styles.microphoneIconContainer}
-        onPress={() => navigation.navigate('Recording')}>
+        onPress={() => {
+          navigation.navigate('Recording');
+        }}>
         <View style={styles.settingsIconContainer}>
           <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
         </View>

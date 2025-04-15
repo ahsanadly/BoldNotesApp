@@ -29,6 +29,7 @@ import {resetTranscript} from '../store/slices/transcriptSlice';
 import {useDispatch, useSelector} from 'react-redux';
 import {RootState} from '../store';
 import {updateUser} from '../store/slices/authSlice';
+import Superwall from '@superwall/react-native-superwall';
 
 const Settings = () => {
   const dispatch = useDispatch();
@@ -141,7 +142,13 @@ const Settings = () => {
               <Text style={styles.welcomeText}>Welcome to Bold Notes</Text>
             </View>
           </View>
-          <TouchableOpacity style={styles.freeButton}>
+          <TouchableOpacity
+            style={styles.freeButton}
+            onPress={() => {
+              Superwall.shared.register({
+                placement: 'RecordNote',
+              });
+            }}>
             <Text style={styles.freeButtonText}>Free</Text>
             <Icon name="chevron-right" size={16} color="#FFFFFF" />
           </TouchableOpacity>

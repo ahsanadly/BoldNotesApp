@@ -10,6 +10,7 @@ buildscript {
     repositories {
         google()
         mavenCentral()
+        maven { url 'https://mvn.superwall.com/release' }
     }
     dependencies {
         classpath("com.android.tools.build:gradle")
