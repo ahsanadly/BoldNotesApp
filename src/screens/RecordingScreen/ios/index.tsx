@@ -13,7 +13,11 @@ import {
   TextInput,
 } from 'react-native';
 import Voice from '@react-native-voice/voice';
-import AudioRecorderPlayer from 'react-native-audio-recorder-player';
+import AudioRecorderPlayer, {
+  AudioSet,
+  AVEncoderAudioQualityIOSType,
+  AVEncodingOption,
+} from 'react-native-audio-recorder-player';
 import {useDispatch} from 'react-redux';
 import {updateTranscript} from '../../../store/slices/transcriptSlice';
 import {addNote} from '../../../store/slices/notesSlice';
@@ -149,10 +153,19 @@ export default function RecordingScreeniOS({
       });
 
       try {
+        // Set audio quality options for compression
+        const audioOptions: AudioSet = {
+          AVEncoderAudioQualityKeyIOS: AVEncoderAudioQualityIOSType.min,
+          AVNumberOfChannelsKeyIOS: 1,
+          AVFormatIDKeyIOS: AVEncodingOption.aac,
+          AVSampleRateKeyIOS: 22050,
+          AVEncoderBitRateKeyIOS: 32000,
+        };
+
         audioRecorderPlayer.addRecordBackListener(e => {
           setRecordingDuration(Math.floor(e.currentPosition / 1000));
         });
-        await audioRecorderPlayer.startRecorder(path);
+        await audioRecorderPlayer.startRecorder(path, audioOptions);
 
         Voice.onSpeechResults = event => {
           const newText = event.value?.[0] || '';
@@ -210,6 +223,19 @@ export default function RecordingScreeniOS({
           // Try to upload the audio file
           try {
             const audioData = await RNFS.readFile(result, 'base64');
+
+            // Log file size before upload for debugging
+            const fileStats = await RNFS.stat(result);
+            console.log(
+              'Audio file size before upload:',
+              fileStats.size / 1024,
+              'KB',
+            );
+            posthog.capture('audio_file_size', {
+              size_kb: fileStats.size / 1024,
+              duration_seconds: recordingDuration,
+            });
+
             const {error: storageError, data} = await supabase.storage
               .from('audio-recordings')
               .upload(fileName, decode(audioData), {
