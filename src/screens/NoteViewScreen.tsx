@@ -10,6 +10,7 @@ import {
   Alert,
   Image,
   Modal,
+  ActivityIndicator,
 } from 'react-native';
 import {useSelector} from 'react-redux';
 import {useRoute, useNavigation} from '@react-navigation/native';
@@ -19,12 +20,13 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Markdown from 'react-native-markdown-display';
 import {theme} from '../constants/THEME';
 import type {RootState} from '../store';
-import RNHTMLtoPDF from 'react-native-html-to-pdf'; // 👈 add at the top
+import RNHTMLtoPDF from 'react-native-html-to-pdf';
 import Header from '../components/Header';
 import {FONTS} from '../constants/fonts';
 import Screen from '../components/Screen';
 import {supabase} from '../lib/supabase';
 import AudioPlayer from '../components/AudioPlayer';
+import RNFS from 'react-native-fs';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -42,8 +44,11 @@ export default function NoteViewScreen() {
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(currentNote?.duration || 0);
   const [activeTab, setActiveTab] = useState('Summary');
-  const [menuVisible, setMenuVisible] = useState(false);
   const [shareModalVisible, setShareModalVisible] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('');
+  const [isShareAudioLoading, setIsShareAudioLoading] = useState(false);
+  const [isDownloadAudioLoading, setIsDownloadAudioLoading] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -157,17 +162,148 @@ export default function NoteViewScreen() {
 
   const shareAsText = async () => {
     if (!currentNote?.summary) {
+      Alert.alert('No Content', 'This note has no summary to share.');
       return;
     }
 
     try {
-      await Share.share({
-        message: currentNote.summary,
-        title: 'Share Note Summary',
-      });
+      // For iOS, we need to make sure we're using the right properties
+      // For Android, message works fine
+      const shareOptions =
+        Platform.OS === 'ios'
+          ? {
+              message: currentNote.summary,
+              title: 'Share Note Summary',
+              url: currentNote.summary, // iOS sometimes needs this for text sharing
+            }
+          : {
+              message: currentNote.summary,
+              title: 'Share Note Summary',
+            };
+
+      // Close modal first to prevent UI issues
+      setShareModalVisible(false);
+
+      // Add a small delay to ensure modal is closed before share sheet opens
+      setTimeout(async () => {
+        const result = await Share.share(shareOptions);
+
+        if (result.action === Share.sharedAction) {
+          console.log('Content shared successfully');
+        } else if (result.action === Share.dismissedAction) {
+          console.log('Share was dismissed');
+        }
+      }, 300);
     } catch (error) {
       console.error('Error sharing text:', error);
       Alert.alert('Error', 'Failed to share text');
+    }
+  };
+
+  const shareAudio = async () => {
+    if (!currentNote?.audio_url) {
+      Alert.alert('No Audio', 'This note has no audio recording to share.');
+      return;
+    }
+
+    try {
+      // Set loading state for this specific action
+      setIsShareAudioLoading(true);
+
+      // First download the file to a temporary location
+      const fileName = `${currentNote.title.replace(/\s+/g, '_')}_audio.m4a`;
+      const tempFilePath = `${RNFS.CachesDirectoryPath}/${fileName}`;
+
+      const download = RNFS.downloadFile({
+        fromUrl: currentNote.audio_url,
+        toFile: tempFilePath,
+        background: true,
+      });
+
+      const result = await download.promise;
+
+      if (result.statusCode === 200) {
+        // Now share the local file
+        await Share.share({
+          url: Platform.OS === 'ios' ? tempFilePath : `file://${tempFilePath}`,
+          title: 'Share Audio Recording',
+        });
+
+        // Clean up the temp file after sharing (optional)
+        setTimeout(() => {
+          RNFS.unlink(tempFilePath).catch(err =>
+            console.log('Error cleaning temp file:', err),
+          );
+        }, 10000); // Clean up after 10 seconds
+      } else {
+        throw new Error(
+          `Server responded with status code: ${result.statusCode}`,
+        );
+      }
+    } catch (error) {
+      console.error('Error sharing audio:', error);
+      Alert.alert('Error', 'Failed to share audio recording');
+    } finally {
+      setIsShareAudioLoading(false);
+    }
+  };
+
+  const downloadAudio = async () => {
+    if (!currentNote?.audio_url) {
+      Alert.alert('No Audio', 'This note has no audio recording to download.');
+      return;
+    }
+
+    try {
+      // Set loading state for this specific action
+      setIsDownloadAudioLoading(true);
+
+      const fileName = `${currentNote.title.replace(/\s+/g, '_')}_audio.m4a`;
+      const downloadDest = `${RNFS.DocumentDirectoryPath}/${fileName}`;
+      const options = {
+        fromUrl: currentNote.audio_url,
+        toFile: downloadDest,
+        background: true,
+        discretionary: true,
+      };
+
+      // Start the download
+      const download = RNFS.downloadFile(options);
+      const result = await download.promise;
+
+      if (result.statusCode === 200) {
+        // Success - notify user and offer to open the file
+        Alert.alert(
+          'Download Complete',
+          `Audio has been saved to your device as "${fileName}"`,
+          [
+            {
+              text: 'OK',
+              onPress: () => console.log('Audio download confirmed'),
+            },
+            Platform.OS === 'android'
+              ? {
+                  text: 'Open',
+                  onPress: () => {
+                    RNFS.android.actionViewIntent(
+                      downloadDest,
+                      'audio/mp4a-latm',
+                    );
+                  },
+                }
+              : null,
+          ].filter(Boolean),
+        );
+      } else {
+        throw new Error(
+          `Server responded with status code: ${result.statusCode}`,
+        );
+      }
+    } catch (error) {
+      console.error('Error downloading audio:', error);
+      Alert.alert('Error', 'Failed to download audio recording');
+    } finally {
+      setIsDownloadAudioLoading(false);
     }
   };
 
@@ -333,22 +469,9 @@ export default function NoteViewScreen() {
 
       <View style={styles.noteHeader}>
         <View style={styles.noteHeaderContainer}>
-          <View style={styles.noteTitleContainer}>
-            <Text
-              style={styles.noteTitle}
-              numberOfLines={1}
-              ellipsizeMode="tail">
-              {currentNote.title}
-            </Text>
-            <TouchableOpacity
-              style={styles.deleteButton}
-              onPress={() => handleDelete()}>
-              <Image
-                source={require('../assets/Icons/Bin.png')}
-                style={styles.deleteIcon}
-              />
-            </TouchableOpacity>
-          </View>
+          <Text style={styles.noteTitle} numberOfLines={2} ellipsizeMode="tail">
+            {currentNote.title}
+          </Text>
           <Text style={styles.noteDate}>
             {new Date(currentNote.created_at).toLocaleDateString('en-US', {
               day: 'numeric',
@@ -358,11 +481,21 @@ export default function NoteViewScreen() {
           </Text>
         </View>
         <View style={styles.durationContainer}>
-          <Image
-            source={require('../assets/Icons/Clock.png')}
-            style={styles.clockIcon}
-          />
-          <Text style={styles.durationText}>{formatDuration(duration)}</Text>
+          <View style={styles.durationInfo}>
+            <Image
+              source={require('../assets/Icons/Clock.png')}
+              style={styles.clockIcon}
+            />
+            <Text style={styles.durationText}>{formatDuration(duration)}</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.deleteButton}
+            onPress={() => handleDelete()}>
+            <Image
+              source={require('../assets/Icons/Bin.png')}
+              style={styles.deleteIcon}
+            />
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -460,11 +593,74 @@ export default function NoteViewScreen() {
                   </View>
                   <Text style={styles.shareOptionText}>Share as Text</Text>
                 </TouchableOpacity>
+
+                {currentNote?.audio_url && (
+                  <>
+                    <TouchableOpacity
+                      style={styles.shareOption}
+                      disabled={isShareAudioLoading}
+                      onPress={() => {
+                        setShareModalVisible(false);
+                        shareAudio();
+                      }}>
+                      <View
+                        style={[
+                          styles.shareIconContainer,
+                          {backgroundColor: '#FF9800'},
+                        ]}>
+                        {isShareAudioLoading ? (
+                          <ActivityIndicator size="small" color="#fff" />
+                        ) : (
+                          <Icon name="share" size={24} color="#fff" />
+                        )}
+                      </View>
+                      <Text style={styles.shareOptionText}>
+                        {isShareAudioLoading
+                          ? 'Preparing audio...'
+                          : 'Share Audio'}
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.shareOption}
+                      disabled={isDownloadAudioLoading}
+                      onPress={() => {
+                        setShareModalVisible(false);
+                        downloadAudio();
+                      }}>
+                      <View
+                        style={[
+                          styles.shareIconContainer,
+                          {backgroundColor: '#4CAF50'},
+                        ]}>
+                        {isDownloadAudioLoading ? (
+                          <ActivityIndicator size="small" color="#fff" />
+                        ) : (
+                          <Icon name="download" size={24} color="#fff" />
+                        )}
+                      </View>
+                      <Text style={styles.shareOptionText}>
+                        {isDownloadAudioLoading
+                          ? 'Downloading...'
+                          : 'Download Audio'}
+                      </Text>
+                    </TouchableOpacity>
+                  </>
+                )}
               </View>
             </View>
           </View>
         </TouchableOpacity>
       </Modal>
+
+      {isLoading && (
+        <View style={styles.loadingOverlay}>
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <Text style={styles.loadingText}>{loadingMessage}</Text>
+          </View>
+        </View>
+      )}
     </Screen>
   );
 }
@@ -475,14 +671,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8f8f8',
   },
   noteTitleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     width: '100%',
   },
   deleteButton: {
-    marginLeft: 10,
-    marginTop: -5,
+    padding: 5,
   },
   noteHeaderContainer: {
     borderBottomWidth: 0.5,
@@ -502,7 +694,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
     color: '#212636',
     marginBottom: 8,
-    flex: 1,
+    width: '100%',
   },
   noteDate: {
     fontSize: 14,
@@ -511,6 +703,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   durationContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  durationInfo: {
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -750,6 +947,24 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: FONTS.MANROPE.MEDIUM,
     color: '#212636',
+  },
+  loadingOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingContainer: {
+    backgroundColor: '#fff',
+    padding: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  loadingText: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#333',
+    marginTop: 10,
   },
 });
 
