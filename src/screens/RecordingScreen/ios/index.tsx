@@ -73,6 +73,9 @@ export default function RecordingScreeniOS({
   const [processingMessage, setProcessingMessage] = useState('Uploading...');
   const [recordingDuration, setRecordingDuration] = useState(0);
   const [customTitle, setCustomTitle] = useState('');
+  const notesLanguage = useSelector(
+    (state: RootState) => state.settings.notesLanguage,
+  );
 
   const scrollViewRef = React.useRef<ScrollView>(null);
 
@@ -114,9 +117,13 @@ export default function RecordingScreeniOS({
     console.log('Recording state changed:', recording);
   }, [recording]);
 
+  // Get language from Redux
+  const language = useSelector((state: RootState) => state.settings.language);
+
   const startSpeechToText = async () => {
     try {
-      await Voice.start('en-US', {
+      // Use the language from Redux
+      await Voice.start(language, {
         continuous: true,
         partialResults: true,
       });
@@ -271,7 +278,10 @@ export default function RecordingScreeniOS({
 
           setProcessingProgress(65); // Update progress
           setProcessingMessage('Processing your summary');
-          const summary = await summarizeTextCohere(savedTranscript);
+          const summary = await summarizeTextCohere(
+            savedTranscript,
+            notesLanguage,
+          );
           setProcessingProgress(85); // Update progress
 
           setProcessingMessage('Saving your note');

@@ -8,12 +8,10 @@ import {
   ImageSourcePropType,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import Feather from 'react-native-vector-icons/Feather';
 import {FONTS} from '../constants/fonts';
 import ChevronRightIcon from '../assets/Icons/ChevronRight.png';
 
 interface SettingItemProps {
-  iconType: 'material' | 'feather';
   iconName: string;
   label: string;
   value?: string;
@@ -26,7 +24,6 @@ interface SettingItemProps {
 }
 
 const SettingItem = ({
-  iconType,
   iconName,
   label,
   value,
@@ -45,10 +42,8 @@ const SettingItem = ({
         <View style={[styles.iconContainer, iconContainerStyle]}>
           {image ? (
             <Image source={image} style={styles.iconImage} />
-          ) : iconType === 'material' ? (
-            <Icon name={iconName} size={22} color={iconColor} />
           ) : (
-            <Feather name={iconName} size={22} color={iconColor} />
+            <Icon name={iconName} size={22} color={iconColor} />
           )}
         </View>
         <Text style={[styles.settingLabel, {color: labelColor}]}>{label}</Text>

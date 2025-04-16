@@ -25,7 +25,10 @@ export const summarizeTextOpenAI = async (text: string): Promise<string> => {
 
 export const summarizeTextCohere = async (
   text: string,
+  targetLanguage: string = 'en-US',
 ): Promise<{heading: string; markdown: string}> => {
+  const languageCode = targetLanguage.split('-')[0]; // Extract language code (e.g., 'en' from 'en-US')
+
   const res = await fetch('https://api.cohere.ai/v1/chat', {
     method: 'POST',
     headers: {
@@ -37,9 +40,9 @@ export const summarizeTextCohere = async (
       message: `
         Act as an expert meeting assistant. You will receive a transcript and must always return a consistent output format, regardless of how short or long the transcript is.
 
-        Return your response in the following format:
+        Return your response in the following format, translated to ${languageCode} language:
 
-        TITLE: [Concise 3-4 word title only]
+        TITLE: [Concise 3-4 word title only in ${languageCode} language]
 
         SUMMARY:
         [Markdown-formatted bullet points only — no title, no introduction, no # headings, and no quotes or explanations]
@@ -57,8 +60,7 @@ export const summarizeTextCohere = async (
       chat_history: [],
       prompt_truncation: 'AUTO',
       connectors: [],
-      preamble_override:
-        'You are an expert assistant that creates summaries and titles with strict formatting.',
+      preamble_override: `You are an expert assistant that creates summaries and titles with strict formatting. Always translate your response to ${languageCode} language.`,
     }),
   });
 

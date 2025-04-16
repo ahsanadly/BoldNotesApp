@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import transcriptReducer from './slices/transcriptSlice';
 import authReducer from './slices/authSlice';
 import notesReducer from './slices/notesSlice';
+import settingsReducer from './slices/settingsSlice';
 
 const authPersistConfig = {
   key: 'auth',
@@ -20,19 +21,31 @@ const notesPersistConfig = {
   storage: AsyncStorage,
 };
 
+const settingsPersistConfig = {
+  key: 'settings',
+  storage: AsyncStorage,
+};
+
 const persistedAuthReducer = persistReducer(authPersistConfig, authReducer);
 const persistedTranscriptReducer = persistReducer(
   transcriptPersistConfig,
   transcriptReducer,
 );
 const persistedNotesReducer = persistReducer(notesPersistConfig, notesReducer);
+const persistedSettingsReducer = persistReducer(
+  settingsPersistConfig,
+  settingsReducer,
+);
+
+const rootReducer = {
+  auth: persistedAuthReducer,
+  transcript: persistedTranscriptReducer,
+  notes: persistedNotesReducer,
+  settings: persistedSettingsReducer,
+};
 
 export const store = configureStore({
-  reducer: {
-    auth: persistedAuthReducer,
-    transcript: persistedTranscriptReducer,
-    notes: persistedNotesReducer,
-  },
+  reducer: rootReducer,
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({
       serializableCheck: {

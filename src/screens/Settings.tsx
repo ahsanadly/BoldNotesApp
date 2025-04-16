@@ -13,6 +13,8 @@ import {
   TextInput,
   ActivityIndicator,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
@@ -33,6 +35,9 @@ import {useDispatch, useSelector} from 'react-redux';
 import {RootState} from '../store';
 import {updateUser} from '../store/slices/authSlice';
 import Superwall from '@superwall/react-native-superwall';
+import LanguageSelector from '../components/LanguageSelector';
+import {setLanguage, setNotesLanguage} from '../store/slices/settingsSlice';
+import {SUPPORTED_LANGUAGES} from '../constants/languages';
 
 const Settings = () => {
   const dispatch = useDispatch();
@@ -47,6 +52,12 @@ const Settings = () => {
   const [newEmail, setNewEmail] = useState(email || '');
   const [isUpdatingName, setIsUpdatingName] = useState(false);
   const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
+  const {language, notesLanguage} = useSelector(
+    (state: RootState) => state.settings,
+  );
+  const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+  const [isNotesLanguageModalVisible, setIsNotesLanguageModalVisible] =
+    useState(false);
 
   const handleLogout = () => {
     Alert.alert(
@@ -214,6 +225,24 @@ const Settings = () => {
     }
   };
 
+  const handleLanguageChange = (newLanguage: string) => {
+    dispatch(setLanguage(newLanguage));
+  };
+
+  const handleNotesLanguageChange = (newLanguage: string) => {
+    dispatch(setNotesLanguage(newLanguage));
+  };
+
+  const getCurrentLanguageName = (languageCode: string) => {
+    return (
+      Object.keys(SUPPORTED_LANGUAGES).find(
+        key =>
+          SUPPORTED_LANGUAGES[key as keyof typeof SUPPORTED_LANGUAGES] ===
+          languageCode,
+      ) || 'English (US)'
+    );
+  };
+
   return (
     <Screen>
       <Header
@@ -254,20 +283,17 @@ const Settings = () => {
         {/* Profile Section */}
         <View style={styles.profileSection}>
           <SettingItem
-            iconType="material"
-            iconName="account"
+            iconName="account-outline"
             label="Name"
             value={name ?? '-'}
-            image={Person}
+            // image={Person}
             onPress={() => setIsNameModalVisible(true)}
           />
 
           <SettingItem
-            iconType="feather"
-            iconName="mail"
+            iconName="email-outline"
             label="Email"
             value={email}
-            image={Edit}
             onPress={() =>
               Alert.alert(
                 'Accounts linked with Google or Apple cannot change their email!',
@@ -280,47 +306,44 @@ const Settings = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Preference</Text>
           <SettingItem
-            iconType="material"
-            iconName="text-to-speech"
+            iconName="microphone-settings"
             label="Transcription"
-            value="English"
-            image={Transcript}
-            onPress={() => {
-              Alert.alert(
-                'Coming Soon',
-                'Language preferences will be available in the next update!',
-              );
-            }}
+            value={getCurrentLanguageName(language)}
+            // image={Transcript}
+            onPress={() => setIsLanguageModalVisible(true)}
+          />
+          <SettingItem
+            iconName="translate"
+            label="Notes Language"
+            value={getCurrentLanguageName(notesLanguage)}
+            onPress={() => setIsNotesLanguageModalVisible(true)}
           />
         </View>
 
         {/* Others Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Others</Text>
+          <Text style={styles.sectionTitle}>Support</Text>
           <SettingItem
-            iconType="feather"
-            iconName="help-circle"
+            iconName="help-circle-outline"
             label="Help"
-            image={Help}
             onPress={() => {
               Linking.openURL('mailto:support@boldnotes.ai');
             }}
           />
 
           <SettingItem
-            iconType="material"
-            iconName="feedback"
+            iconName="message-reply-outline"
             label="Send us Feedback"
-            image={Help}
             onPress={() => setIsFeedbackModalVisible(true)}
           />
 
+          <Text style={styles.sectionTitle}>Actions</Text>
+
           <SettingItem
-            iconType="feather"
-            iconName="log-out"
+            iconName="exit-to-app"
             label="Sign Out"
             labelColor="#FF3B30"
-            image={Logout}
+            // image={Logout}
             iconColor="#FF3B30"
             iconContainerStyle={styles.signOutIconContainer}
             onPress={() => {
@@ -329,8 +352,7 @@ const Settings = () => {
           />
 
           <SettingItem
-            iconType="material"
-            iconName="delete"
+            iconName="delete-outline"
             label="Delete Account"
             labelColor="#FF0000"
             iconColor="#FF0000"
@@ -346,41 +368,45 @@ const Settings = () => {
         transparent={true}
         visible={isNameModalVisible}
         onRequestClose={() => setIsNameModalVisible(false)}>
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setIsNameModalVisible(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{flex: 1}}>
           <TouchableOpacity
+            style={styles.modalOverlay}
             activeOpacity={1}
-            style={styles.modalContainer}
-            onPress={e => e.stopPropagation()}>
-            <View style={styles.modalBody}>
-              <Text style={styles.modalTitle}>Your Name</Text>
-              <Text style={styles.modalLabel}>Display Name</Text>
-              <TextInput
-                style={styles.modalInput}
-                value={newName}
-                onChangeText={setNewName}
-                placeholder="Enter your name"
-                autoCapitalize="words"
-              />
-            </View>
-
+            onPress={() => setIsNameModalVisible(false)}>
             <TouchableOpacity
-              style={[
-                styles.saveChangesButton,
-                isUpdatingName && styles.saveChangesButtonDisabled,
-              ]}
-              onPress={handleUpdateName}
-              disabled={isUpdatingName}>
-              {isUpdatingName ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
-              ) : (
-                <Text style={styles.saveChangesText}>Save Changes</Text>
-              )}
+              activeOpacity={1}
+              style={[styles.modalContainer, styles.nameModalContainer]}
+              onPress={e => e.stopPropagation()}>
+              <View style={styles.modalBody}>
+                <Text style={styles.modalTitle}>Your Name</Text>
+                <Text style={styles.modalLabel}>Display Name</Text>
+                <TextInput
+                  style={styles.modalInput}
+                  value={newName}
+                  onChangeText={setNewName}
+                  placeholder="Enter your name"
+                  autoCapitalize="words"
+                />
+              </View>
+
+              <TouchableOpacity
+                style={[
+                  styles.saveChangesButton,
+                  isUpdatingName && styles.saveChangesButtonDisabled,
+                ]}
+                onPress={handleUpdateName}
+                disabled={isUpdatingName}>
+                {isUpdatingName ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.saveChangesText}>Save Changes</Text>
+                )}
+              </TouchableOpacity>
             </TouchableOpacity>
           </TouchableOpacity>
-        </TouchableOpacity>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Email Edit Modal */}
@@ -389,42 +415,46 @@ const Settings = () => {
         transparent={true}
         visible={isEmailModalVisible}
         onRequestClose={() => setIsEmailModalVisible(false)}>
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setIsEmailModalVisible(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{flex: 1}}>
           <TouchableOpacity
+            style={styles.modalOverlay}
             activeOpacity={1}
-            style={styles.modalContainer}
-            onPress={e => e.stopPropagation()}>
-            <View style={styles.modalBody}>
-              <Text style={styles.modalTitle}>Your Email</Text>
-              <Text style={styles.modalLabel}>Email Address</Text>
-              <TextInput
-                style={styles.modalInput}
-                value={newEmail}
-                onChangeText={setNewEmail}
-                placeholder="Enter your email"
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </View>
-
+            onPress={() => setIsEmailModalVisible(false)}>
             <TouchableOpacity
-              style={[
-                styles.saveChangesButton,
-                isUpdatingEmail && styles.saveChangesButtonDisabled,
-              ]}
-              onPress={handleUpdateEmail}
-              disabled={isUpdatingEmail}>
-              {isUpdatingEmail ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
-              ) : (
-                <Text style={styles.saveChangesText}>Save Changes</Text>
-              )}
+              activeOpacity={1}
+              style={styles.modalContainer}
+              onPress={e => e.stopPropagation()}>
+              <View style={styles.modalBody}>
+                <Text style={styles.modalTitle}>Your Email</Text>
+                <Text style={styles.modalLabel}>Email Address</Text>
+                <TextInput
+                  style={styles.modalInput}
+                  value={newEmail}
+                  onChangeText={setNewEmail}
+                  placeholder="Enter your email"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+              </View>
+
+              <TouchableOpacity
+                style={[
+                  styles.saveChangesButton,
+                  isUpdatingEmail && styles.saveChangesButtonDisabled,
+                ]}
+                onPress={handleUpdateEmail}
+                disabled={isUpdatingEmail}>
+                {isUpdatingEmail ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.saveChangesText}>Save Changes</Text>
+                )}
+              </TouchableOpacity>
             </TouchableOpacity>
           </TouchableOpacity>
-        </TouchableOpacity>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Feedback Modal */}
@@ -433,46 +463,66 @@ const Settings = () => {
         transparent={true}
         visible={isFeedbackModalVisible}
         onRequestClose={() => setIsFeedbackModalVisible(false)}>
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setIsFeedbackModalVisible(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{flex: 1}}>
           <TouchableOpacity
+            style={styles.modalOverlay}
             activeOpacity={1}
-            style={styles.modalContainer}
-            onPress={e => e.stopPropagation()}>
-            <View style={styles.modalBody}>
-              <Text style={styles.modalTitle}>Send Feedback</Text>
-              <Text style={styles.modalLabel}>
-                We'd love to hear your thoughts!
-              </Text>
-              <TextInput
-                style={styles.feedbackInput}
-                value={feedbackText}
-                onChangeText={setFeedbackText}
-                placeholder="Enter your feedback here..."
-                multiline={true}
-                numberOfLines={5}
-                textAlignVertical="top"
-              />
-            </View>
-
+            onPress={() => setIsFeedbackModalVisible(false)}>
             <TouchableOpacity
-              style={[
-                styles.saveChangesButton,
-                isSendingFeedback && styles.saveChangesButtonDisabled,
-              ]}
-              onPress={handleSendFeedback}
-              disabled={isSendingFeedback}>
-              {isSendingFeedback ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
-              ) : (
-                <Text style={styles.saveChangesText}>Submit Feedback</Text>
-              )}
+              activeOpacity={1}
+              style={[styles.modalContainer, styles.feedbackModalContainer]}
+              onPress={e => e.stopPropagation()}>
+              <View style={styles.modalBody}>
+                <Text style={styles.modalTitle}>Send Feedback</Text>
+                <Text style={styles.modalLabel}>
+                  We'd love to hear your thoughts!
+                </Text>
+                <TextInput
+                  style={styles.feedbackInput}
+                  value={feedbackText}
+                  onChangeText={setFeedbackText}
+                  placeholder="Enter your feedback here..."
+                  multiline={true}
+                  numberOfLines={5}
+                  textAlignVertical="top"
+                />
+              </View>
+
+              <TouchableOpacity
+                style={[
+                  styles.saveChangesButton,
+                  isSendingFeedback && styles.saveChangesButtonDisabled,
+                ]}
+                onPress={handleSendFeedback}
+                disabled={isSendingFeedback}>
+                {isSendingFeedback ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.saveChangesText}>Submit Feedback</Text>
+                )}
+              </TouchableOpacity>
             </TouchableOpacity>
           </TouchableOpacity>
-        </TouchableOpacity>
+        </KeyboardAvoidingView>
       </Modal>
+
+      {/* Transcription Language Selector */}
+      <LanguageSelector
+        onSelectLanguage={handleLanguageChange}
+        currentLanguage={language}
+        isModalVisible={isLanguageModalVisible}
+        onCloseModal={() => setIsLanguageModalVisible(false)}
+      />
+
+      {/* Notes Language Selector */}
+      <LanguageSelector
+        onSelectLanguage={handleNotesLanguageChange}
+        currentLanguage={notesLanguage}
+        isModalVisible={isNotesLanguageModalVisible}
+        onCloseModal={() => setIsNotesLanguageModalVisible(false)}
+      />
     </Screen>
   );
 };
@@ -589,6 +639,14 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     height: '40%',
     justifyContent: 'space-between',
+  },
+  nameModalContainer: {
+    height: '50%', // Taller container for the name modal
+    paddingBottom: Platform.OS === 'ios' ? 50 : 30,
+  },
+  feedbackModalContainer: {
+    height: '60%',
+    paddingBottom: Platform.OS === 'ios' ? 50 : 30,
   },
   modalBody: {
     paddingTop: 10,
