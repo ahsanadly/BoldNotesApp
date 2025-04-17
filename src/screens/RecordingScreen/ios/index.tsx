@@ -21,10 +21,6 @@ import AudioRecorderPlayer, {
 import {useDispatch} from 'react-redux';
 import {updateTranscript} from '../../../store/slices/transcriptSlice';
 import {addNote} from '../../../store/slices/notesSlice';
-import {
-  summarizeTextCohere,
-  transcribeText,
-} from '../../../utils/summariseText';
 import {theme} from '../../../constants/THEME';
 import RNFS from 'react-native-fs';
 import {useNavigation} from '@react-navigation/native';
@@ -41,6 +37,8 @@ import {FONTS} from '../../../constants/fonts';
 import Ripple from '../../../components/Ripple';
 import ProcessingLoader from '../../../components/ProcessingLoader';
 import Header from '../../../components/Header';
+import {generateSummary} from '../../../utils/generateGeminiSummary';
+import {transcribeText} from '../../../utils/transcriptionGenerator';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -220,7 +218,6 @@ export default function RecordingScreeniOS({
 
         // Initialize publicURL as undefined
         let audioPublicUrl = undefined;
-
         try {
           const session = await checkAuthStatus();
           if (!session) {
@@ -276,15 +273,7 @@ export default function RecordingScreeniOS({
               fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
             });
           }
-
           setProcessingProgress(65);
-          setProcessingMessage('Processing your summary');
-
-          const summary = await summarizeTextCohere(
-            savedTranscript,
-            notesLanguage,
-          );
-          setProcessingProgress(75);
           setProcessingMessage('Creating transcript');
           const transcription = await transcribeText(audioPublicUrl);
           let finalTranscript = [];
@@ -300,44 +289,45 @@ export default function RecordingScreeniOS({
               };
             });
           }
-          setProcessingProgress(85); // Update progress
-
+          const transcriptText = finalTranscript
+            .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
+            .join('\n\n');
+          setProcessingProgress(75);
+          setProcessingMessage('Processing your summary');
+          const summary = await generateSummary(transcriptText, notesLanguage);
+          setProcessingProgress(85);
           setProcessingMessage('Saving your note');
           const {data: noteData, error: dbError} = await supabase
             .from('notes')
             .insert({
               user_id: session?.user.id,
-              title: customTitle || summary.heading,
+              title: customTitle || summary?.heading,
               text: savedTranscript,
-              summary: summary.markdown,
-              audio_url: audioPublicUrl, // This might be undefined if upload failed
+              summary: summary?.markdown,
+              audio_url: audioPublicUrl,
               duration: recordingDuration,
               transcript: finalTranscript,
             })
             .select()
             .single();
-
           if (dbError) {
             console.error('Database error:', dbError);
             throw dbError;
           }
-          setProcessingProgress(95); // Update progress
+          setProcessingProgress(95);
           setProcessingMessage('Done');
-
           dispatch(
             addNote({
               id: noteData.id,
               title: noteData.title,
               text: noteData.text,
-              audio_url: audioPublicUrl, // This might be undefined if upload failed
+              audio_url: audioPublicUrl,
               created_at: noteData.created_at,
               duration: noteData.duration,
               summary: noteData.summary,
               transcript: finalTranscript,
             }),
           );
-
-          // Track successful note creation, with flag for audio status
           posthog.capture('note_created', {
             note_id: noteData.id,
             note_title: noteData.title,
@@ -383,18 +373,13 @@ export default function RecordingScreeniOS({
           style: 'destructive',
           onPress: async () => {
             try {
-              // Stop recording if active
               if (recording) {
                 setRecording(false);
                 audioRecorderPlayer.removeRecordBackListener();
                 await audioRecorderPlayer.stopRecorder();
                 await stopSpeechToText();
               }
-
-              // Clear transcript
               dispatch(updateTranscript(''));
-
-              // Track cancellation in analytics
               posthog.capture('recording_cancelled', {
                 duration: recordingDuration,
               });

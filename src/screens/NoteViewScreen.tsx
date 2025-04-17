@@ -49,6 +49,7 @@ export default function NoteViewScreen() {
   const [loadingMessage, setLoadingMessage] = useState('');
   const [isShareAudioLoading, setIsShareAudioLoading] = useState(false);
   const [isDownloadAudioLoading, setIsDownloadAudioLoading] = useState(false);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -110,6 +111,7 @@ export default function NoteViewScreen() {
         Alert.alert('No content', 'This note has no summary to export.');
         return;
       }
+      setIsGeneratingPDF(true);
 
       // Convert markdown to HTML (basic)
       const markdownToHTML = (md: string) => {
@@ -145,18 +147,22 @@ export default function NoteViewScreen() {
 
       const file = await RNHTMLtoPDF.convert(options);
 
+      setIsGeneratingPDF(false);
       if (file.filePath) {
         await Share.share({
           url:
             Platform.OS === 'ios' ? file.filePath : `file://${file.filePath}`,
           title: 'Share Note as PDF',
         });
+        setShareModalVisible(false);
       } else {
+        setIsGeneratingPDF(false);
         throw new Error('PDF file path not found');
       }
     } catch (error) {
       console.error('Error generating PDF:', error);
       Alert.alert('Error', 'Failed to generate PDF');
+    } finally {
     }
   };
 
@@ -183,7 +189,6 @@ export default function NoteViewScreen() {
 
       // Close modal first to prevent UI issues
       setShareModalVisible(false);
-
       // Add a small delay to ensure modal is closed before share sheet opens
       setTimeout(async () => {
         const result = await Share.share(shareOptions);
@@ -228,7 +233,7 @@ export default function NoteViewScreen() {
           url: Platform.OS === 'ios' ? tempFilePath : `file://${tempFilePath}`,
           title: 'Share Audio Recording',
         });
-
+        setShareModalVisible(false);
         // Clean up the temp file after sharing (optional)
         setTimeout(() => {
           RNFS.unlink(tempFilePath).catch(err =>
@@ -272,7 +277,7 @@ export default function NoteViewScreen() {
       const result = await download.promise;
 
       if (result.statusCode === 200) {
-        // Success - notify user and offer to open the file
+        setShareModalVisible(false);
         Alert.alert(
           'Download Complete',
           `Audio has been saved to your device as "${fileName}"`,
@@ -606,7 +611,6 @@ export default function NoteViewScreen() {
                 <TouchableOpacity
                   style={styles.shareOption}
                   onPress={() => {
-                    setShareModalVisible(false);
                     generatePDF();
                   }}>
                   <View
@@ -614,15 +618,20 @@ export default function NoteViewScreen() {
                       styles.shareIconContainer,
                       {backgroundColor: '#E91E63'},
                     ]}>
-                    <Icon name="file-pdf-box" size={24} color="#fff" />
+                    {isGeneratingPDF ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <Icon name="file-pdf-box" size={24} color="#fff" />
+                    )}
                   </View>
-                  <Text style={styles.shareOptionText}>Export as PDF</Text>
+                  <Text style={styles.shareOptionText}>
+                    {isGeneratingPDF ? 'Generating PDF...' : 'Export as PDF'}
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   style={styles.shareOption}
                   onPress={() => {
-                    setShareModalVisible(false);
                     shareAsText();
                   }}>
                   <View
@@ -641,7 +650,6 @@ export default function NoteViewScreen() {
                       style={styles.shareOption}
                       disabled={isShareAudioLoading}
                       onPress={() => {
-                        setShareModalVisible(false);
                         shareAudio();
                       }}>
                       <View
@@ -666,7 +674,6 @@ export default function NoteViewScreen() {
                       style={styles.shareOption}
                       disabled={isDownloadAudioLoading}
                       onPress={() => {
-                        setShareModalVisible(false);
                         downloadAudio();
                       }}>
                       <View
@@ -1043,6 +1050,20 @@ const markdownStyles = {
     color: '#222',
     marginBottom: 8,
     marginTop: 16,
+  },
+  heading3: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#444',
+    marginTop: 14,
+    marginBottom: 6,
+  },
+  heading4: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#222',
+    marginTop: 10,
+    marginBottom: 4,
   },
   paragraph: {
     fontSize: 16,
