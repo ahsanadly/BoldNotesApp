@@ -21,7 +21,10 @@ import AudioRecorderPlayer, {
 import {useDispatch} from 'react-redux';
 import {updateTranscript} from '../../../store/slices/transcriptSlice';
 import {addNote} from '../../../store/slices/notesSlice';
-import {summarizeTextCohere} from '../../../utils/summariseText';
+import {
+  summarizeTextCohere,
+  transcribeText,
+} from '../../../utils/summariseText';
 import {theme} from '../../../constants/THEME';
 import RNFS from 'react-native-fs';
 import {useNavigation} from '@react-navigation/native';
@@ -253,7 +256,6 @@ export default function RecordingScreeniOS({
 
             if (storageError) {
               console.error('Storage error:', storageError);
-              // Log the error but continue without throwing
               posthog.capture('audio_upload_failed', {
                 error: storageError.message,
                 statusCode: storageError.statusCode,
@@ -269,19 +271,35 @@ export default function RecordingScreeniOS({
             }
           } catch (uploadError) {
             console.error('Upload error:', uploadError);
-            // Log the error but continue without throwing
             posthog.capture('audio_upload_failed', {
               error: uploadError.message,
               fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
             });
           }
 
-          setProcessingProgress(65); // Update progress
+          setProcessingProgress(65);
           setProcessingMessage('Processing your summary');
+
           const summary = await summarizeTextCohere(
             savedTranscript,
             notesLanguage,
           );
+          setProcessingProgress(75);
+          setProcessingMessage('Creating transcript');
+          const transcription = await transcribeText(audioPublicUrl);
+          let finalTranscript = [];
+          if (
+            transcription &&
+            transcription.utterances &&
+            transcription.utterances.length > 0
+          ) {
+            finalTranscript = transcription.utterances.map((item: any) => {
+              return {
+                text: item.text,
+                speaker: item.speaker,
+              };
+            });
+          }
           setProcessingProgress(85); // Update progress
 
           setProcessingMessage('Saving your note');
@@ -294,6 +312,7 @@ export default function RecordingScreeniOS({
               summary: summary.markdown,
               audio_url: audioPublicUrl, // This might be undefined if upload failed
               duration: recordingDuration,
+              transcript: finalTranscript,
             })
             .select()
             .single();
@@ -314,6 +333,7 @@ export default function RecordingScreeniOS({
               created_at: noteData.created_at,
               duration: noteData.duration,
               summary: noteData.summary,
+              transcript: finalTranscript,
             }),
           );
 

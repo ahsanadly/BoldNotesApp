@@ -8,6 +8,7 @@ export interface Note {
   created_at: string;
   duration: number;
   summary?: string;
+  transcript: any;
 }
 
 interface NotesState {

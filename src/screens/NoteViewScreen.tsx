@@ -324,7 +324,11 @@ export default function NoteViewScreen() {
           <Text style={styles.emptyMessage}>No summary available</Text>
         );
       case 'Transcript':
-        return currentNote.text ? (
+        return currentNote.transcript && currentNote.transcript.length > 0 ? (
+          <View style={styles.transcriptContainer}>
+            {renderTranscriptWithSpeakers(currentNote.transcript)}
+          </View>
+        ) : currentNote.text ? (
           <View style={styles.transcriptContainer}>
             {formatTranscript(currentNote.text)}
           </View>
@@ -342,11 +346,53 @@ export default function NoteViewScreen() {
     }
   };
 
+  const renderTranscriptWithSpeakers = transcript => {
+    const speakerColors = {};
+    const colors = [
+      '#4CAF50',
+      '#2196F3',
+      '#FF9800',
+      '#E91E63',
+      '#9C27B0',
+      '#00BCD4',
+      '#795548',
+      '#607D8B',
+    ];
+
+    transcript.forEach(segment => {
+      if (!speakerColors[segment.speaker]) {
+        const colorIndex = Object.keys(speakerColors).length % colors.length;
+        speakerColors[segment.speaker] = colors[colorIndex];
+      }
+    });
+
+    return (
+      <>
+        {transcript.map((segment, index) => (
+          <View key={index} style={styles.transcriptSegmentWithAvatar}>
+            <View
+              style={[
+                styles.speakerAvatar,
+                {backgroundColor: speakerColors[segment.speaker]},
+              ]}>
+              <Text style={styles.speakerInitial}>
+                {segment.speaker.charAt(0)}
+              </Text>
+            </View>
+            <View style={styles.transcriptContentContainer}>
+              <View style={styles.speechBubble}>
+                <Text style={styles.transcriptText}>{segment.text}</Text>
+              </View>
+            </View>
+          </View>
+        ))}
+      </>
+    );
+  };
+
   // Helper function to format transcript text
   const formatTranscript = text => {
     if (!text) return null;
-
-    // First, try to detect if this is a structured transcript with speakers
     const hasStructuredSpeakers = /^([A-Za-z0-9\s]+):\s/m.test(text);
 
     if (hasStructuredSpeakers) {
@@ -373,16 +419,13 @@ export default function NoteViewScreen() {
             };
             segments.push(currentSegment);
           } else if (currentSegment) {
-            // Same speaker continues
             currentSegment.content.push(content);
           }
         } else if (line.trim() && currentSegment) {
-          // Continuation of previous speaker's text
           currentSegment.content.push(line.trim());
         }
       });
 
-      // Render the structured transcript
       return (
         <>
           {segments.map((segment, index) => (
@@ -400,10 +443,7 @@ export default function NoteViewScreen() {
         </>
       );
     } else {
-      // Process as a single-speaker or unstructured transcript
-      // Split by paragraphs for better readability
       const paragraphs = text.split(/\n\s*\n/);
-
       return (
         <>
           {paragraphs.map((paragraph, index) => (
@@ -525,6 +565,7 @@ export default function NoteViewScreen() {
           contentContainerStyle={styles.scrollContent}
           nestedScrollEnabled={true}
           scrollEnabled={true}
+          showsVerticalScrollIndicator={false}
           bounces={true}>
           {renderContent()}
         </ScrollView>
@@ -830,7 +871,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f0f0f0',
     borderRadius: 12,
     padding: 12,
-    maxWidth: '85%',
+    maxWidth: '100%',
   },
   paragraphBubble: {
     backgroundColor: '#f0f0f0',
@@ -965,6 +1006,26 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.REGULAR,
     color: '#333',
     marginTop: 10,
+  },
+  transcriptSegmentWithAvatar: {
+    flexDirection: 'row',
+    marginBottom: 16,
+  },
+  speakerAvatar: {
+    width: 30,
+    height: 30,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  speakerInitial: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  transcriptContentContainer: {
+    flex: 1,
   },
 });
 

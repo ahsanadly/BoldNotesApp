@@ -1,27 +1,4 @@
-import {COHERE_API_KEY, OPENAI_API_KEY} from '../constants/API_KEYS';
-
-// utils/summarizerAPI.ts
-export const summarizeTextOpenAI = async (text: string): Promise<string> => {
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'gpt-3.5-turbo',
-      messages: [
-        {
-          role: 'system',
-          content: 'Summarize the following text briefly and clearly.',
-        },
-        {role: 'user', content: text},
-      ],
-    }),
-  });
-  const data = await res.json();
-  return data.choices?.[0]?.message?.content?.trim() || 'Could not summarize.';
-};
+import {ASSEMBLY_AI_KEY, COHERE_API_KEY} from '../constants/API_KEYS';
 
 export const summarizeTextCohere = async (
   text: string,
@@ -87,38 +64,55 @@ export const summarizeTextCohere = async (
   return {heading, markdown};
 };
 
-// Alternatively, we could use OpenAI for this specific structured summary
-export const summarizeTextStructured = async (
-  text: string,
-): Promise<string> => {
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+export const transcribeText = async (audioURL: string): Promise<any> => {
+  const res = await fetch('https://api.assemblyai.com/v2/transcript', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
+      authorization: ASSEMBLY_AI_KEY,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'gpt-3.5-turbo',
-      messages: [
-        {
-          role: 'system',
-          content:
-            'You are an expert meeting assistant that creates well-structured summaries. Always respond in valid JSON format.',
-        },
-        {
-          role: 'user',
-          content: text,
-        },
-      ],
-      temperature: 0.3,
+      audio_url: audioURL,
+      speaker_labels: true,
     }),
   });
+  const response = await res.json();
+  return pollTranscript(response.id);
+};
+
+export const getTranscriptionStatus = async (transcriptId: string) => {
+  const res = await fetch(
+    `https://api.assemblyai.com/v2/transcript/${transcriptId}`,
+    {
+      headers: {
+        authorization: ASSEMBLY_AI_KEY,
+      },
+    },
+  );
 
   const data = await res.json();
-  if (data.choices?.[0]?.message?.content) {
-    return data.choices[0].message.content;
-  } else {
-    console.error('OpenAI Error:', data);
-    throw new Error('Failed to summarize.');
-  }
+  return data;
+};
+
+const pollTranscript = (transcriptId: string): Promise<any> => {
+  return new Promise((resolve, reject) => {
+    const interval = setInterval(async () => {
+      try {
+        const data = await getTranscriptionStatus(transcriptId);
+        if (data.status === 'completed') {
+          clearInterval(interval);
+          resolve(data);
+        } else if (data.status === 'error') {
+          clearInterval(interval);
+          console.error('❌ Error:', data.error);
+          reject(new Error(data.error));
+        } else {
+          console.log('⏳ Still processing...');
+        }
+      } catch (error) {
+        clearInterval(interval);
+        reject(error);
+      }
+    }, 7000);
+  });
 };
