@@ -27,6 +27,8 @@ import Screen from '../components/Screen';
 import {supabase} from '../lib/supabase';
 import AudioPlayer from '../components/AudioPlayer';
 import RNFS from 'react-native-fs';
+import ShareNoteModal from '../components/ShareNoteModal';
+import {useShareNote} from '../hooks/useShareNote';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -44,12 +46,21 @@ export default function NoteViewScreen() {
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(currentNote?.duration || 0);
   const [activeTab, setActiveTab] = useState('Summary');
-  const [shareModalVisible, setShareModalVisible] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
-  const [isShareAudioLoading, setIsShareAudioLoading] = useState(false);
-  const [isDownloadAudioLoading, setIsDownloadAudioLoading] = useState(false);
-  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+
+  const {
+    isModalVisible,
+    isGeneratingPDF,
+    isShareAudioLoading,
+    isDownloadAudioLoading,
+    currentOptions,
+    openShareModal,
+    closeShareModal,
+    generatePDF,
+    shareAsText,
+    shareAudio,
+    downloadAudio,
+  } = useShareNote();
 
   useEffect(() => {
     return () => {
@@ -103,213 +114,6 @@ export default function NoteViewScreen() {
 
   const handleSeek = async (value: number) => {
     await audioRecorderPlayer.seekToPlayer(value * 1000);
-  };
-
-  const generatePDF = async () => {
-    try {
-      if (!currentNote?.summary) {
-        Alert.alert('No content', 'This note has no summary to export.');
-        return;
-      }
-      setIsGeneratingPDF(true);
-
-      // Convert markdown to HTML (basic)
-      const markdownToHTML = (md: string) => {
-        return md
-          .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-          .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-          .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-          .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
-          .replace(/\*(.*?)\*/gim, '<em>$1</em>')
-          .replace(/\n/gim, '<br />');
-      };
-
-      const htmlContent = `
-      <html>
-        <head>
-          <style>
-            body { font-family: Arial; padding: 20px; font-size: 14px; color: #333; }
-            h1, h2, h3 { color: #111; }
-            strong { font-weight: bold; }
-          </style>
-        </head>
-        <body>
-          ${markdownToHTML(currentNote.summary)}
-        </body>
-      </html>
-    `;
-
-      const options = {
-        html: htmlContent,
-        fileName: 'note_summary',
-        directory: 'Documents',
-      };
-
-      const file = await RNHTMLtoPDF.convert(options);
-
-      setIsGeneratingPDF(false);
-      if (file.filePath) {
-        await Share.share({
-          url:
-            Platform.OS === 'ios' ? file.filePath : `file://${file.filePath}`,
-          title: 'Share Note as PDF',
-        });
-        setShareModalVisible(false);
-      } else {
-        setIsGeneratingPDF(false);
-        throw new Error('PDF file path not found');
-      }
-    } catch (error) {
-      console.error('Error generating PDF:', error);
-      Alert.alert('Error', 'Failed to generate PDF');
-    } finally {
-    }
-  };
-
-  const shareAsText = async () => {
-    if (!currentNote?.summary) {
-      Alert.alert('No Content', 'This note has no summary to share.');
-      return;
-    }
-
-    try {
-      // For iOS, we need to make sure we're using the right properties
-      // For Android, message works fine
-      const shareOptions =
-        Platform.OS === 'ios'
-          ? {
-              message: currentNote.summary,
-              title: 'Share Note Summary',
-              url: currentNote.summary, // iOS sometimes needs this for text sharing
-            }
-          : {
-              message: currentNote.summary,
-              title: 'Share Note Summary',
-            };
-
-      // Close modal first to prevent UI issues
-      setShareModalVisible(false);
-      // Add a small delay to ensure modal is closed before share sheet opens
-      setTimeout(async () => {
-        const result = await Share.share(shareOptions);
-
-        if (result.action === Share.sharedAction) {
-          console.log('Content shared successfully');
-        } else if (result.action === Share.dismissedAction) {
-          console.log('Share was dismissed');
-        }
-      }, 300);
-    } catch (error) {
-      console.error('Error sharing text:', error);
-      Alert.alert('Error', 'Failed to share text');
-    }
-  };
-
-  const shareAudio = async () => {
-    if (!currentNote?.audio_url) {
-      Alert.alert('No Audio', 'This note has no audio recording to share.');
-      return;
-    }
-
-    try {
-      // Set loading state for this specific action
-      setIsShareAudioLoading(true);
-
-      // First download the file to a temporary location
-      const fileName = `${currentNote.title.replace(/\s+/g, '_')}_audio.m4a`;
-      const tempFilePath = `${RNFS.CachesDirectoryPath}/${fileName}`;
-
-      const download = RNFS.downloadFile({
-        fromUrl: currentNote.audio_url,
-        toFile: tempFilePath,
-        background: true,
-      });
-
-      const result = await download.promise;
-
-      if (result.statusCode === 200) {
-        // Now share the local file
-        await Share.share({
-          url: Platform.OS === 'ios' ? tempFilePath : `file://${tempFilePath}`,
-          title: 'Share Audio Recording',
-        });
-        setShareModalVisible(false);
-        // Clean up the temp file after sharing (optional)
-        setTimeout(() => {
-          RNFS.unlink(tempFilePath).catch(err =>
-            console.log('Error cleaning temp file:', err),
-          );
-        }, 10000); // Clean up after 10 seconds
-      } else {
-        throw new Error(
-          `Server responded with status code: ${result.statusCode}`,
-        );
-      }
-    } catch (error) {
-      console.error('Error sharing audio:', error);
-      Alert.alert('Error', 'Failed to share audio recording');
-    } finally {
-      setIsShareAudioLoading(false);
-    }
-  };
-
-  const downloadAudio = async () => {
-    if (!currentNote?.audio_url) {
-      Alert.alert('No Audio', 'This note has no audio recording to download.');
-      return;
-    }
-
-    try {
-      // Set loading state for this specific action
-      setIsDownloadAudioLoading(true);
-
-      const fileName = `${currentNote.title.replace(/\s+/g, '_')}_audio.m4a`;
-      const downloadDest = `${RNFS.DocumentDirectoryPath}/${fileName}`;
-      const options = {
-        fromUrl: currentNote.audio_url,
-        toFile: downloadDest,
-        background: true,
-        discretionary: true,
-      };
-
-      // Start the download
-      const download = RNFS.downloadFile(options);
-      const result = await download.promise;
-
-      if (result.statusCode === 200) {
-        setShareModalVisible(false);
-        Alert.alert(
-          'Download Complete',
-          `Audio has been saved to your device as "${fileName}"`,
-          [
-            {
-              text: 'OK',
-              onPress: () => console.log('Audio download confirmed'),
-            },
-            Platform.OS === 'android'
-              ? {
-                  text: 'Open',
-                  onPress: () => {
-                    RNFS.android.actionViewIntent(
-                      downloadDest,
-                      'audio/mp4a-latm',
-                    );
-                  },
-                }
-              : null,
-          ].filter(Boolean),
-        );
-      } else {
-        throw new Error(
-          `Server responded with status code: ${result.statusCode}`,
-        );
-      }
-    } catch (error) {
-      console.error('Error downloading audio:', error);
-      Alert.alert('Error', 'Failed to download audio recording');
-    } finally {
-      setIsDownloadAudioLoading(false);
-    }
   };
 
   if (!currentNote) {
@@ -509,7 +313,13 @@ export default function NoteViewScreen() {
         backButtonStyle={styles.headerBackButton}
         showBackButton
         showRightComponent
-        onRightButtonPress={() => setShareModalVisible(true)}
+        onRightButtonPress={() =>
+          openShareModal({
+            summary: currentNote.summary,
+            audioUrl: currentNote.audio_url,
+            title: currentNote.title,
+          })
+        }
       />
 
       <View style={styles.noteHeader}>
@@ -588,127 +398,18 @@ export default function NoteViewScreen() {
         />
       )}
 
-      {/* Share Options Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={shareModalVisible}
-        onRequestClose={() => setShareModalVisible(false)}>
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setShareModalVisible(false)}>
-          <View style={styles.bottomSheetContainer}>
-            <View style={styles.bottomSheet}>
-              <View style={styles.bottomSheetHeader}>
-                <Text style={styles.bottomSheetTitle}>Share Note</Text>
-                <TouchableOpacity onPress={() => setShareModalVisible(false)}>
-                  <Icon name="close" size={24} color="#333" />
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.bottomSheetContent}>
-                <TouchableOpacity
-                  style={styles.shareOption}
-                  onPress={() => {
-                    generatePDF();
-                  }}>
-                  <View
-                    style={[
-                      styles.shareIconContainer,
-                      {backgroundColor: '#E91E63'},
-                    ]}>
-                    {isGeneratingPDF ? (
-                      <ActivityIndicator size="small" color="#fff" />
-                    ) : (
-                      <Icon name="file-pdf-box" size={24} color="#fff" />
-                    )}
-                  </View>
-                  <Text style={styles.shareOptionText}>
-                    {isGeneratingPDF ? 'Generating PDF...' : 'Export as PDF'}
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.shareOption}
-                  onPress={() => {
-                    shareAsText();
-                  }}>
-                  <View
-                    style={[
-                      styles.shareIconContainer,
-                      {backgroundColor: '#2196F3'},
-                    ]}>
-                    <Icon name="share-variant" size={24} color="#fff" />
-                  </View>
-                  <Text style={styles.shareOptionText}>Share as Text</Text>
-                </TouchableOpacity>
-
-                {currentNote?.audio_url && (
-                  <>
-                    <TouchableOpacity
-                      style={styles.shareOption}
-                      disabled={isShareAudioLoading}
-                      onPress={() => {
-                        shareAudio();
-                      }}>
-                      <View
-                        style={[
-                          styles.shareIconContainer,
-                          {backgroundColor: '#FF9800'},
-                        ]}>
-                        {isShareAudioLoading ? (
-                          <ActivityIndicator size="small" color="#fff" />
-                        ) : (
-                          <Icon name="share" size={24} color="#fff" />
-                        )}
-                      </View>
-                      <Text style={styles.shareOptionText}>
-                        {isShareAudioLoading
-                          ? 'Preparing audio...'
-                          : 'Share Audio'}
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={styles.shareOption}
-                      disabled={isDownloadAudioLoading}
-                      onPress={() => {
-                        downloadAudio();
-                      }}>
-                      <View
-                        style={[
-                          styles.shareIconContainer,
-                          {backgroundColor: '#4CAF50'},
-                        ]}>
-                        {isDownloadAudioLoading ? (
-                          <ActivityIndicator size="small" color="#fff" />
-                        ) : (
-                          <Icon name="download" size={24} color="#fff" />
-                        )}
-                      </View>
-                      <Text style={styles.shareOptionText}>
-                        {isDownloadAudioLoading
-                          ? 'Downloading...'
-                          : 'Download Audio'}
-                      </Text>
-                    </TouchableOpacity>
-                  </>
-                )}
-              </View>
-            </View>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-
-      {isLoading && (
-        <View style={styles.loadingOverlay}>
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={styles.loadingText}>{loadingMessage}</Text>
-          </View>
-        </View>
-      )}
+      <ShareNoteModal
+        isVisible={isModalVisible}
+        onClose={closeShareModal}
+        options={currentOptions}
+        isGeneratingPDF={isGeneratingPDF}
+        isShareAudioLoading={isShareAudioLoading}
+        isDownloadAudioLoading={isDownloadAudioLoading}
+        onGeneratePDF={generatePDF}
+        onShareAsText={shareAsText}
+        onShareAudio={shareAudio}
+        onDownloadAudio={downloadAudio}
+      />
     </Screen>
   );
 }

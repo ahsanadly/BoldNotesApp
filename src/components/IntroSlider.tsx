@@ -20,6 +20,8 @@ import {useNavigation} from '@react-navigation/native';
 import {useDispatch} from 'react-redux';
 import {setUser} from '../store/slices/authSlice';
 import {appleAuth} from '@invertase/react-native-apple-authentication';
+import {CustomerIO} from 'customerio-reactnative';
+import {useCustomerIO} from '../lib/customerio';
 
 const sliderData = [
   {
@@ -52,6 +54,7 @@ const IntroSlider = () => {
   const [carouselReady, setCarouselReady] = useState(false);
   const navigation = useNavigation();
   const dispatch = useDispatch();
+  const {identifyUser} = useCustomerIO();
 
   // Add a ref to control the carousel
   const carouselRef = useRef(null);
@@ -119,7 +122,11 @@ const IntroSlider = () => {
           }
 
           if (data.session) {
-            console.log('✅ User authenticated successfully!');
+            identifyUser(data.session.user.id, {
+              email: data.session.user.email,
+              name: data.session.user.user_metadata.name,
+              accountType: 'google',
+            });
             dispatch(
               setUser({
                 email: data.session.user.email,
@@ -253,6 +260,11 @@ const IntroSlider = () => {
             throw error;
           }
           if (data.user) {
+            identifyUser(data.user.id, {
+              email: data.user.email,
+              name: data.user.user_metadata.name,
+              accountType: 'apple',
+            });
             dispatch(
               setUser({
                 email: data.user.email,

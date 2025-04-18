@@ -228,9 +228,10 @@ const customNavigationTheme: Theme = {
 };
 
 export default function App() {
-  const {identifyUser, trackEvent} = useCustomerIO();
+  const {initializeCustomerIO} = useCustomerIO();
 
   useEffect(() => {
+    initializeCustomerIO();
     const options = new SuperwallOptions();
     options.logging.level = LogLevel.Warn;
     options.paywalls.shouldPreload = true;

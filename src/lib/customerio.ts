@@ -7,25 +7,29 @@ import {
 } from 'customerio-reactnative';
 
 export function useCustomerIO() {
-  useEffect(() => {
-    const config = {
-      cdpApiKey: '9314520d771aad3d3c58',
+  const initializeCustomerIO = () => {
+    const config: CioConfig = {
+      region: CioRegion.US, // Specify your region (US or EU)
+      logLevel: CioLogLevel.Debug, // Set to DEBUG during development
+      cdpApiKey: 'a7330cb66cb3a8130286',
       inApp: {
-        siteId: 'YOUR_SITE_ID',
+        siteId: 'b90d8d0f7a6ebdb4f122',
       },
     };
-    console.log('🚀 ~ useEffect ~ config:', config);
-    CustomerIO.initialize(config);
-
+    CustomerIO.initialize(config)
+      .then(() => {
+        console.log('Customer.io SDK initialized successfully');
+      })
+      .catch(error => {
+        console.error('Error initializing Customer.io SDK:', error);
+      });
     return () => {
       // Add any cleanup if needed
     };
-  }, []);
+  };
 
-  // You can add additional CustomerIO-related functions here
-  // For example:
   const identifyUser = (userId: string, attributes?: Record<string, any>) => {
-    CustomerIO.identify(userId, attributes);
+    CustomerIO.identify({userId, traits: attributes});
   };
 
   const trackEvent = (name: string, properties?: Record<string, any>) => {
@@ -33,6 +37,7 @@ export function useCustomerIO() {
   };
 
   return {
+    initializeCustomerIO,
     identifyUser,
     trackEvent,
   };

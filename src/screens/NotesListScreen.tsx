@@ -19,14 +19,10 @@ import {useSelector, useDispatch} from 'react-redux';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
 import {RootState} from '../store';
-import {Note, resetNotes, setNotes} from '../store/slices/notesSlice';
-import {resetTranscript} from '../store/slices/transcriptSlice';
-import {logout} from '../store/slices/authSlice';
+import {Note, setNotes} from '../store/slices/notesSlice';
 import {supabase} from '../lib/supabase';
 import moment from 'moment';
-import {Swipeable} from 'react-native-gesture-handler';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import RecordingScreeniOS from './RecordingScreen/ios';
 import {usePostHog} from 'posthog-react-native';
 import {FONTS} from '../constants/fonts';
 // import Superwall from '@superwall/react-native-superwall';
@@ -37,7 +33,8 @@ import NoRecordings from '../assets/Placeholders/NoRecordings.png';
 import Screen from '../components/Screen';
 import Chip from '../components/Chip';
 import SwipeableNoteCard from '../components/NoteCard';
-import Superwall from '@superwall/react-native-superwall';
+import {useShareNote} from '../hooks/useShareNote';
+import ShareNoteModal from '../components/ShareNoteModal';
 
 type RootStackParamList = {
   Recording: undefined;
@@ -82,6 +79,21 @@ export default function NotesListScreen() {
   const searchBarHeight = useRef(new Animated.Value(0)).current;
   const searchBarOpacity = useRef(new Animated.Value(0)).current;
   const posthog = usePostHog();
+
+  // Add our share hook
+  const {
+    isModalVisible,
+    isGeneratingPDF,
+    isShareAudioLoading,
+    isDownloadAudioLoading,
+    currentOptions,
+    openShareModal,
+    closeShareModal,
+    generatePDF,
+    shareAsText,
+    shareAudio,
+    downloadAudio,
+  } = useShareNote();
 
   useEffect(() => {
     posthog.capture('page_view', {page: 'Notes Screen'});
@@ -193,11 +205,12 @@ export default function NotesListScreen() {
         date={moment(item.created_at).format('Do MMM, YYYY')}
         onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
         onShare={() => {
-          // Handle sharing functionality
-          // Share.share({
-          //   message: item.content || item.title,
-          //   title: item.title,
-          // });
+          // Update to use our new share functionality
+          openShareModal({
+            summary: item.text,
+            audioUrl: item.audio_url,
+            title: item.title,
+          });
         }}
         onDelete={() => {
           deleteNote(item.id);
@@ -398,6 +411,20 @@ export default function NotesListScreen() {
         </View>
         <Text style={styles.microphoneText}>Start Recording</Text>
       </TouchableOpacity>
+
+      {/* Add the ShareNoteModal component */}
+      <ShareNoteModal
+        isVisible={isModalVisible}
+        onClose={closeShareModal}
+        options={currentOptions}
+        isGeneratingPDF={isGeneratingPDF}
+        isShareAudioLoading={isShareAudioLoading}
+        isDownloadAudioLoading={isDownloadAudioLoading}
+        onGeneratePDF={generatePDF}
+        onShareAsText={shareAsText}
+        onShareAudio={shareAudio}
+        onDownloadAudio={downloadAudio}
+      />
     </Screen>
   );
 }
