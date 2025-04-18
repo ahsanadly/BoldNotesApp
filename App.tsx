@@ -46,6 +46,7 @@ import Superwall, {
   SuperwallOptions,
 } from '@superwall/react-native-superwall';
 import IntroScreen from './src/screens/IntroScreen';
+import {useCustomerIO} from './src/lib/customerio';
 // import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
 const Stack = createNativeStackNavigator();
@@ -227,6 +228,8 @@ const customNavigationTheme: Theme = {
 };
 
 export default function App() {
+  const {identifyUser, trackEvent} = useCustomerIO();
+
   useEffect(() => {
     const options = new SuperwallOptions();
     options.logging.level = LogLevel.Warn;

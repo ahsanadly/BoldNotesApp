@@ -35,7 +35,7 @@ class AppDelegate: RCTAppDelegate {
   open url: URL,
   options: [UIApplication.OpenURLOptionsKey : Any] = [:]
 ) -> Bool {
-  // ✅ Use Objective-C-style bridge call to LinkingManager
+  // ✅ Use Objective-C-style bridge call to LinkingManager'
   return RCTLinkingManager.application(application, open: url, options: options)
 }
 }

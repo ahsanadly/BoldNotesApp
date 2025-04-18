@@ -10,7 +10,6 @@ import {
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
-import IntroSlider from '../components/IntroSlider';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
