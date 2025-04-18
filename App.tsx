@@ -45,6 +45,7 @@ import Superwall, {
   LogLevel,
   SuperwallOptions,
 } from '@superwall/react-native-superwall';
+import IntroScreen from './src/screens/IntroScreen';
 // import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
 const Stack = createNativeStackNavigator();
@@ -56,11 +57,9 @@ function AuthStack() {
   // );
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
-      {/* {!onboardingComplete && (
-        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-      )} */}
+      <Stack.Screen name="Intro" component={IntroScreen} />
       <Stack.Screen name="Signup" component={SignupScreen} />
-      {/* <Stack.Screen name="Login" component={LoginScreen} /> */}
+      <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
     </Stack.Navigator>
   );

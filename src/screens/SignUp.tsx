@@ -123,7 +123,7 @@ export default function SignupScreen({navigation}: Props) {
 
       // Navigate to main app screen instead of login
       setTimeout(() => {
-        navigation.goBack(); // Make sure 'Main' is the correct screen name for your app
+        navigation.navigate('Login'); // Make sure 'Main' is the correct screen name for your app
       }, 2000);
     } catch (error: any) {
       console.log('Error details:', {
@@ -163,8 +163,7 @@ export default function SignupScreen({navigation}: Props) {
 
   return (
     <View style={styles.container}>
-      <IntroSlider />
-      {/* <Text style={styles.title}>Create Account</Text>
+      <Text style={styles.title}>Create Account</Text>
 
       <View style={styles.inputContainer}>
         <TextInput
@@ -234,7 +233,7 @@ export default function SignupScreen({navigation}: Props) {
         onPress={() => navigation.navigate('Login')}
         disabled={loading}>
         <Text style={styles.linkText}>Already have an account? Login</Text>
-      </TouchableOpacity> */}
+      </TouchableOpacity>
     </View>
   );
 }
