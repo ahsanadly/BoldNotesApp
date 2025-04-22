@@ -33,39 +33,29 @@ import ForgotPasswordScreen from './src/screens/ForgotPassword';
 import {supabase} from './src/lib/supabase';
 import {useDispatch} from 'react-redux';
 import {logout, setUser} from './src/store/slices/authSlice';
-import OnboardingScreen from './src/screens/OnboardingScreen';
 import {createDrawerNavigator} from '@react-navigation/drawer';
-import {DrawerItem} from '@react-navigation/drawer';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {resetNotes} from './src/store/slices/notesSlice';
-import {resetTranscript} from './src/store/slices/transcriptSlice';
 import BootSplash from 'react-native-bootsplash';
-import {PostHogProvider, usePostHog} from 'posthog-react-native';
+import {PostHogProvider} from 'posthog-react-native';
 import Settings from './src/screens/Settings';
 import Superwall, {
   LogLevel,
-  PaywallInfo,
-  SubscriptionStatus,
   SuperwallDelegate,
   SuperwallOptions,
 } from '@superwall/react-native-superwall';
 import IntroScreen from './src/screens/IntroScreen';
-import {useCustomerIO} from './src/lib/customerio';
-import {
-  BoldNotesSuperwallDelegate,
-  MyPurchaseController,
-} from './src/lib/superwall.listener';
-import {SuperwallPlacementInfo} from '@superwall/react-native-superwall/lib/typescript/src/public/SuperwallEventInfo';
+import {useCustomerIO, identifyUserStandalone} from './src/lib/customerio';
 import {setSubscriptionStatus} from './src/store/slices/subscriptionSlice';
+import {
+  CioLogLevel,
+  CioRegion,
+  CustomerIO,
+  CioConfig,
+} from 'customerio-reactnative';
 // import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
 const Stack = createNativeStackNavigator();
-const Drawer = createDrawerNavigator();
 
 function AuthStack() {
-  // const onboardingComplete = useSelector(
-  //   (state: RootState) => state.auth.onboardingComplete,
-  // );
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
       <Stack.Screen name="Intro" component={IntroScreen} />
@@ -116,6 +106,9 @@ const linking: LinkingOptions<any> = {
 export class MySuperwallDelegate extends SuperwallDelegate {
   async subscriptionStatusDidChange(): Promise<void> {
     const status = (await Superwall.shared.getSubscriptionStatus()).status;
+    identifyUserStandalone(store.getState().auth.user.id, {
+      plan: status === 'ACTIVE' ? 'premium' : 'free',
+    });
     store.dispatch(
       setSubscriptionStatus({
         status,
@@ -126,11 +119,24 @@ export class MySuperwallDelegate extends SuperwallDelegate {
 }
 
 function MainStack() {
-  const {initializeCustomerIO} = useCustomerIO();
   const delegate = new MySuperwallDelegate();
 
   useEffect(() => {
-    initializeCustomerIO();
+    const config: CioConfig = {
+      region: CioRegion.US, // Specify your region (US or EU)
+      logLevel: CioLogLevel.Debug, // Set to DEBUG during development
+      cdpApiKey: '9314520d771aad3d3c58',
+      inApp: {
+        siteId: 'b90d8d0f7a6ebdb4f122',
+      },
+    };
+    CustomerIO.initialize(config)
+      .then(() => {
+        console.log('Customer.io SDK initialized successfully');
+      })
+      .catch(error => {
+        console.error('Error initializing Customer.io SDK:', error);
+      });
     const options = new SuperwallOptions();
     options.logging.level = LogLevel.Warn;
     options.paywalls.shouldPreload = true;

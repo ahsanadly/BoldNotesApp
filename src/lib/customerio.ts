@@ -18,7 +18,7 @@ export function useCustomerIO() {
     const config: CioConfig = {
       region: CioRegion.US, // Specify your region (US or EU)
       logLevel: CioLogLevel.Debug, // Set to DEBUG during development
-      cdpApiKey: 'a7330cb66cb3a8130286',
+      cdpApiKey: '9314520d771aad3d3c58',
       inApp: {
         siteId: 'b90d8d0f7a6ebdb4f122',
       },
@@ -36,7 +36,13 @@ export function useCustomerIO() {
   };
 
   const identifyUser = (userId: string, attributes?: Record<string, any>) => {
-    CustomerIO.identify({userId, traits: attributes});
+    CustomerIO.identify({userId, traits: attributes})
+      .then(() => {
+        console.log('User identified successfully');
+      })
+      .catch(error => {
+        console.error('Error identifying user:', error);
+      });
   };
 
   const trackEvent = (name: string, properties?: Record<string, any>) => {

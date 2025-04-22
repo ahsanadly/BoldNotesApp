@@ -54,7 +54,7 @@ const IntroSlider = () => {
   const [carouselReady, setCarouselReady] = useState(false);
   const navigation = useNavigation();
   const dispatch = useDispatch();
-  const {identifyUser} = useCustomerIO();
+  const {initializeCustomerIO, identifyUser} = useCustomerIO();
 
   // Add a ref to control the carousel
   const carouselRef = useRef(null);
@@ -97,6 +97,7 @@ const IntroSlider = () => {
 
   // In your App.js or similar main component
   useEffect(() => {
+    initializeCustomerIO();
     const handleDeepLink = async (url: string) => {
       console.log('🔗 Deep link received:', url);
 
@@ -121,6 +122,7 @@ const IntroSlider = () => {
             return;
           }
 
+          console.log('🚀 ~ handleDeepLink ~ data.session:', data.session);
           if (data.session) {
             identifyUser(data.session.user.id, {
               email: data.session.user.email,
@@ -153,7 +155,11 @@ const IntroSlider = () => {
           }
 
           if (data.session) {
-            console.log('✅ User authenticated via code exchange!');
+            identifyUser(data.session.user.id, {
+              email: data.session.user.email,
+              name: data.session.user.user_metadata.name,
+              accountType: 'google',
+            });
             dispatch(
               setUser({
                 email: data.session.user.email,

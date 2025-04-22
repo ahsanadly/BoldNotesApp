@@ -3,6 +3,7 @@ import Superwall, {SubscriptionStatus} from '@superwall/react-native-superwall';
 import {useDispatch, useSelector} from 'react-redux';
 import {RootState} from '../store';
 import {setSubscriptionStatus} from '../store/slices/subscriptionSlice'; // Assuming this action exists
+import {identifyUserStandalone} from '../lib/customerio';
 
 interface SubscriptionDetails {
   isSubscribed: boolean;
@@ -19,6 +20,7 @@ export const useSubscription = (): SubscriptionDetails => {
   const subscriptionState = useSelector(
     (state: RootState) => state.subscription,
   );
+  const {user} = useSelector((state: RootState) => state.auth);
 
   const fetchSubscriptionStatus = async () => {
     setLoading(true);
@@ -31,6 +33,9 @@ export const useSubscription = (): SubscriptionDetails => {
           isPremium: status === 'ACTIVE',
         }),
       );
+      // identifyUserStandalone(user.id, {
+      //   plan: status === 'ACTIVE' ? 'premium' : 'free',
+      // });
       return status;
     } catch (err) {
       console.error('Error fetching subscription status:', err);
