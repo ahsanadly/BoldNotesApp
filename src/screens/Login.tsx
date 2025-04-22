@@ -6,13 +6,13 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Platform,
 } from 'react-native';
 import {useDispatch} from 'react-redux';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {setUser} from '../store/slices/authSlice';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
+import * as Sentry from '@sentry/react-native';
 // import Icon from 'react-native-vector-icons/MaterialCommunityIcons';  // Commented as not needed right now
 
 type Props = {
@@ -62,14 +62,33 @@ export default function LoginScreen({navigation}: Props) {
       setLoading(true);
       setErrors({});
 
+      // Track login attempt
+      Sentry.addBreadcrumb({
+        category: 'auth',
+        message: 'Login attempt',
+        level: 'info',
+        data: {
+          email: email.toLowerCase(),
+        },
+      });
+
       const {data, error} = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
       if (data.user) {
+        // Set user identity in Sentry
+        Sentry.setUser({
+          id: data.user.id,
+          email: data.user.email,
+          username: data.user.user_metadata.name,
+        });
+
         dispatch(
           setUser({
             email: data.user.email,
@@ -79,6 +98,16 @@ export default function LoginScreen({navigation}: Props) {
         );
       }
     } catch (error: any) {
+      Sentry.captureException(error, {
+        tags: {
+          component: 'login-screen',
+          action: 'login',
+        },
+        extra: {
+          email: email.toLowerCase(),
+        },
+      });
+
       setErrors({
         general: error?.message || 'An error occurred during login',
       });

@@ -7,15 +7,20 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+import {useDispatch} from 'react-redux';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {setUser} from '../store/slices/authSlice';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
+import {usePostHog} from 'posthog-react-native';
+import * as Sentry from '@sentry/react-native';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
 };
 
 type ValidationErrors = {
+  name?: string;
   email?: string;
   password?: string;
   confirmPassword?: string;
@@ -44,14 +49,22 @@ export const checkEmailExists = async (email: string): Promise<boolean> => {
 };
 
 export default function SignupScreen({navigation}: Props) {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
+  const dispatch = useDispatch();
+  const posthog = usePostHog();
 
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
+
+    // Name validation
+    if (!name) {
+      newErrors.name = 'Name is required';
+    }
 
     // Email validation
     if (!email) {
@@ -87,50 +100,72 @@ export default function SignupScreen({navigation}: Props) {
       setLoading(true);
       setErrors({});
 
-      const {
-        data: {user},
-        error,
-      } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          emailRedirectTo: 'boldnotes://com.boldnotes.app',
+      // Track signup attempt
+      Sentry.addBreadcrumb({
+        category: 'auth',
+        message: 'Signup attempt',
+        level: 'info',
+        data: {
+          email: email.toLowerCase(),
         },
       });
 
-      console.log('Signup response:', {user});
+      posthog.capture('signup_attempt', {
+        email: email.toLowerCase(),
+      });
 
-      // For new signups, identities array will have exactly one item
-      // For existing users, the response might be different
-      if (!user || !user.identities || user.identities.length !== 1) {
-        setErrors({
-          general:
-            'An account with this email already exists. Please login instead.',
-        });
-        return;
+      const {data, error} = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            name,
+          },
+        },
+      });
+
+      if (error) {
+        throw error;
       }
 
-      // Show success message
-      setErrors({
-        general: 'Registration successful! A confirmation email has been sent.',
-      });
+      if (data.user) {
+        // Set user identity in Sentry
+        Sentry.setUser({
+          id: data.user.id,
+          email: data.user.email,
+          username: name,
+        });
 
-      // Clear form
-      setEmail('');
-      setPassword('');
-      setConfirmPassword('');
+        dispatch(
+          setUser({
+            email: data.user.email,
+            id: data.user.id,
+            name,
+          }),
+        );
 
-      // Navigate to main app screen instead of login
-      setTimeout(() => {
-        navigation.navigate('Login'); // Make sure 'Main' is the correct screen name for your app
-      }, 2000);
+        posthog.capture('signup_success', {
+          userId: data.user.id,
+        });
+      }
     } catch (error: any) {
-      console.log('Error details:', {
-        message: error?.message,
-        status: error?.status,
-        name: error?.name,
-        details: error?.details,
+      console.error('Signup error:', error);
+
+      Sentry.captureException(error, {
+        tags: {
+          component: 'signup-screen',
+          action: 'signup',
+        },
+        extra: {
+          email: email.toLowerCase(),
+          name,
+        },
       });
+
+      posthog.capture('signup_error', {
+        error: error.message,
+      });
+
       setErrors({
         general: error?.message || 'An error occurred during signup',
       });
@@ -139,8 +174,17 @@ export default function SignupScreen({navigation}: Props) {
     }
   };
 
+  const handleNameChange = (text: string) => {
+    setName(text);
+    // Clear name error when user starts typing
+    if (errors.name) {
+      setErrors(prev => ({...prev, name: undefined}));
+    }
+  };
+
   const handleEmailChange = (text: string) => {
     setEmail(text);
+    // Clear email error when user starts typing
     if (errors.email) {
       setErrors(prev => ({...prev, email: undefined}));
     }
@@ -148,6 +192,7 @@ export default function SignupScreen({navigation}: Props) {
 
   const handlePasswordChange = (text: string) => {
     setPassword(text);
+    // Clear password error when user starts typing
     if (errors.password) {
       setErrors(prev => ({...prev, password: undefined}));
     }
@@ -162,77 +207,88 @@ export default function SignupScreen({navigation}: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Create Account</Text>
-
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={[styles.input, errors.email && styles.inputError]}
-          placeholder="Email"
-          value={email}
-          onChangeText={handleEmailChange}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          editable={!loading}
-        />
-        {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
-      </View>
-
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={[styles.input, errors.password && styles.inputError]}
-          placeholder="Password"
-          value={password}
-          onChangeText={handlePasswordChange}
-          secureTextEntry
-          editable={!loading}
-        />
-        {errors.password && (
-          <Text style={styles.errorText}>{errors.password}</Text>
-        )}
-      </View>
-
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={[styles.input, errors.confirmPassword && styles.inputError]}
-          placeholder="Confirm Password"
-          value={confirmPassword}
-          onChangeText={handleConfirmPasswordChange}
-          secureTextEntry
-          editable={!loading}
-        />
-        {errors.confirmPassword && (
-          <Text style={styles.errorText}>{errors.confirmPassword}</Text>
-        )}
-      </View>
-
-      {errors.general && (
-        <Text
-          style={[
-            styles.errorText,
-            styles.generalError,
-            errors.general.includes('successful') && styles.successText,
-          ]}>
-          {errors.general}
+      <View style={styles.formContainer}>
+        <Text style={styles.title}>Create Account</Text>
+        <Text style={styles.subtitle}>
+          Sign up to start recording and summarizing your notes
         </Text>
-      )}
 
-      <TouchableOpacity
-        style={[styles.button, loading && styles.buttonDisabled]}
-        onPress={handleSignup}
-        disabled={loading}>
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.buttonText}>Sign Up</Text>
+        <View style={styles.inputContainer}>
+          <Text style={styles.label}>Name</Text>
+          <TextInput
+            style={[styles.input, errors.name && styles.inputError]}
+            placeholder="Enter your name"
+            value={name}
+            onChangeText={handleNameChange}
+            autoCapitalize="words"
+          />
+          {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+        </View>
+
+        <View style={styles.inputContainer}>
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            style={[styles.input, errors.email && styles.inputError]}
+            placeholder="Enter your email"
+            value={email}
+            onChangeText={handleEmailChange}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+        </View>
+
+        <View style={styles.inputContainer}>
+          <Text style={styles.label}>Password</Text>
+          <TextInput
+            style={[styles.input, errors.password && styles.inputError]}
+            placeholder="Enter your password"
+            value={password}
+            onChangeText={handlePasswordChange}
+            secureTextEntry
+          />
+          {errors.password && (
+            <Text style={styles.errorText}>{errors.password}</Text>
+          )}
+        </View>
+
+        <View style={styles.inputContainer}>
+          <Text style={styles.label}>Confirm Password</Text>
+          <TextInput
+            style={[styles.input, errors.confirmPassword && styles.inputError]}
+            placeholder="Confirm your password"
+            value={confirmPassword}
+            onChangeText={handleConfirmPasswordChange}
+            secureTextEntry
+          />
+          {errors.confirmPassword && (
+            <Text style={styles.errorText}>{errors.confirmPassword}</Text>
+          )}
+        </View>
+
+        {errors.general && (
+          <Text style={styles.generalError}>{errors.general}</Text>
         )}
-      </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.linkButton}
-        onPress={() => navigation.navigate('Login')}
-        disabled={loading}>
-        <Text style={styles.linkText}>Already have an account? Login</Text>
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.button, loading && styles.buttonDisabled]}
+          onPress={handleSignup}
+          disabled={loading}>
+          {loading ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.buttonText}>Sign Up</Text>
+          )}
+        </TouchableOpacity>
+
+        <View style={styles.loginContainer}>
+          <Text style={styles.loginText}>Already have an account?</Text>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Login' as never)}>
+            <Text style={styles.loginLink}>Login</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </View>
   );
 }
@@ -244,14 +300,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#fff',
   },
+  formContainer: {
+    padding: 20,
+  },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 30,
     textAlign: 'center',
   },
+  subtitle: {
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 30,
+  },
   inputContainer: {
     marginBottom: 15,
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 5,
   },
   input: {
     height: 50,
@@ -269,9 +338,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 5,
     marginLeft: 5,
-  },
-  successText: {
-    color: '#4CAF50',
   },
   generalError: {
     textAlign: 'center',
@@ -291,13 +357,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-  linkButton: {
+  loginContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
     marginTop: 20,
   },
-  linkText: {
-    color: theme.colors.primary,
-    textAlign: 'center',
+  loginText: {
+    color: '#333',
     fontSize: 16,
+  },
+  loginLink: {
+    color: theme.colors.primary,
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginLeft: 5,
   },
   buttonDisabled: {
     opacity: 0.7,

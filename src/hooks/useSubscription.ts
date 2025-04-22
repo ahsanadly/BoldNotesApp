@@ -3,7 +3,7 @@ import Superwall, {SubscriptionStatus} from '@superwall/react-native-superwall';
 import {useDispatch, useSelector} from 'react-redux';
 import {RootState} from '../store';
 import {setSubscriptionStatus} from '../store/slices/subscriptionSlice'; // Assuming this action exists
-import {identifyUserStandalone} from '../lib/customerio';
+import * as Sentry from '@sentry/react-native';
 
 interface SubscriptionDetails {
   isSubscribed: boolean;
@@ -25,25 +25,55 @@ export const useSubscription = (): SubscriptionDetails => {
   const fetchSubscriptionStatus = async () => {
     setLoading(true);
     setError(null);
+
     try {
+      // Track subscription status check
+      Sentry.addBreadcrumb({
+        category: 'subscription',
+        message: 'Fetching subscription status',
+        level: 'info',
+        data: {
+          userId: user?.id,
+        },
+      });
+
       const status = (await Superwall.shared.getSubscriptionStatus()).status;
+
       dispatch(
         setSubscriptionStatus({
           status,
           isPremium: status === 'ACTIVE',
         }),
       );
-      // identifyUserStandalone(user.id, {
-      //   plan: status === 'ACTIVE' ? 'premium' : 'free',
-      // });
+
+      // Track subscription status in Sentry user attributes
+      Sentry.setUser({
+        ...Sentry.getCurrentScope(),
+        subscription_status: status,
+        is_premium: status === 'ACTIVE',
+      });
+
       return status;
     } catch (err) {
       console.error('Error fetching subscription status:', err);
-      setError(
+
+      const error =
         err instanceof Error
           ? err
-          : new Error('Failed to fetch subscription status'),
-      );
+          : new Error('Failed to fetch subscription status');
+
+      setError(error);
+
+      Sentry.captureException(error, {
+        tags: {
+          component: 'use-subscription',
+          action: 'fetch-status',
+        },
+        extra: {
+          userId: user?.id,
+        },
+      });
+
       return null;
     } finally {
       setLoading(false);

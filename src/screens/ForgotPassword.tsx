@@ -10,6 +10,7 @@ import {
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
+import * as Sentry from '@sentry/react-native';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -47,6 +48,16 @@ export default function ForgotPasswordScreen({navigation}: Props) {
       setLoading(true);
       setErrors({});
 
+      // Track password reset attempt
+      Sentry.addBreadcrumb({
+        category: 'auth',
+        message: 'Password reset requested',
+        level: 'info',
+        data: {
+          email: email.toLowerCase(),
+        },
+      });
+
       const {error} = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: 'boldnotes://reset-password',
       });
@@ -66,9 +77,19 @@ export default function ForgotPasswordScreen({navigation}: Props) {
 
       // Navigate back to login after a delay
       setTimeout(() => {
-        navigation.navigate('Login');
+        navigation.navigate('Login' as never);
       }, 2000);
     } catch (error: any) {
+      Sentry.captureException(error, {
+        tags: {
+          component: 'forgot-password',
+          action: 'reset-password',
+        },
+        extra: {
+          email: email.toLowerCase(),
+        },
+      });
+
       setErrors({
         general: error?.message || 'An error occurred. Please try again.',
       });

@@ -6,29 +6,29 @@ import {
   TouchableOpacity,
   ScrollView,
   Platform,
-  Share,
   Alert,
   Image,
-  Modal,
-  ActivityIndicator,
 } from 'react-native';
 import {useSelector} from 'react-redux';
-import {useRoute, useNavigation} from '@react-navigation/native';
+import {
+  useRoute,
+  useNavigation,
+  NavigationProp,
+  ParamListBase,
+} from '@react-navigation/native';
 import type {RouteProp} from '@react-navigation/native';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Markdown from 'react-native-markdown-display';
 import {theme} from '../constants/THEME';
 import type {RootState} from '../store';
-import RNHTMLtoPDF from 'react-native-html-to-pdf';
 import Header from '../components/Header';
 import {FONTS} from '../constants/fonts';
 import Screen from '../components/Screen';
 import {supabase} from '../lib/supabase';
 import AudioPlayer from '../components/AudioPlayer';
-import RNFS from 'react-native-fs';
 import ShareNoteModal from '../components/ShareNoteModal';
 import {useShareNote} from '../hooks/useShareNote';
+import * as Sentry from '@sentry/react-native';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -38,7 +38,7 @@ type NoteViewScreenRouteProp = RouteProp<RootStackParamList, 'NoteView'>;
 
 export default function NoteViewScreen() {
   const route = useRoute<NoteViewScreenRouteProp>();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const notes = useSelector((state: RootState) => state.notes.notes);
   const currentNote = notes.find(note => note.id === route.params.noteId);
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
@@ -46,7 +46,6 @@ export default function NoteViewScreen() {
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(currentNote?.duration || 0);
   const [activeTab, setActiveTab] = useState('Summary');
-  const [loadingMessage, setLoadingMessage] = useState('');
 
   const {
     isModalVisible,
@@ -63,13 +62,37 @@ export default function NoteViewScreen() {
   } = useShareNote();
 
   useEffect(() => {
+    // Track note view
+    Sentry.addBreadcrumb({
+      category: 'notes',
+      message: 'Viewed note details',
+      level: 'info',
+      data: {
+        noteId: route.params.noteId,
+        noteTitle: currentNote?.title,
+      },
+    });
+
     return () => {
       if (isPlaying) {
-        audioRecorderPlayer.stopPlayer();
-        audioRecorderPlayer.removePlayBackListener();
+        try {
+          audioRecorderPlayer.stopPlayer();
+          audioRecorderPlayer.removePlayBackListener();
+        } catch (error) {
+          console.error('Error cleaning up audio player:', error);
+          Sentry.captureException(error, {
+            tags: {
+              component: 'note-view',
+              action: 'cleanup-audio',
+            },
+            extra: {
+              noteId: route.params.noteId,
+            },
+          });
+        }
       }
     };
-  }, [isPlaying, audioRecorderPlayer]);
+  }, [isPlaying, audioRecorderPlayer, route.params.noteId, currentNote?.title]);
 
   const formatDuration = (seconds: number) => {
     if (seconds < 60) {
@@ -85,6 +108,16 @@ export default function NoteViewScreen() {
   const handlePlayRecording = async () => {
     if (!currentNote?.audio_url) {
       console.log('No audio path available');
+      Sentry.captureMessage('Attempted to play recording with no audio URL', {
+        level: 'warning',
+        tags: {
+          component: 'note-view',
+          action: 'play-recording',
+        },
+        extra: {
+          noteId: route.params.noteId,
+        },
+      });
       return;
     }
 
@@ -108,15 +141,50 @@ export default function NoteViewScreen() {
       }
     } catch (error) {
       console.error('Error playing recording:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'play-recording',
+        },
+        extra: {
+          noteId: route.params.noteId,
+          audioUrl: currentNote.audio_url,
+        },
+      });
       setIsPlaying(false);
     }
   };
 
   const handleSeek = async (value: number) => {
-    await audioRecorderPlayer.seekToPlayer(value * 1000);
+    try {
+      await audioRecorderPlayer.seekToPlayer(value * 1000);
+    } catch (error) {
+      console.error('Error seeking audio:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'seek-audio',
+        },
+        extra: {
+          noteId: route.params.noteId,
+          seekPosition: value,
+        },
+      });
+    }
   };
 
   if (!currentNote) {
+    Sentry.captureMessage('Note not found', {
+      level: 'error',
+      tags: {
+        component: 'note-view',
+      },
+      extra: {
+        noteId: route.params.noteId,
+        availableNoteIds: notes.map(note => note.id),
+      },
+    });
+
     return (
       <View style={styles.container}>
         <Text>Note not found</Text>
@@ -128,6 +196,7 @@ export default function NoteViewScreen() {
     switch (activeTab) {
       case 'Summary':
         return currentNote.summary ? (
+          // @ts-ignore
           <Markdown style={markdownStyles}>{currentNote.summary}</Markdown>
         ) : (
           <Text style={styles.emptyMessage}>No summary available</Text>
@@ -155,8 +224,8 @@ export default function NoteViewScreen() {
     }
   };
 
-  const renderTranscriptWithSpeakers = transcript => {
-    const speakerColors = {};
+  const renderTranscriptWithSpeakers = (transcript: any) => {
+    const speakerColors: any = {};
     const colors = [
       '#4CAF50',
       '#2196F3',
@@ -168,7 +237,7 @@ export default function NoteViewScreen() {
       '#607D8B',
     ];
 
-    transcript.forEach(segment => {
+    transcript.forEach((segment: any) => {
       if (!speakerColors[segment.speaker]) {
         const colorIndex = Object.keys(speakerColors).length % colors.length;
         speakerColors[segment.speaker] = colors[colorIndex];
@@ -177,7 +246,7 @@ export default function NoteViewScreen() {
 
     return (
       <>
-        {transcript.map((segment, index) => (
+        {transcript.map((segment: any, index: number) => (
           <View key={index} style={styles.transcriptSegmentWithAvatar}>
             <View
               style={[
@@ -200,18 +269,20 @@ export default function NoteViewScreen() {
   };
 
   // Helper function to format transcript text
-  const formatTranscript = text => {
-    if (!text) return null;
+  const formatTranscript = (text: any) => {
+    if (!text) {
+      return null;
+    }
     const hasStructuredSpeakers = /^([A-Za-z0-9\s]+):\s/m.test(text);
 
     if (hasStructuredSpeakers) {
       // Process as a multi-speaker transcript
       const lines = text.split('\n');
       let currentSpeaker = '';
-      let segments = [];
-      let currentSegment = null;
+      let segments: any[] = [];
+      let currentSegment: any = null;
 
-      lines.forEach(line => {
+      lines.forEach((line: any) => {
         const speakerMatch = line.match(/^([A-Za-z0-9\s]+):\s*(.*)/);
 
         if (speakerMatch) {
@@ -241,7 +312,7 @@ export default function NoteViewScreen() {
             <View key={index} style={styles.transcriptSegment}>
               <Text style={styles.speakerName}>{segment.speaker}</Text>
               <View style={styles.speechBubble}>
-                {segment.content.map((line, lineIndex) => (
+                {segment.content.map((line: any, lineIndex: number) => (
                   <Text key={lineIndex} style={styles.transcriptText}>
                     {line}
                   </Text>
@@ -255,7 +326,7 @@ export default function NoteViewScreen() {
       const paragraphs = text.split(/\n\s*\n/);
       return (
         <>
-          {paragraphs.map((paragraph, index) => (
+          {paragraphs.map((paragraph: any, index: number) => (
             <View key={index} style={styles.paragraphBubble}>
               <Text style={styles.transcriptText}>{paragraph.trim()}</Text>
             </View>
@@ -279,6 +350,17 @@ export default function NoteViewScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
+              // Track deletion attempt
+              Sentry.addBreadcrumb({
+                category: 'notes',
+                message: 'Note deletion initiated',
+                level: 'info',
+                data: {
+                  noteId: currentNote.id,
+                  noteTitle: currentNote.title,
+                },
+              });
+
               const {error: noteError} = await supabase
                 .from('notes')
                 .delete()
@@ -295,6 +377,15 @@ export default function NoteViewScreen() {
               navigation.goBack();
             } catch (error) {
               console.error('Error deleting note:', error);
+              Sentry.captureException(error, {
+                tags: {
+                  component: 'note-view',
+                  action: 'delete-note',
+                },
+                extra: {
+                  noteId: currentNote.id,
+                },
+              });
               Alert.alert('Error', 'Failed to delete note');
             }
           },
@@ -313,13 +404,26 @@ export default function NoteViewScreen() {
         backButtonStyle={styles.headerBackButton}
         showBackButton
         showRightComponent
-        onRightButtonPress={() =>
-          openShareModal({
-            summary: currentNote.summary,
-            audioUrl: currentNote.audio_url,
-            title: currentNote.title,
-          })
-        }
+        onRightButtonPress={() => {
+          try {
+            openShareModal({
+              summary: currentNote.summary,
+              audioUrl: currentNote.audio_url,
+              title: currentNote.title,
+            });
+          } catch (error) {
+            console.error('Error opening share modal:', error);
+            Sentry.captureException(error, {
+              tags: {
+                component: 'note-view',
+                action: 'open-share-modal',
+              },
+              extra: {
+                noteId: currentNote.id,
+              },
+            });
+          }
+        }}
       />
 
       <View style={styles.noteHeader}>
