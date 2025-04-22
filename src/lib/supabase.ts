@@ -3,6 +3,8 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {createClient} from '@supabase/supabase-js';
 import axios from 'axios';
+import {identifyUserStandalone} from './customerio';
+import Superwall from '@superwall/react-native-superwall';
 
 const LOOPS_API_KEY = 'ab2eb47b91049737e6a50ccccb5ae399';
 const supabaseUrl = 'https://hwdfktdtqtoketbohsuz.supabase.co';
@@ -61,10 +63,24 @@ const addUserToLoops = async (email: string, userId: string) => {
   }
 };
 
+const identifyUserSuperWall = async (userId: string) => {
+  await Superwall.shared.identify({
+    userId,
+    options: {
+      restorePaywallAssignments: true,
+    },
+  });
+};
+
 supabase.auth.onAuthStateChange(async (event, session) => {
   if (event === 'SIGNED_IN' && session?.user) {
     try {
       await addUserToLoops(session.user.email!, session.user.id);
+      await identifyUserSuperWall(session.user.id);
+      identifyUserStandalone(session.user.id, {
+        email: session.user.email,
+        name: session.user.user_metadata.name,
+      });
     } catch (error) {
       console.log('Failed to add user to Loops.so:', error);
     }

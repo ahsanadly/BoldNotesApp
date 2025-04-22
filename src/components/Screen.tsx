@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, StyleSheet, StatusBar, ViewProps} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+// import RevenueCatUI from 'react-native-purchases-ui';
 
 interface ScreenProps extends ViewProps {
   children: React.ReactNode;
@@ -32,7 +33,15 @@ const Screen: React.FC<ScreenProps> = ({
           style={styles.backgroundGradient}
         />
       )}
-
+      {/* <RevenueCatUI.Paywall
+        onDismiss={() => {
+          // Dismiss the paywall, i.e. remove the view, navigate to another screen, etc.
+          // Will be called when the close button is pressed (if enabled) or when a purchase succeeds.
+        }}
+        onPurchaseCompleted={() => {
+          console.log('Purchase completed');
+        }}
+      /> */}
       <View style={styles.contentContainer}>{children}</View>
     </Container>
   );

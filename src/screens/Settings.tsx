@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import {useState} from 'react';
 import Screen from '../components/Screen';
 import Header from '../components/Header';
 import SettingItem from '../components/SettingItem';
@@ -20,13 +20,6 @@ import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
 import {useNavigation} from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import Person from '../assets/Icons/Person.png';
-import Edit from '../assets/Icons/Edit.png';
-import Transcript from '../assets/Icons/Transcript.png';
-import Help from '../assets/Icons/Help.png';
-import Logout from '../assets/Icons/Logout.png';
-import Bin from '../assets/Icons/Bin.png';
-
 import {supabase} from '../lib/supabase';
 import {logout} from '../store/slices/authSlice';
 import {resetNotes} from '../store/slices/notesSlice';
@@ -38,11 +31,14 @@ import Superwall from '@superwall/react-native-superwall';
 import LanguageSelector from '../components/LanguageSelector';
 import {setLanguage, setNotesLanguage} from '../store/slices/settingsSlice';
 import {SUPPORTED_LANGUAGES} from '../constants/languages';
+import {resetSubscription} from '../store/slices/subscriptionSlice';
+import {useSubscription} from '../hooks/useSubscription';
 
 const Settings = () => {
   const dispatch = useDispatch();
   const navigation = useNavigation();
   const {email, name} = useSelector((state: RootState) => state.auth.user);
+  const {notes} = useSelector((state: RootState) => state.notes);
   const [isNameModalVisible, setIsNameModalVisible] = useState(false);
   const [isEmailModalVisible, setIsEmailModalVisible] = useState(false);
   const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
@@ -58,6 +54,12 @@ const Settings = () => {
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const [isNotesLanguageModalVisible, setIsNotesLanguageModalVisible] =
     useState(false);
+  const [isUpgradeLoading, setIsUpgradeLoading] = useState(false);
+  const {
+    isSubscribed,
+    loading: subscriptionLoading,
+    refresh: refreshSubscription,
+  } = useSubscription();
 
   const handleLogout = () => {
     Alert.alert(
@@ -72,10 +74,20 @@ const Settings = () => {
           text: 'Logout',
           style: 'destructive',
           onPress: async () => {
-            await supabase.auth.signOut();
-            dispatch(logout());
-            dispatch(resetNotes());
-            dispatch(resetTranscript());
+            try {
+              await Superwall.shared.reset();
+              await supabase.auth.signOut();
+              dispatch(logout());
+              dispatch(resetNotes());
+              dispatch(resetTranscript());
+              dispatch(resetSubscription());
+            } catch (error) {
+              console.error('Error during logout process:', error);
+              Alert.alert(
+                'Logout Error',
+                'There was an issue logging out. Please try again.',
+              );
+            }
           },
         },
       ],
@@ -263,19 +275,43 @@ const Settings = () => {
           <View style={styles.usageCard}>
             <View style={styles.usageInfo}>
               <View style={styles.usageTextContainer}>
-                <Text style={styles.usageText}>Usage: 12 of 30 times</Text>
+                <Text style={styles.usageText}>
+                  Usage: {notes.length} of {isSubscribed ? 'Unlimited' : 3}{' '}
+                  notes
+                </Text>
                 <Text style={styles.welcomeText}>Welcome to Bold Notes</Text>
               </View>
             </View>
             <TouchableOpacity
               style={styles.freeButton}
-              onPress={() => {
-                Superwall.shared.register({
-                  placement: 'RecordNote',
-                });
+              disabled={isUpgradeLoading || subscriptionLoading || isSubscribed}
+              onPress={async () => {
+                setIsUpgradeLoading(true);
+                try {
+                  await refreshSubscription();
+                  if (!isSubscribed) {
+                    await Superwall.shared.register({
+                      placement: 'RecordNote',
+                    });
+                  }
+                } catch (error) {
+                  console.error('Error showing paywall:', error);
+                } finally {
+                  setIsUpgradeLoading(false);
+                }
               }}>
-              <Text style={styles.freeButtonText}>Free</Text>
-              <Icon name="chevron-right" size={16} color="#FFFFFF" />
+              {isUpgradeLoading || subscriptionLoading ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : isSubscribed ? (
+                <Text style={styles.freeButtonText}>
+                  Premium <Icon name="crown" size={16} color="#FFFFFF" />
+                </Text>
+              ) : (
+                <>
+                  <Text style={styles.freeButtonText}>Upgrade</Text>
+                  <Icon name="chevron-right" size={16} color="#FFFFFF" />
+                </>
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -307,14 +343,14 @@ const Settings = () => {
           <Text style={styles.sectionTitle}>Preference</Text>
           <SettingItem
             iconName="microphone-settings"
-            label="Transcription"
+            label="Recorded Language"
             value={getCurrentLanguageName(language)}
             // image={Transcript}
             onPress={() => setIsLanguageModalVisible(true)}
           />
           <SettingItem
             iconName="translate"
-            label="Notes Language"
+            label="Output Language"
             value={getCurrentLanguageName(notesLanguage)}
             onPress={() => setIsNotesLanguageModalVisible(true)}
           />
@@ -602,10 +638,13 @@ const styles = StyleSheet.create({
   freeButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#212636',
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 16,
+    minWidth: 90,
+    height: 32,
   },
   freeButtonText: {
     color: '#FFFFFF',

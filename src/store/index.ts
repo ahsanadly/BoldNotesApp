@@ -5,6 +5,7 @@ import transcriptReducer from './slices/transcriptSlice';
 import authReducer from './slices/authSlice';
 import notesReducer from './slices/notesSlice';
 import settingsReducer from './slices/settingsSlice';
+import subscriptionReducer from './slices/subscriptionSlice';
 
 const authPersistConfig = {
   key: 'auth',
@@ -42,6 +43,7 @@ const rootReducer = {
   transcript: persistedTranscriptReducer,
   notes: persistedNotesReducer,
   settings: persistedSettingsReducer,
+  subscription: subscriptionReducer,
 };
 
 export const store = configureStore({

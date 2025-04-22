@@ -41,6 +41,8 @@
     "react-native-markdown-display": "^7.0.2",
     "react-native-paper": "^5.13.1",
     "react-native-permissions": "^5.3.0",
+    "react-native-purchases": "^8.9.5",
+    "react-native-purchases-ui": "^8.0.0",
     "react-native-reanimated": "^3.17.1",
     "react-native-reanimated-carousel": "^4.0.2",
     "react-native-safe-area-context": "^5.3.0",

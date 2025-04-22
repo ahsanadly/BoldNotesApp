@@ -1,4 +1,4 @@
-import React, {useEffect} from 'react';
+import React, {use, useCallback, useEffect} from 'react';
 import {
   NavigationContainer,
   LinkingOptions,
@@ -11,6 +11,7 @@ import {store, persistor, RootState} from './src/store';
 import 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
+// import Purchases from 'react-native-purchases';
 import {
   Platform,
   StyleSheet,
@@ -43,10 +44,19 @@ import {PostHogProvider, usePostHog} from 'posthog-react-native';
 import Settings from './src/screens/Settings';
 import Superwall, {
   LogLevel,
+  PaywallInfo,
+  SubscriptionStatus,
+  SuperwallDelegate,
   SuperwallOptions,
 } from '@superwall/react-native-superwall';
 import IntroScreen from './src/screens/IntroScreen';
 import {useCustomerIO} from './src/lib/customerio';
+import {
+  BoldNotesSuperwallDelegate,
+  MyPurchaseController,
+} from './src/lib/superwall.listener';
+import {SuperwallPlacementInfo} from '@superwall/react-native-superwall/lib/typescript/src/public/SuperwallEventInfo';
+import {setSubscriptionStatus} from './src/store/slices/subscriptionSlice';
 // import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
 
 const Stack = createNativeStackNavigator();
@@ -103,65 +113,34 @@ const linking: LinkingOptions<any> = {
   },
 };
 
-function CustomDrawerContent({navigation}: any) {
-  const dispatch = useDispatch();
-
-  const handleContactUs = () => {
-    Linking.openURL('mailto:support@boldnotes.ai');
-  };
-
-  return (
-    <View style={{flex: 1, padding: 20, paddingTop: 60}}>
-      <View style={{flex: 1}}>
-        <DrawerItem
-          label="Home"
-          onPress={() => navigation.navigate('Main', {screen: 'NotesList'})}
-          icon={({color, size}) => (
-            <Icon name="home" size={size} color={color} />
-          )}
-        />
-        <DrawerItem
-          label="Record"
-          onPress={() => navigation.navigate('Main', {screen: 'Recording'})}
-          icon={({color, size}) => (
-            <Icon name="microphone" size={size} color={color} />
-          )}
-        />
-        <DrawerItem
-          label="Logout"
-          onPress={handleLogout}
-          icon={({color, size}) => (
-            <Icon name="logout" size={size} color="#FF0000" />
-          )}
-          labelStyle={{color: '#FF0000'}}
-          style={{opacity: 0.8}}
-        />
-      </View>
-
-      <View style={styles.bottomLinks}>
-        <View style={styles.topRow}>
-          <TouchableOpacity
-            onPress={() => Linking.openURL('https://boldnotes.ai/privacy')}
-            style={styles.bottomLink}>
-            <Text style={styles.bottomLinkText}>Privacy Policy</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => Linking.openURL('https://boldnotes.ai/terms')}
-            style={styles.bottomLink}>
-            <Text style={styles.bottomLinkText}>Terms of Service</Text>
-          </TouchableOpacity>
-        </View>
-        <TouchableOpacity
-          onPress={handleContactUs}
-          style={[styles.bottomLink, styles.contactLink]}>
-          <Text style={styles.bottomLinkText}>Contact Us</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
+export class MySuperwallDelegate extends SuperwallDelegate {
+  async subscriptionStatusDidChange(): Promise<void> {
+    const status = (await Superwall.shared.getSubscriptionStatus()).status;
+    store.dispatch(
+      setSubscriptionStatus({
+        status,
+        isPremium: status === 'ACTIVE',
+      }),
+    );
+  }
 }
 
 function MainStack() {
+  const {initializeCustomerIO} = useCustomerIO();
+  const delegate = new MySuperwallDelegate();
+
+  useEffect(() => {
+    initializeCustomerIO();
+    const options = new SuperwallOptions();
+    options.logging.level = LogLevel.Warn;
+    options.paywalls.shouldPreload = true;
+    Superwall.configure({
+      apiKey: 'pk_5f6ee140f0c84d770c52fbc93cf6118a0647c0a3e1aae636',
+      options: options,
+    });
+    Superwall.shared.setDelegate(delegate);
+  }, []);
+
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
       <Stack.Screen name="NotesList" component={NotesListScreen} />
@@ -176,6 +155,7 @@ function RootNavigator() {
   const isAuthenticated = useSelector(
     (state: RootState) => state.auth.isAuthenticated,
   );
+
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -228,20 +208,6 @@ const customNavigationTheme: Theme = {
 };
 
 export default function App() {
-  const {initializeCustomerIO} = useCustomerIO();
-
-  useEffect(() => {
-    initializeCustomerIO();
-    const options = new SuperwallOptions();
-    options.logging.level = LogLevel.Warn;
-    options.paywalls.shouldPreload = true;
-
-    Superwall.configure({
-      apiKey: 'pk_5f6ee140f0c84d770c52fbc93cf6118a0647c0a3e1aae636',
-      options: options,
-    });
-  }, []);
-
   return (
     <GestureHandlerRootView style={styles.container}>
       <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />

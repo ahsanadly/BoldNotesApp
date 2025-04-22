@@ -98,6 +98,12 @@ importers:
       react-native-permissions:
         specifier: ^5.3.0
         version: 5.3.0(react-native@0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0))(react@19.0.0)
+      react-native-purchases:
+        specifier: ^8.9.5
+        version: 8.9.5(react-native@0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0))(react@19.0.0)
+      react-native-purchases-ui:
+        specifier: ^8.0.0
+        version: 8.9.5(react-native@0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0))(react@19.0.0)
       react-native-reanimated:
         specifier: ^3.17.1
         version: 3.17.1(@babel/core@7.26.10)(react-native@0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0))(react@19.0.0)
@@ -1334,6 +1340,9 @@ packages:
         optional: true
       react-redux:
         optional: true
+
+  '@revenuecat/purchases-typescript-internal@13.28.1':
+    resolution: {integrity: sha512-m/i+EGaJ/sBS6oPAeUuXtwl1UKWTAN4IzppkV8WACjNDy/tEsOCG6MVoz7CeQHz02chFFzyTXthjZLQcH0x12A==}
 
   '@sideway/address@4.1.5':
     resolution: {integrity: sha512-IqO/DUQHUkPeixNQ8n0JA6102hT9CmaljNTPmQ1u8MEhBo/R4Q8eKLN/vGZxuebwOroDB4cbpjheD4+/sKFK4Q==}
@@ -3971,6 +3980,18 @@ packages:
       react-native-windows:
         optional: true
 
+  react-native-purchases-ui@8.9.5:
+    resolution: {integrity: sha512-GKfIi0c8IdCh0Ps85dk2QQQTRP5840aymJ5klb6+Iw4CKxPFQocWreoD8FN3XPBTM+rf5cezDeFeYkl65TEG+g==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+
+  react-native-purchases@8.9.5:
+    resolution: {integrity: sha512-ru4642p7qTTszy98nK2ndn9prVo6GNBsTSqZpgGo07ma72WMqojx//iwI9ZOMXsH4eL4hyxfGgxoUPBC8kAK2A==}
+    peerDependencies:
+      react: '>= 16.6.3'
+      react-native: '*'
+
   react-native-reanimated-carousel@4.0.2:
     resolution: {integrity: sha512-vNpCfPlFoOVKHd+oB7B0luoJswp+nyz0NdJD8+LCrf25JiNQXfM22RSJhLaksBHqk3fm8R4fKWPNcfy5w7wL1Q==}
     peerDependencies:
@@ -6567,6 +6588,8 @@ snapshots:
     optionalDependencies:
       react: 19.0.0
       react-redux: 9.2.0(@types/react@19.0.12)(react@19.0.0)(redux@5.0.1)
+
+  '@revenuecat/purchases-typescript-internal@13.28.1': {}
 
   '@sideway/address@4.1.5':
     dependencies:
@@ -9733,6 +9756,19 @@ snapshots:
 
   react-native-permissions@5.3.0(react-native@0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0))(react@19.0.0):
     dependencies:
+      react: 19.0.0
+      react-native: 0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0)
+
+  react-native-purchases-ui@8.9.5(react-native@0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0))(react@19.0.0):
+    dependencies:
+      '@revenuecat/purchases-typescript-internal': 13.28.1
+      react: 19.0.0
+      react-native: 0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0)
+      react-native-purchases: 8.9.5(react-native@0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0))(react@19.0.0)
+
+  react-native-purchases@8.9.5(react-native@0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0))(react@19.0.0):
+    dependencies:
+      '@revenuecat/purchases-typescript-internal': 13.28.1
       react: 19.0.0
       react-native: 0.78.1(@babel/core@7.26.10)(@babel/preset-env@7.26.9(@babel/core@7.26.10))(@react-native-community/cli@15.0.1(typescript@5.0.4))(@types/react@19.0.12)(react@19.0.0)
 

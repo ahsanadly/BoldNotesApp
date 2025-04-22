@@ -6,6 +6,13 @@ import {
   CioConfig,
 } from 'customerio-reactnative';
 
+export const identifyUserStandalone = (
+  userId: string,
+  attributes?: Record<string, any>,
+) => {
+  CustomerIO.identify({userId, traits: attributes});
+};
+
 export function useCustomerIO() {
   const initializeCustomerIO = () => {
     const config: CioConfig = {

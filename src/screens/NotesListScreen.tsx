@@ -35,6 +35,8 @@ import Chip from '../components/Chip';
 import SwipeableNoteCard from '../components/NoteCard';
 import {useShareNote} from '../hooks/useShareNote';
 import ShareNoteModal from '../components/ShareNoteModal';
+import {useSubscription} from '../hooks/useSubscription';
+import Superwall from '@superwall/react-native-superwall';
 
 type RootStackParamList = {
   Recording: undefined;
@@ -52,7 +54,6 @@ const EmptyState = ({
   isSearching: boolean;
   searchQuery: string;
 }) => {
-  // if (isSearching) {
   return (
     <View style={styles.emptyState}>
       <Image source={NoRecordings} style={styles.noRecordingIcon} />
@@ -62,9 +63,6 @@ const EmptyState = ({
       </Text>
     </View>
   );
-  // }
-
-  // return <RecordingScreeniOS hideHeader={true} />;
 };
 
 export default function NotesListScreen() {
@@ -74,13 +72,13 @@ export default function NotesListScreen() {
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [isSearchVisible, setIsSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const searchBarHeight = useRef(new Animated.Value(0)).current;
-  const searchBarOpacity = useRef(new Animated.Value(0)).current;
+  const {
+    isSubscribed,
+    loading: subscriptionLoading,
+    refresh: refreshSubscription,
+  } = useSubscription();
   const posthog = usePostHog();
-
-  // Add our share hook
   const {
     isModalVisible,
     isGeneratingPDF,
@@ -98,12 +96,6 @@ export default function NotesListScreen() {
   useEffect(() => {
     posthog.capture('page_view', {page: 'Notes Screen'});
   }, [posthog]);
-
-  const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
 
   const deleteNote = async (noteId: string) => {
     Alert.alert(
@@ -144,60 +136,6 @@ export default function NotesListScreen() {
     );
   };
 
-  const editNoteTitle = async (noteId: string, currentTitle: string) => {
-    Alert.prompt(
-      'Edit Note Title',
-      'Enter new title for the note',
-      async newTitle => {
-        if (newTitle && newTitle !== currentTitle) {
-          const updatedNotes = notes.map(note =>
-            note.id === noteId ? {...note, title: newTitle} : note,
-          );
-          dispatch(setNotes(updatedNotes));
-
-          try {
-            const {error} = await supabase
-              .from('notes')
-              .update({title: newTitle})
-              .eq('id', noteId);
-
-            if (error) throw error;
-          } catch (error) {
-            console.error('Error updating note title:', error);
-            await fetchNotes();
-          }
-        }
-      },
-      'plain-text',
-      currentTitle,
-    );
-  };
-
-  const renderRightActions = (item: Note, dragX: any, swipeableRow: any) => {
-    return (
-      <View style={styles.swipeableContainer}>
-        <TouchableOpacity
-          style={styles.deleteAction}
-          onPress={() => {
-            swipeableRow.close();
-            deleteNote(item.id);
-          }}>
-          <Icon name="delete-outline" size={28} color="#FF3B30" />
-          <Text style={styles.deleteActionText}>Delete</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.editAction}
-          onPress={() => {
-            swipeableRow.close();
-            editNoteTitle(item.id, item.title);
-          }}>
-          <Icon name="pencil-outline" size={28} color="#007AFF" />
-          <Text style={styles.editActionText}>Edit</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  };
-
   const renderItem = ({item}: {item: Note}) => {
     return (
       <SwipeableNoteCard
@@ -217,25 +155,6 @@ export default function NotesListScreen() {
         }}
       />
     );
-  };
-
-  const handlePremiumPress = () => {
-    // try {
-    //   Superwall.shared.register({
-    //     placement: 'get_more_notes',
-    //     feature: () => {
-    //       Alert.alert(
-    //         'Congratulations, you are a pro member on BoldNotes now!',
-    //       );
-    //     },
-    //   });
-    // } catch (error) {
-    //   console.error('Error registering placement:', error);
-    // }
-  };
-
-  const openDrawer = () => {
-    navigation.openDrawer();
   };
 
   useEffect(() => {
@@ -280,42 +199,6 @@ export default function NotesListScreen() {
         note.text.toLowerCase().includes(query),
     );
   }, [notes, searchQuery]);
-
-  const toggleSearch = () => {
-    if (isSearchVisible) {
-      // Animate out
-      Animated.parallel([
-        Animated.timing(searchBarHeight, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: false,
-        }),
-        Animated.timing(searchBarOpacity, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: false,
-        }),
-      ]).start(() => {
-        setIsSearchVisible(false);
-        setSearchQuery('');
-      });
-    } else {
-      // Animate in
-      setIsSearchVisible(true);
-      Animated.parallel([
-        Animated.timing(searchBarHeight, {
-          toValue: 72, // Height of search container + margins
-          duration: 300,
-          useNativeDriver: false,
-        }),
-        Animated.timing(searchBarOpacity, {
-          toValue: 1,
-          duration: 200,
-          useNativeDriver: false,
-        }),
-      ]).start();
-    }
-  };
 
   return (
     <Screen style={styles.container}>
@@ -387,7 +270,7 @@ export default function NotesListScreen() {
           ]}
           ListEmptyComponent={
             <EmptyState
-              isSearching={isSearchVisible && searchQuery.length > 0}
+              isSearching={searchQuery.length > 0}
               searchQuery={searchQuery}
             />
           }
@@ -403,8 +286,15 @@ export default function NotesListScreen() {
       )}
       <TouchableOpacity
         style={styles.microphoneIconContainer}
-        onPress={() => {
-          navigation.navigate('Recording');
+        onPress={async () => {
+          await refreshSubscription();
+          if (isSubscribed || notes.length < 3) {
+            navigation.navigate('Recording');
+          } else {
+            await Superwall.shared.register({
+              placement: 'RecordNote',
+            });
+          }
         }}>
         <View style={styles.settingsIconContainer}>
           <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
