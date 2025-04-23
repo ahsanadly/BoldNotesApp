@@ -99,19 +99,11 @@ export const useShareNote = () => {
     }
 
     try {
-      // For iOS, we need to make sure we're using the right properties
-      // For Android, message works fine
-      const shareOptions =
-        Platform.OS === 'ios'
-          ? {
-              message: currentOptions.summary,
-              title: 'Share Note Summary',
-              url: currentOptions.summary, // iOS sometimes needs this for text sharing
-            }
-          : {
-              message: currentOptions.summary,
-              title: 'Share Note Summary',
-            };
+      // For iOS, we should only use message property for text sharing
+      const shareOptions = {
+        message: currentOptions.summary,
+        title: 'Share Note Summary',
+      };
 
       // Close modal first to prevent UI issues
       closeShareModal();
