@@ -74,7 +74,6 @@ export default function NotesListScreen() {
 
   useEffect(() => {
     posthog.capture('page_view', {page: 'Notes Screen'});
-
     // Add a breadcrumb for navigation tracking
     Sentry.addBreadcrumb({
       category: 'navigation',

@@ -187,6 +187,17 @@ const customNavigationTheme: Theme = {
 };
 
 export default Sentry.wrap(function App() {
+  useEffect(() => {
+    const delegate = new SuperWallDelegateMain();
+    const options = new SuperwallOptions();
+    options.logging.level = LogLevel.Warn;
+    options.paywalls.shouldPreload = true;
+    Superwall.configure({
+      apiKey: SUPERWALL_API_KEY,
+      options: options,
+    });
+    Superwall.shared.setDelegate(delegate);
+  }, []);
   return (
     <GestureHandlerRootView style={styles.container}>
       <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />

@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useState, useCallback} from 'react';
 import Superwall, {SubscriptionStatus} from '@superwall/react-native-superwall';
 import {useDispatch, useSelector} from 'react-redux';
 import {RootState} from '../store';
@@ -22,22 +22,27 @@ export const useSubscription = (): SubscriptionDetails => {
   );
   const {user} = useSelector((state: RootState) => state.auth);
 
-  const fetchSubscriptionStatus = async () => {
+  const fetchSubscriptionStatus = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
       // Track subscription status check
-      Sentry.addBreadcrumb({
-        category: 'subscription',
-        message: 'Fetching subscription status',
-        level: 'info',
-        data: {
-          userId: user?.id,
-        },
-      });
+      // Sentry.addBreadcrumb({
+      //   category: 'subscription',
+      //   message: 'Fetching subscription status',
+      //   level: 'info',
+      //   data: {
+      //     userId: user?.id,
+      //   },
+      // });
 
+      console.log(
+        '🚀 ~ fetchSubscriptionStatus ~ status',
+        await Superwall.shared.getSubscriptionStatus(),
+      );
       const status = (await Superwall.shared.getSubscriptionStatus()).status;
+      console.log('🚀 ~ fetchSubscriptionStatus ~ status:', status);
 
       dispatch(
         setSubscriptionStatus({
@@ -47,14 +52,15 @@ export const useSubscription = (): SubscriptionDetails => {
       );
 
       // Track subscription status in Sentry user attributes
-      Sentry.setUser({
-        ...Sentry.getCurrentScope(),
-        subscription_status: status,
-        is_premium: status === 'ACTIVE',
-      });
+      // Sentry.setUser({
+      //   ...Sentry.getCurrentScope(),
+      //   subscription_status: status,
+      //   is_premium: status === 'ACTIVE',
+      // });
 
       return status;
     } catch (err) {
+      console.log('🚀 ~ fetchSubscriptionStatus ~ err:', err);
       console.error('Error fetching subscription status:', err);
 
       const error =
@@ -78,11 +84,11 @@ export const useSubscription = (): SubscriptionDetails => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, dispatch]);
 
   useEffect(() => {
     fetchSubscriptionStatus();
-  }, []);
+  }, [user, fetchSubscriptionStatus]);
 
   return {
     isSubscribed: subscriptionState.isPremium,
