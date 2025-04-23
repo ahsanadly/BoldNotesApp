@@ -1280,7 +1280,7 @@ PODS:
     - React-Core
   - react-native-html-to-pdf (0.12.0):
     - React-Core
-  - react-native-safe-area-context (5.3.0):
+  - react-native-safe-area-context (5.4.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1293,8 +1293,8 @@ PODS:
     - React-featureflags
     - React-graphics
     - React-ImageManager
-    - react-native-safe-area-context/common (= 5.3.0)
-    - react-native-safe-area-context/fabric (= 5.3.0)
+    - react-native-safe-area-context/common (= 5.4.0)
+    - react-native-safe-area-context/fabric (= 5.4.0)
     - React-NativeModulesApple
     - React-RCTFabric
     - React-rendererdebug
@@ -1303,7 +1303,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - react-native-safe-area-context/common (5.3.0):
+  - react-native-safe-area-context/common (5.4.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1324,7 +1324,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - react-native-safe-area-context/fabric (5.3.0):
+  - react-native-safe-area-context/fabric (5.4.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1685,7 +1685,7 @@ PODS:
     - React-Core
   - RNAudioRecorderPlayer (3.6.12):
     - React-Core
-  - RNBootSplash (6.3.4):
+  - RNBootSplash (6.3.5):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1731,7 +1731,7 @@ PODS:
     - React-Core
   - RNFS (2.20.0):
     - React-Core
-  - RNGestureHandler (2.24.0):
+  - RNGestureHandler (2.25.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1800,7 +1800,7 @@ PODS:
   - RNPurchases (8.9.5):
     - PurchasesHybridCommon (= 13.28.1)
     - React-Core
-  - RNReanimated (3.17.1):
+  - RNReanimated (3.17.4):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1822,10 +1822,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNReanimated/reanimated (= 3.17.1)
-    - RNReanimated/worklets (= 3.17.1)
+    - RNReanimated/reanimated (= 3.17.4)
+    - RNReanimated/worklets (= 3.17.4)
     - Yoga
-  - RNReanimated/reanimated (3.17.1):
+  - RNReanimated/reanimated (3.17.4):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1847,9 +1847,9 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNReanimated/reanimated/apple (= 3.17.1)
+    - RNReanimated/reanimated/apple (= 3.17.4)
     - Yoga
-  - RNReanimated/reanimated/apple (3.17.1):
+  - RNReanimated/reanimated/apple (3.17.4):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1872,7 +1872,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNReanimated/worklets (3.17.1):
+  - RNReanimated/worklets (3.17.4):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1894,9 +1894,9 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNReanimated/worklets/apple (= 3.17.1)
+    - RNReanimated/worklets/apple (= 3.17.4)
     - Yoga
-  - RNReanimated/worklets/apple (3.17.1):
+  - RNReanimated/worklets/apple (3.17.4):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2030,8 +2030,8 @@ PODS:
     - Yoga
   - SocketRocket (0.7.1)
   - Sovran (1.1.2)
-  - Superscript (0.1.18)
-  - superwall-react-native (2.0.10):
+  - Superscript (0.2.4)
+  - superwall-react-native (2.0.12):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2051,10 +2051,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - SuperwallKit (= 4.0.6)
+    - SuperwallKit (= 4.2.0)
     - Yoga
-  - SuperwallKit (4.0.6):
-    - Superscript (= 0.1.18)
+  - SuperwallKit (4.2.0):
+    - Superscript (= 0.2.4)
   - Yoga (0.0.0)
 
 DEPENDENCIES:
@@ -2402,7 +2402,7 @@ SPEC CHECKSUMS:
   React-microtasksnativemodule: e99c1d7791f5e8d5be370b78e02433e64d2391d8
   react-native-get-random-values: 21325b2244dfa6b58878f51f9aa42821e7ba3d06
   react-native-html-to-pdf: 4c5c6e26819fe202971061594058877aa9b25265
-  react-native-safe-area-context: 286b3e7b5589795bb85ffc38faf4c0706c48a092
+  react-native-safe-area-context: 9b169299f9dc95f1d7fe1dd266fde53bd899cd0c
   react-native-slider: e7f302c8d3296ddb49c642473f77f8f98809d53b
   react-native-voice: f5e8eec2278451d0017eb6a30a6ccc726aca34e0
   React-NativeModulesApple: fb48894de492e6f9a73e53d8f92a6a792e40666c
@@ -2437,24 +2437,24 @@ SPEC CHECKSUMS:
   RevenueCatUI: ff31134b4e4c6f89396005676261cc50860ef0ac
   RNAppleAuthentication: b2d8b5ccba86b5b1e55a1a2e858f7ac6d8a21816
   RNAudioRecorderPlayer: 224c7de87722938aedce04000d09baa633148f5b
-  RNBootSplash: 1d0409dd59f1417c9427ba5aacdc019194b54d29
+  RNBootSplash: af46f835d31bbcfd317699f02fefafa5285c3978
   RNCAsyncStorage: 4f4de141719fef3490c87a0dd779575c64c0472c
   RNDeviceInfo: feea80a690d2bde1fe51461cf548039258bd03f2
   RNFS: 4ac0f0ea233904cb798630b3c077808c06931688
-  RNGestureHandler: 9b05fab9a0b48fe48c968de7dbb9ca38a2b4f7ab
+  RNGestureHandler: 66e593addd8952725107cfaa4f5e3378e946b541
   RNLocalize: 3d7ad7ba552f88675462007d61571a0f6632ee6f
   RNPaywalls: 1312577d1aef356caae37e500d912643444d4dd9
   RNPermissions: 68b85791b141fd52c143121381cf60d494db0dc6
   RNPurchases: 16f37e09d84fdd77fe24317f5be37e4e07cbe1c5
-  RNReanimated: cde1633890ea27befc594e7f361412530912d2c9
+  RNReanimated: 7bf6125638b557b7cf7dc019d14dba24a8615771
   RNScreens: 0f01bbed9bd8045a8d58e4b46993c28c7f498f3c
   RNSVG: 8588ee1ca9b2e6fd2c99466e35b3db0e9f81bb40
   RNVectorIcons: 14a0c42f16a26bcc3e79a19bc1c5718284b1d469
   SocketRocket: d4aabe649be1e368d1318fdf28a022d714d65748
   Sovran: 117d186f9e9cd47a231ee48dace5cd064a4b8ec8
-  Superscript: 88a0e5e467fc986289f99e20e383232513c41ea9
-  superwall-react-native: 285061fd0f2c73ac31bfe360ee58446c49ff4029
-  SuperwallKit: 18a4588702d5369880563d5a17cb967423f94c89
+  Superscript: ede1cf73124c02ba1e120fbe5e15d3c4b12020a0
+  superwall-react-native: 5c38b66491128bc28988795fdd9bcacba59795fb
+  SuperwallKit: 251deebb67abfea37c21f8439571658ae63cf3e4
   Yoga: dea3cbe52f93ef8f722493a505c1add295fe7fba
 
 PODFILE CHECKSUM: 6a19337cd2b347ec64295ad0781cde311b05c0cd
