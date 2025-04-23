@@ -103,39 +103,6 @@ const linking: LinkingOptions<any> = {
 };
 
 function MainStack() {
-  useEffect(() => {
-    const delegate = new SuperWallDelegateMain();
-    const config: CioConfig = {
-      region: CioRegion.US,
-      logLevel: CioLogLevel.Debug,
-      cdpApiKey: CDP_API_KEY_CUSTOMERIO,
-      inApp: {
-        siteId: CUSTOMERIO_SITE_ID,
-      },
-    };
-    CustomerIO.initialize(config)
-      .then(() => {
-        console.log('Customer.io SDK initialized successfully');
-      })
-      .catch(error => {
-        console.error('Error initializing Customer.io SDK:', error);
-        Sentry.captureException(error);
-      });
-    const options = new SuperwallOptions();
-    options.logging.level = LogLevel.Warn;
-    options.paywalls.shouldPreload = true;
-    try {
-      Superwall.configure({
-        apiKey: SUPERWALL_API_KEY,
-        options: options,
-      });
-      Superwall.shared.setDelegate(delegate);
-    } catch (error) {
-      Sentry.captureException(error);
-      console.error('Error configuring Superwall:', error);
-    }
-  }, []);
-
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
       <Stack.Screen name="NotesList" component={NotesListScreen} />

@@ -87,7 +87,7 @@ const Settings = () => {
                 level: 'info',
               });
 
-              await Superwall.shared.reset();
+              // await Superwall.shared.reset();
               await supabase.auth.signOut();
 
               // Clear user data from Sentry when logged out

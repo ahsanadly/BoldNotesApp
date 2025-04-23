@@ -26,6 +26,7 @@ import {setUser} from '../store/slices/authSlice';
 import {appleAuth} from '@invertase/react-native-apple-authentication';
 import {useCustomerIO} from '../lib/customerio';
 import * as Sentry from '@sentry/react-native';
+import {authorize} from 'react-native-app-auth';
 
 const sliderData = [
   {
@@ -49,6 +50,15 @@ const sliderData = [
     image: ThirdImage,
   },
 ];
+
+const config = {
+  issuer: 'https://accounts.google.com',
+  clientId:
+    '215714373326-o12tbmv9gqmt50dud0rlrr80g17qgau8.apps.googleusercontent.com',
+  redirectUrl: 'com.boldnotes.app:/oauthredirect',
+  scopes: ['openid', 'profile', 'email'],
+  useNonce: false, // ✅ explicitly disable
+};
 
 const IntroSlider = () => {
   const {width: screenWidth} = Dimensions.get('window');
@@ -100,230 +110,217 @@ const IntroSlider = () => {
   }, []);
 
   // In your App.js or similar main component
+  // useEffect(() => {
+  //   try {
+  //     initializeCustomerIO();
+
+  //     const handleDeepLink = async (url: string) => {
+  //       console.log('🔗 Deep link received:', url);
+
+  //       // Track deep link received
+  //       Sentry.addBreadcrumb({
+  //         category: 'deep-link',
+  //         message: 'Deep link received',
+  //         level: 'info',
+  //         data: {url},
+  //       });
+
+  //       if (!url || !url.startsWith('boldnotes://')) return;
+
+  //       try {
+  //         const hasFragment = url.includes('#');
+  //         const fragment = hasFragment ? url.split('#')[1] : '';
+  //         const params = new URLSearchParams(fragment);
+
+  //         const accessToken = params.get('access_token');
+  //         const refreshToken = params.get('refresh_token');
+
+  //         if (accessToken) {
+  //           const {data, error} = await supabase.auth.setSession({
+  //             access_token: accessToken,
+  //             refresh_token: refreshToken || '',
+  //           });
+
+  //           if (error) {
+  //             console.error('Error setting session:', error);
+  //             Sentry.captureException(error, {
+  //               tags: {
+  //                 component: 'intro-slider',
+  //                 action: 'set-session',
+  //               },
+  //               extra: {
+  //                 url,
+  //               },
+  //             });
+  //             return;
+  //           }
+
+  //           console.log('🚀 ~ handleDeepLink ~ data.session:', data.session);
+  //           if (data.session) {
+  //             identifyUser(data.session.user.id, {
+  //               email: data.session.user.email,
+  //               name: data.session.user.user_metadata.name,
+  //               accountType: 'google',
+  //             });
+
+  //             // Set user identity in Sentry
+  //             Sentry.setUser({
+  //               id: data.session.user.id,
+  //               email: data.session.user.email,
+  //               username: data.session.user.user_metadata.name,
+  //             });
+
+  //             dispatch(
+  //               setUser({
+  //                 email: data.session.user.email,
+  //                 id: data.session.user.id,
+  //                 name: data.session.user.user_metadata.name,
+  //               }),
+  //             );
+  //           }
+
+  //           return;
+  //         }
+
+  //         // Fallback to checking for ?code= (for some setups)
+  //         const urlObj = new URL(url);
+  //         const code = urlObj.searchParams.get('code');
+  //         if (code) {
+  //           const {data, error} = await supabase.auth.exchangeCodeForSession(
+  //             code,
+  //           );
+
+  //           if (error) {
+  //             console.error('Error exchanging code for session:', error);
+  //             Sentry.captureException(error, {
+  //               tags: {
+  //                 component: 'intro-slider',
+  //                 action: 'exchange-code',
+  //               },
+  //               extra: {
+  //                 url,
+  //                 code,
+  //               },
+  //             });
+  //             return;
+  //           }
+
+  //           if (data.session) {
+  //             identifyUser(data.session.user.id, {
+  //               email: data.session.user.email,
+  //               name: data.session.user.user_metadata.name,
+  //               accountType: 'google',
+  //             });
+
+  //             // Set user identity in Sentry
+  //             Sentry.setUser({
+  //               id: data.session.user.id,
+  //               email: data.session.user.email,
+  //               username: data.session.user.user_metadata.name,
+  //             });
+
+  //             dispatch(
+  //               setUser({
+  //                 email: data.session.user.email,
+  //                 id: data.session.user.id,
+  //                 name: data.session.user.user_metadata.name,
+  //               }),
+  //             );
+  //           }
+  //         }
+  //       } catch (error) {
+  //         console.error('❌ Error processing deep link:', error);
+  //         Sentry.captureException(error, {
+  //           tags: {
+  //             component: 'intro-slider',
+  //             action: 'process-deep-link',
+  //           },
+  //           extra: {
+  //             url,
+  //           },
+  //         });
+  //       }
+  //     };
+
+  //     // Handle deep links when app is already open
+  //     const subscription = Linking.addEventListener('url', ({url}) => {
+  //       handleDeepLink(url);
+  //     });
+
+  //     // Handle deep links when app is opened from a link
+  //     Linking.getInitialURL().then(url => {
+  //       if (url) handleDeepLink(url);
+  //     });
+
+  //     return () => {
+  //       subscription.remove();
+  //     };
+  //   } catch (error) {
+  //     console.error('Error setting up deep link handling:', error);
+  //     Sentry.captureException(error, {
+  //       tags: {
+  //         component: 'intro-slider',
+  //         action: 'setup-deep-links',
+  //       },
+  //     });
+  //   }
+  // }, [dispatch, initializeCustomerIO, identifyUser]);
+
   useEffect(() => {
-    try {
-      initializeCustomerIO();
-
-      const handleDeepLink = async (url: string) => {
-        console.log('🔗 Deep link received:', url);
-
-        // Track deep link received
-        Sentry.addBreadcrumb({
-          category: 'deep-link',
-          message: 'Deep link received',
-          level: 'info',
-          data: {url},
-        });
-
-        if (!url || !url.startsWith('boldnotes://')) return;
-
-        try {
-          const hasFragment = url.includes('#');
-          const fragment = hasFragment ? url.split('#')[1] : '';
-          const params = new URLSearchParams(fragment);
-
-          const accessToken = params.get('access_token');
-          const refreshToken = params.get('refresh_token');
-
-          if (accessToken) {
-            const {data, error} = await supabase.auth.setSession({
-              access_token: accessToken,
-              refresh_token: refreshToken || '',
-            });
-
-            if (error) {
-              console.error('Error setting session:', error);
-              Sentry.captureException(error, {
-                tags: {
-                  component: 'intro-slider',
-                  action: 'set-session',
-                },
-                extra: {
-                  url,
-                },
-              });
-              return;
-            }
-
-            console.log('🚀 ~ handleDeepLink ~ data.session:', data.session);
-            if (data.session) {
-              identifyUser(data.session.user.id, {
-                email: data.session.user.email,
-                name: data.session.user.user_metadata.name,
-                accountType: 'google',
-              });
-
-              // Set user identity in Sentry
-              Sentry.setUser({
-                id: data.session.user.id,
-                email: data.session.user.email,
-                username: data.session.user.user_metadata.name,
-              });
-
-              dispatch(
-                setUser({
-                  email: data.session.user.email,
-                  id: data.session.user.id,
-                  name: data.session.user.user_metadata.name,
-                }),
-              );
-            }
-
-            return;
-          }
-
-          // Fallback to checking for ?code= (for some setups)
-          const urlObj = new URL(url);
-          const code = urlObj.searchParams.get('code');
-          if (code) {
-            const {data, error} = await supabase.auth.exchangeCodeForSession(
-              code,
-            );
-
-            if (error) {
-              console.error('Error exchanging code for session:', error);
-              Sentry.captureException(error, {
-                tags: {
-                  component: 'intro-slider',
-                  action: 'exchange-code',
-                },
-                extra: {
-                  url,
-                  code,
-                },
-              });
-              return;
-            }
-
-            if (data.session) {
-              identifyUser(data.session.user.id, {
-                email: data.session.user.email,
-                name: data.session.user.user_metadata.name,
-                accountType: 'google',
-              });
-
-              // Set user identity in Sentry
-              Sentry.setUser({
-                id: data.session.user.id,
-                email: data.session.user.email,
-                username: data.session.user.user_metadata.name,
-              });
-
-              dispatch(
-                setUser({
-                  email: data.session.user.email,
-                  id: data.session.user.id,
-                  name: data.session.user.user_metadata.name,
-                }),
-              );
-            }
-          }
-        } catch (error) {
-          console.error('❌ Error processing deep link:', error);
-          Sentry.captureException(error, {
-            tags: {
-              component: 'intro-slider',
-              action: 'process-deep-link',
-            },
-            extra: {
-              url,
-            },
-          });
-        }
-      };
-
-      // Handle deep links when app is already open
-      const subscription = Linking.addEventListener('url', ({url}) => {
-        handleDeepLink(url);
-      });
-
-      // Handle deep links when app is opened from a link
-      Linking.getInitialURL().then(url => {
-        if (url) handleDeepLink(url);
-      });
-
-      return () => {
-        subscription.remove();
-      };
-    } catch (error) {
-      console.error('Error setting up deep link handling:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'intro-slider',
-          action: 'setup-deep-links',
-        },
-      });
-    }
-  }, [dispatch, initializeCustomerIO, identifyUser]);
+    initializeCustomerIO();
+  }, [initializeCustomerIO]);
 
   const handleGoogleSignIn = async () => {
     try {
       setLoading(true);
-
-      // Track Google sign-in attempt
-      Sentry.addBreadcrumb({
-        category: 'auth',
-        message: 'Google sign-in initiated',
-        level: 'info',
-      });
-
-      const redirectUrl =
-        Platform.OS === 'ios'
-          ? 'boldnotes://auth-callback' // iOS specific redirect
-          : 'boldnotes://com.boldnotes.app'; // Android redirect
-
-      const {data, error} = await supabase.auth.signInWithOAuth({
+      const authState = await authorize(config);
+      const {idToken} = authState;
+      const {data, error} = await supabase.auth.signInWithIdToken({
         provider: 'google',
-        options: {
-          redirectTo: redirectUrl,
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
-          },
-        },
+        token: idToken,
       });
 
       if (error) {
-        Alert.alert('Error', error.message);
-        console.error('Google sign in error:', error);
+        console.error('Supabase login failed', error);
+        Alert.alert('Login Error', error.message);
         Sentry.captureException(error, {
-          tags: {
-            component: 'intro-slider',
-            action: 'google-sign-in',
-          },
+          tags: {component: 'auth', method: 'google-id-token'},
         });
         return;
       }
 
-      // Open the URL returned by Supabase
-      if (data?.url) {
-        await Linking.openURL(data.url);
+      if (data?.user) {
+        const user = data.user;
+        console.log('✅ Supabase user:', user);
+
+        // Optionally set identity
+        identifyUser(user.id, {
+          email: user.email,
+          name: user.user_metadata?.name,
+          accountType: 'google',
+        });
+
+        Sentry.setUser({
+          id: user.id,
+          email: user.email,
+          username: user.user_metadata?.name,
+        });
+
+        dispatch(
+          setUser({
+            email: user.email,
+            id: user.id,
+            name: user.user_metadata?.name,
+          }),
+        );
       }
     } catch (error) {
-      console.error('Unexpected error:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'intro-slider',
-          action: 'google-sign-in',
-        },
-      });
-
-      Alert.alert(
-        'Authentication Error',
-        'There was a problem signing in with Google. Please try again later.',
-        [
-          {
-            text: 'Try Again',
-            onPress: () => handleGoogleSignIn(),
-          },
-          {
-            text: 'Cancel',
-            style: 'cancel',
-          },
-        ],
-      );
-    } finally {
       setLoading(false);
+      console.error('Google sign-in failed', error);
+      Sentry.captureException(error, {
+        tags: {component: 'auth', method: 'authorize-failure'},
+      });
+      Alert.alert('Error', 'Google sign-in failed');
     }
   };
 

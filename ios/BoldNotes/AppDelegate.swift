@@ -5,7 +5,9 @@ import ReactAppDependencyProvider
 import RNBootSplash
 
 @main
-class AppDelegate: RCTAppDelegate {
+class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager {
+  weak var authorizationFlowManagerDelegate: RNAppAuthAuthorizationFlowManagerDelegate?
+
   override func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
     self.moduleName = "BoldNotes"
     self.dependencyProvider = RCTAppDependencyProvider()
@@ -31,11 +33,16 @@ class AppDelegate: RCTAppDelegate {
   }
 
   override func application(
-  _ application: UIApplication,
-  open url: URL,
-  options: [UIApplication.OpenURLOptionsKey : Any] = [:]
-) -> Bool {
-  // ✅ Use Objective-C-style bridge call to LinkingManager'
-  return RCTLinkingManager.application(application, open: url, options: options)
-}
+    _ application: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey : Any] = [:]
+  ) -> Bool {
+    // ✅ First try to let AppAuth handle the URL
+    if let delegate = authorizationFlowManagerDelegate {
+      return delegate.resumeExternalUserAgentFlow(with: url)
+    }
+
+    // ✅ Fallback to React Native linking
+    return RCTLinkingManager.application(application, open: url, options: options)
+  }
 }

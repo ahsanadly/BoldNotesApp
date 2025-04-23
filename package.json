@@ -29,6 +29,7 @@
     "posthog-react-native": "^3.13.0",
     "react": "19.0.0",
     "react-native": "0.78.1",
+    "react-native-app-auth": "^8.0.2",
     "react-native-audio-recorder-player": "^3.6.12",
     "react-native-bootsplash": "^6.3.4",
     "react-native-circular-progress-indicator": "^4.4.2",

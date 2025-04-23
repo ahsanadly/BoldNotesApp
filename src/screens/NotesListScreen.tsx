@@ -229,25 +229,15 @@ export default function NotesListScreen() {
   const fetchTotalRecordingsCount = useCallback(async () => {
     try {
       if (!user?.id) return;
-
-      // Track fetch attempt
       Sentry.addBreadcrumb({
         category: 'user',
         message: 'Fetching total recordings count',
         level: 'info',
         data: {userId: user?.id},
       });
-
-      const {data, error} = await supabase
-        .from('users')
-        .select('total_recordings_created')
-        .eq('id', user.id)
-        .single();
-
-      if (error) throw error;
-
-      if (data) {
-        setTotalRecordingsCreated(data.total_recordings_created || 0);
+      const totalCount = await checkNoteCount(user?.id);
+      if (totalCount) {
+        setTotalRecordingsCreated(totalCount || 0);
       }
     } catch (error) {
       console.error('Error fetching total recordings count:', error);
