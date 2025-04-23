@@ -40,6 +40,7 @@ import Header from '../../../components/Header';
 import {generateSummary} from '../../../utils/generateGeminiSummary';
 import {transcribeText} from '../../../utils/transcriptionGenerator';
 import * as Sentry from '@sentry/react-native';
+import {incrementNoteCount} from '../../../lib/notes.counthelper';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -386,7 +387,8 @@ export default function RecordingScreeniOS({
                   });
                   throw dbError;
                 }
-
+                await incrementNoteCount(session?.user.id);
+                setProcessingProgress(95);
                 setProcessingProgress(95);
                 setProcessingMessage('Done');
                 dispatch(

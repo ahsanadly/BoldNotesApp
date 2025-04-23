@@ -34,7 +34,7 @@ import ShareNoteModal from '../components/ShareNoteModal';
 import {useSubscription} from '../hooks/useSubscription';
 import Superwall from '@superwall/react-native-superwall';
 import * as Sentry from '@sentry/react-native';
-
+import {checkNoteCount} from '../lib/notes.counthelper';
 const EmptyState = () => {
   return (
     <View style={styles.emptyState}>
@@ -70,6 +70,7 @@ export default function NotesListScreen() {
     shareAudio,
     downloadAudio,
   } = useShareNote();
+  const [totalRecordingsCreated, setTotalRecordingsCreated] = useState(0);
 
   useEffect(() => {
     posthog.capture('page_view', {page: 'Notes Screen'});
@@ -225,8 +226,46 @@ export default function NotesListScreen() {
     }
   }, [user, dispatch]);
 
+  const fetchTotalRecordingsCount = useCallback(async () => {
+    try {
+      if (!user?.id) return;
+
+      // Track fetch attempt
+      Sentry.addBreadcrumb({
+        category: 'user',
+        message: 'Fetching total recordings count',
+        level: 'info',
+        data: {userId: user?.id},
+      });
+
+      const {data, error} = await supabase
+        .from('users')
+        .select('total_recordings_created')
+        .eq('id', user.id)
+        .single();
+
+      if (error) throw error;
+
+      if (data) {
+        setTotalRecordingsCreated(data.total_recordings_created || 0);
+      }
+    } catch (error) {
+      console.error('Error fetching total recordings count:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'notes-list',
+          action: 'fetch-total-recordings-count',
+        },
+        extra: {
+          userId: user?.id,
+        },
+      });
+    }
+  }, [user]);
+
   useEffect(() => {
     fetchNotes();
+    fetchTotalRecordingsCount();
   }, [user, fetchNotes]);
 
   const onRefresh = useCallback(() => {
@@ -330,7 +369,8 @@ export default function NotesListScreen() {
         onPress={async () => {
           try {
             await refreshSubscription();
-            if (isSubscribed || notes.length < 3) {
+            const totalCount = await checkNoteCount(user?.id);
+            if (isSubscribed || totalCount < 3) {
               navigation.navigate('Recording' as never);
             } else {
               await Superwall.shared.register({
@@ -347,6 +387,7 @@ export default function NotesListScreen() {
               extra: {
                 isSubscribed,
                 noteCount: notes.length,
+                totalRecordingsCreated,
               },
             });
           }
