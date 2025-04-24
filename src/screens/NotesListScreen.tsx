@@ -36,6 +36,7 @@ import * as Sentry from '@sentry/react-native';
 import {checkNoteCount} from '../lib/notes.counthelper';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import FloatingActionButtons from '../components/FloatingActionButtons';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 
 const EmptyState = () => {
   return (
@@ -74,6 +75,7 @@ export default function NotesListScreen() {
     downloadAudio,
   } = useShareNote();
   const [totalRecordingsCreated, setTotalRecordingsCreated] = useState(0);
+  const {trackEvent} = useMarketingServiceHooks();
 
   useEffect(() => {
     posthog.capture('page_view', {page: 'Notes Screen'});
@@ -295,6 +297,10 @@ export default function NotesListScreen() {
             style={styles.recordingBadge}
             onPress={async () => {
               try {
+                trackEvent('initiate_checkout', {
+                  totalRecordingsCreated,
+                  user_id: user?.id,
+                });
                 await Superwall.shared.register({
                   placement: 'RecordNote',
                 });

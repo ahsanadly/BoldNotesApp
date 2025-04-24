@@ -4,6 +4,7 @@ import {
   LinkingOptions,
   DefaultTheme,
   Theme,
+  useNavigation,
 } from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {Provider, useSelector} from 'react-redux';
@@ -11,7 +12,7 @@ import {store, persistor, RootState} from './src/store';
 import 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {StyleSheet, Linking, StatusBar} from 'react-native';
+import {StyleSheet, Linking, StatusBar, Alert} from 'react-native';
 import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
 import NoteViewScreen from './src/screens/NoteViewScreen';
@@ -29,23 +30,18 @@ import Superwall, {
   SuperwallOptions,
 } from '@superwall/react-native-superwall';
 import IntroScreen from './src/screens/IntroScreen';
-import {
-  CioLogLevel,
-  CioRegion,
-  CustomerIO,
-  CioConfig,
-} from 'customerio-reactnative';
+import {NavigationContainerRef} from '@react-navigation/native';
 import * as Sentry from '@sentry/react-native';
 import {SuperWallDelegateMain} from './src/delegates/SuperWallDelegate';
 import {
-  CDP_API_KEY_CUSTOMERIO,
-  CUSTOMERIO_SITE_ID,
+  POSTHOG_API_KEY,
+  POSTHOG_HOST,
   SENTRY_DSN,
   SUPERWALL_API_KEY,
 } from './src/constants/API_KEYS';
 import RecordingScreen from './src/screens/RecordingScreen';
 import FileUploadScreen from './src/screens/FileUploadScreen';
-
+import NewPasswordScreen from './src/screens/NewPassword';
 Sentry.init({
   dsn: SENTRY_DSN,
   replaysSessionSampleRate: 0.1,
@@ -54,6 +50,7 @@ Sentry.init({
 });
 
 const Stack = createNativeStackNavigator();
+export const navigationRef = React.createRef<NavigationContainerRef<any>>();
 
 function AuthStack() {
   return (
@@ -62,12 +59,29 @@ function AuthStack() {
       <Stack.Screen name="Signup" component={SignupScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+      <Stack.Screen name="NewPassword" component={NewPasswordScreen} />
     </Stack.Navigator>
   );
 }
 
 const linking: LinkingOptions<any> = {
-  prefixes: ['boldnotes://', 'https://boldnotes.com'],
+  prefixes: ['com.boldnotes.app://', 'https://boldnotes.com'],
+  // config: {
+  //   screens: {
+  //     Auth: {
+  //       screens: {
+  //         Login: 'login',
+  //         Signup: 'signup',
+  //         ForgotPassword: 'reset-password',
+  //         NewPassword: 'reset-password/new-password',
+  //       },
+  //     },
+  //     NewPassword: 'verify',
+  //     NotesList: 'notes',
+  //     Recording: 'recording',
+  //     NoteView: 'note',
+  //   },
+  // },
   config: {
     screens: {
       Auth: {
@@ -75,28 +89,29 @@ const linking: LinkingOptions<any> = {
           Login: 'login',
           Signup: 'signup',
           ForgotPassword: 'reset-password',
+          NewPassword: 'verify', // or reset-password/new-password
         },
       },
-      NotesList: 'notes',
-      Recording: 'recording',
-      NoteView: 'note',
+      Main: {
+        screens: {
+          NotesList: 'notes',
+          Recording: 'recording',
+          NoteView: 'note',
+        },
+      },
     },
   },
   async getInitialURL() {
-    // Get the deep link used to open the app
     const url = await Linking.getInitialURL();
-
     if (url != null) {
       return url;
     }
-
     return null;
   },
   subscribe(listener) {
     const linkingSubscription = Linking.addEventListener('url', ({url}) => {
       listener(url);
     });
-
     return () => {
       linkingSubscription.remove();
     };
@@ -173,11 +188,15 @@ function RootNavigator() {
     };
   }, [dispatch]);
 
-  if (!isAuthenticated) {
-    return <AuthStack />;
-  }
-
-  return <MainStack />;
+  return (
+    <Stack.Navigator screenOptions={{headerShown: false}}>
+      {!isAuthenticated ? (
+        <Stack.Screen name="Auth" component={AuthStack} />
+      ) : (
+        <Stack.Screen name="Main" component={MainStack} />
+      )}
+    </Stack.Navigator>
+  );
 }
 
 const customNavigationTheme: Theme = {
@@ -200,12 +219,74 @@ export default Sentry.wrap(function App() {
     });
     Superwall.shared.setDelegate(delegate);
   }, []);
+
+  useEffect(() => {
+    const parseFragment = (fragment: string) => {
+      return Object.fromEntries(
+        fragment
+          .replace(/^#/, '')
+          .split('&')
+          .map(kv => kv.split('=').map(decodeURIComponent)),
+      );
+    };
+
+    const handleInitialDeepLink = async () => {
+      const url = await Linking.getInitialURL();
+      if (url && url.includes('type=recovery')) {
+        const urlObject = new URL(url);
+        const fragmentParams = parseFragment(urlObject.hash);
+        const access_token = fragmentParams['access_token'];
+        const refresh_token = fragmentParams['refresh_token'];
+        navigationRef.current?.navigate('Auth', {
+          screen: 'NewPassword',
+          params: {
+            access_token,
+            refresh_token,
+          },
+        });
+      }
+
+      if (
+        url &&
+        url.includes('error=access_denied') &&
+        url.includes('otp_expired')
+      ) {
+        Alert.alert(
+          'Link Expired',
+          'Your password reset link has expired. Please request a new one.',
+        );
+      }
+    };
+
+    handleInitialDeepLink();
+
+    const sub = Linking.addEventListener('url', ({url}) => {
+      if (url.includes('type=recovery')) {
+        const urlObject = new URL(url);
+        const fragmentParams = parseFragment(urlObject.hash);
+        const access_token = fragmentParams['access_token'];
+        const refresh_token = fragmentParams['refresh_token'];
+
+        navigationRef.current?.navigate('Auth', {
+          screen: 'NewPassword',
+          params: {
+            access_token,
+            refresh_token,
+          },
+        });
+      }
+    });
+
+    return () => sub.remove();
+  }, []);
+
   return (
     <GestureHandlerRootView style={styles.container}>
       <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
       <Provider store={store}>
         <PersistGate loading={null} persistor={persistor}>
           <NavigationContainer
+            ref={navigationRef}
             theme={customNavigationTheme}
             linking={linking}
             onStateChange={state => {
@@ -219,8 +300,8 @@ export default Sentry.wrap(function App() {
               }
             }}>
             <PostHogProvider
-              apiKey="phc_8GZnUYILEevrHIBkZXqK4JOVFgztZ60gujNbRFqTFzF"
-              options={{host: 'https://us.i.posthog.com'}}>
+              apiKey={POSTHOG_API_KEY}
+              options={{host: POSTHOG_HOST}}>
               <RootNavigator />
             </PostHogProvider>
           </NavigationContainer>

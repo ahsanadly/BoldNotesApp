@@ -18,6 +18,7 @@ import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
 import React, {useState} from 'react';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 
 const FloatingActionButtons = ({
   navigation,
@@ -36,10 +37,10 @@ const FloatingActionButtons = ({
 }) => {
   const [isRecordingLoading, setIsRecordingLoading] = useState(false);
   const [isUploadLoading, setIsUploadLoading] = useState(false);
+  const {trackEvent} = useMarketingServiceHooks();
 
   const handleRecordingPress = async () => {
     if (isRecordingLoading) return;
-
     try {
       setIsRecordingLoading(true);
       await refreshSubscription();
@@ -51,6 +52,10 @@ const FloatingActionButtons = ({
       if (totalCount < 3) {
         navigation.navigate('Recording' as never);
       } else {
+        trackEvent('initiate_checkout', {
+          totalCount,
+          user_id: user?.id,
+        });
         Superwall.shared
           .register({
             placement: 'RecordNote',
@@ -93,6 +98,9 @@ const FloatingActionButtons = ({
       if (totalCount < 3) {
         navigation.navigate('FileUpload' as never);
       } else {
+        trackEvent('initiate_checkout', {
+          user_id: user?.id,
+        });
         Superwall.shared
           .register({
             placement: 'RecordNote',

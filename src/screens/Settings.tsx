@@ -38,12 +38,13 @@ import {SUPPORTED_LANGUAGES} from '../constants/languages';
 import {resetSubscription} from '../store/slices/subscriptionSlice';
 import {useSubscription} from '../hooks/useSubscription';
 import * as Sentry from '@sentry/react-native';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 
 const Settings = () => {
   const dispatch = useDispatch();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const {email, name} = useSelector((state: RootState) => state.auth.user);
-  const {notes} = useSelector((state: RootState) => state.notes);
+  const {user} = useSelector((state: RootState) => state.auth);
   const [isNameModalVisible, setIsNameModalVisible] = useState(false);
   const [isEmailModalVisible, setIsEmailModalVisible] = useState(false);
   const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
@@ -66,6 +67,7 @@ const Settings = () => {
     loading: subscriptionLoading,
     refresh: refreshSubscription,
   } = useSubscription();
+  const {trackEvent} = useMarketingServiceHooks();
 
   const handleLogout = () => {
     Alert.alert(
@@ -458,6 +460,9 @@ const Settings = () => {
                 try {
                   await refreshSubscription();
                   if (!isSubscribed) {
+                    trackEvent('initiate_checkout', {
+                      user_id: user?.id,
+                    });
                     await Superwall.shared.register({
                       placement: 'RecordNote',
                     });
