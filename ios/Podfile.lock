@@ -2017,6 +2017,11 @@ PODS:
     - ReactCommon/turbomodule/core
     - Sentry/HybridSDK (= 8.48.0)
     - Yoga
+  - RNSound (0.11.2):
+    - React-Core
+    - RNSound/Core (= 0.11.2)
+  - RNSound/Core (0.11.2):
+    - React-Core
   - RNSVG (15.11.2):
     - DoubleConversion
     - glog
@@ -2202,6 +2207,7 @@ DEPENDENCIES:
   - RNReanimated (from `../node_modules/react-native-reanimated`)
   - RNScreens (from `../node_modules/react-native-screens`)
   - "RNSentry (from `../node_modules/@sentry/react-native`)"
+  - RNSound (from `../node_modules/react-native-sound`)
   - RNSVG (from `../node_modules/react-native-svg`)
   - RNVectorIcons (from `../node_modules/react-native-vector-icons`)
   - "superwall-react-native (from `../node_modules/@superwall/react-native-superwall`)"
@@ -2406,6 +2412,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-screens"
   RNSentry:
     :path: "../node_modules/@sentry/react-native"
+  RNSound:
+    :path: "../node_modules/react-native-sound"
   RNSVG:
     :path: "../node_modules/react-native-svg"
   RNVectorIcons:
@@ -2517,6 +2525,7 @@ SPEC CHECKSUMS:
   RNReanimated: cde1633890ea27befc594e7f361412530912d2c9
   RNScreens: 0f01bbed9bd8045a8d58e4b46993c28c7f498f3c
   RNSentry: c9a67675e0c4d04be1335a18e6d1ff5bccee2444
+  RNSound: 6c156f925295bdc83e8e422e7d8b38d33bc71852
   RNSVG: 8588ee1ca9b2e6fd2c99466e35b3db0e9f81bb40
   RNVectorIcons: 14a0c42f16a26bcc3e79a19bc1c5718284b1d469
   Sentry: 1ca8405451040482877dcd344dfa3ef80b646631

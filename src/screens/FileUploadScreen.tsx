@@ -17,6 +17,7 @@ import RNFS from 'react-native-fs';
 import {decode} from 'base64-arraybuffer';
 import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
+import Sound from 'react-native-sound';
 
 import {updateTranscript} from '../store/slices/transcriptSlice';
 import {addNote} from '../store/slices/notesSlice';
@@ -68,24 +69,58 @@ export default function FileUploadScreen() {
     try {
       const result = await DocumentPicker.pick({
         type: [DocumentPicker.types.audio],
-        copyTo: 'cachesDirectory',
       });
-
-      setSelectedFile(result[0]);
+      const rawUri = result[0].fileCopyUri || result[0].uri;
+      const strippedUri = rawUri.replace('file://', '');
+      const originalUri = decodeURIComponent(strippedUri);
+      const fileExists = await RNFS.exists(originalUri);
+      if (!fileExists) {
+        throw new Error(
+          'Unable to access selected file — even after decoding.',
+        );
+      }
+      const extension = getFileExtension(result[0].name);
+      const destPath = `${
+        RNFS.CachesDirectoryPath
+      }/${generateUUID()}.${extension}`;
+      await RNFS.copyFile(originalUri, destPath);
+      setSelectedFile({
+        ...result[0],
+        fileUri: destPath,
+      });
       posthog.capture('file_selected', {
         fileType: result[0].type,
         fileSize: result[0].size,
       });
     } catch (err) {
-      console.error('Error picking document:', err);
-      Sentry.captureException(err, {
-        tags: {
-          component: 'file-upload-screen',
-          action: 'select-file',
-        },
-      });
-      Alert.alert('Error', 'Failed to select file. Please try again.');
+      console.error('Document picker error:', err);
+      Alert.alert('File Error', 'Unable to process selected file. Try again.');
     }
+  };
+
+  const getAudioDuration = (filePath: string): Promise<number> => {
+    return new Promise(resolve => {
+      // Enable playback in silence mode
+      Sound.setCategory('Playback');
+
+      // Create a sound object
+      const sound = new Sound(filePath, '', error => {
+        if (error) {
+          console.error('Failed to load the sound', error);
+          resolve(0); // Return 0 duration on error
+          return;
+        }
+
+        // Get duration in seconds
+        const duration = sound.getDuration();
+
+        // Release the audio player resource
+        sound.release();
+
+        // Resolve with duration in seconds
+        resolve(Math.round(duration));
+      });
+    });
   };
 
   const handleUpload = async () => {
@@ -99,20 +134,22 @@ export default function FileUploadScreen() {
     setProcessingMessage('Preparing your file...');
 
     try {
-      // Get file URI from the selected file
-      const fileUri = selectedFile.fileCopyUri || selectedFile.uri;
-
+      const fileUri = selectedFile.fileUri;
       setProcessingProgress(20);
+      setProcessingMessage('Analyzing audio file...');
+      let audioDuration = 1;
+      try {
+        audioDuration = await getAudioDuration(fileUri);
+        console.log('Audio duration:', audioDuration, 'seconds');
+      } catch (error) {
+        console.warn('Could not determine audio duration:', error);
+      }
+      setProcessingProgress(30);
       setProcessingMessage('Uploading audio file...');
-
-      // Generate a unique filename
       const fileName = `${user?.id}/${generateUUID()}.${getFileExtension(
         selectedFile.name,
       )}`;
-
-      // Initialize audioPublicUrl as undefined
       let audioPublicUrl;
-
       try {
         const session = await checkAuthStatus();
         if (!session) {
@@ -127,7 +164,7 @@ export default function FileUploadScreen() {
           throw new Error('Authentication required');
         }
 
-        setProcessingProgress(30);
+        setProcessingProgress(40);
         setProcessingMessage('Processing audio file...');
 
         // Read the file as base64
@@ -146,10 +183,9 @@ export default function FileUploadScreen() {
           file_name: selectedFile.name,
         });
 
-        setProcessingProgress(40);
+        setProcessingProgress(50);
         setProcessingMessage('Uploading to server...');
 
-        // Upload the file to Supabase storage
         const {error: storageError} = await supabase.storage
           .from('audio-recordings')
           .upload(fileName, decode(audioData), {
@@ -193,7 +229,7 @@ export default function FileUploadScreen() {
         // Transcribe the audio
         const transcription = await transcribeText(
           audioPublicUrl,
-          selectedAudioLanguage,
+          // selectedAudioLanguage,
         );
         let finalTranscript = [];
 
@@ -235,7 +271,7 @@ export default function FileUploadScreen() {
             text: transcriptText,
             summary: summary?.markdown,
             audio_url: audioPublicUrl,
-            duration: 0, // We don't have duration for uploaded files
+            duration: audioDuration,
             transcript: finalTranscript,
           })
           .select()
@@ -309,10 +345,6 @@ export default function FileUploadScreen() {
         'Failed to upload and process file. Please try again.',
       );
     }
-  };
-
-  const handleCancel = () => {
-    navigation.goBack();
   };
 
   const handleAudioLanguageChange = (newLanguage: string) => {

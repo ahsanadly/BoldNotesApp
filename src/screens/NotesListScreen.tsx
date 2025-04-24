@@ -388,39 +388,72 @@ export default function NotesListScreen() {
           }
         />
       )}
-      <TouchableOpacity
-        style={styles.microphoneIconContainer}
-        onPress={async () => {
-          try {
-            await refreshSubscription();
-            const totalCount = await checkNoteCount(user?.id);
-            if (isSubscribed || totalCount < 3) {
-              navigation.navigate('Recording' as never);
-            } else {
-              await Superwall.shared.register({
-                placement: 'RecordNote',
+      <View style={styles.floatingButtonsContainer}>
+        <TouchableOpacity
+          style={styles.microphoneIconContainer}
+          onPress={async () => {
+            try {
+              await refreshSubscription();
+              const totalCount = await checkNoteCount(user?.id);
+              if (isSubscribed || totalCount < 3) {
+                navigation.navigate('Recording' as never);
+              } else {
+                await Superwall.shared.register({
+                  placement: 'RecordNote',
+                });
+              }
+            } catch (error) {
+              console.error('Error navigating to recording:', error);
+              Sentry.captureException(error, {
+                tags: {
+                  component: 'notes-list',
+                  action: 'navigate-to-recording',
+                },
+                extra: {
+                  isSubscribed,
+                  noteCount: notes.length,
+                  totalRecordingsCreated,
+                },
               });
             }
-          } catch (error) {
-            console.error('Error navigating to recording:', error);
-            Sentry.captureException(error, {
-              tags: {
-                component: 'notes-list',
-                action: 'navigate-to-recording',
-              },
-              extra: {
-                isSubscribed,
-                noteCount: notes.length,
-                totalRecordingsCreated,
-              },
-            });
-          }
-        }}>
-        <View style={styles.settingsIconContainer}>
-          <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
-        </View>
-        <Text style={styles.microphoneText}>Start Recording</Text>
-      </TouchableOpacity>
+          }}>
+          <View style={styles.settingsIconContainer}>
+            <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
+          </View>
+          <Text style={styles.microphoneText}>Start Recording</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.uploadIconContainer}
+          onPress={async () => {
+            try {
+              await refreshSubscription();
+              const totalCount = await checkNoteCount(user?.id);
+              if (isSubscribed || totalCount < 3) {
+                navigation.navigate('FileUpload' as never);
+              } else {
+                await Superwall.shared.register({
+                  placement: 'RecordNote',
+                });
+              }
+            } catch (error) {
+              console.error('Error navigating to file upload:', error);
+              Sentry.captureException(error, {
+                tags: {
+                  component: 'notes-list',
+                  action: 'navigate-to-file-upload',
+                },
+                extra: {
+                  isSubscribed,
+                  noteCount: notes.length,
+                  totalRecordingsCreated,
+                },
+              });
+            }
+          }}>
+          <Icon name="file-upload" size={24} color="#FFFFFF" />
+        </TouchableOpacity>
+      </View>
       {/* Add the ShareNoteModal component */}
       <ShareNoteModal
         isVisible={isModalVisible}
@@ -434,12 +467,6 @@ export default function NotesListScreen() {
         onShareAudio={shareAudio}
         onDownloadAudio={downloadAudio}
       />
-      <TouchableOpacity
-        style={styles.uploadButton}
-        onPress={() => navigation.navigate('FileUpload' as never)}>
-        <Icon name="file-upload" size={24} color="#FFFFFF" />
-        <Text style={styles.uploadButtonText}>Upload File</Text>
-      </TouchableOpacity>
     </Screen>
   );
 }
@@ -483,9 +510,6 @@ const styles = StyleSheet.create({
     gap: 20,
     width: 230,
     paddingVertical: 10,
-    position: 'absolute',
-    bottom: 50,
-    alignSelf: 'center',
   },
   settingsIconContainer: {
     backgroundColor: '#FFF',
@@ -664,17 +688,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
   },
-  uploadButton: {
-    backgroundColor: '#2196F3',
-    borderRadius: 12,
-    padding: 16,
+  floatingButtonsContainer: {
+    position: 'absolute',
+    bottom: 50,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 20,
+    gap: 16,
   },
-  uploadButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontFamily: FONTS.MANROPE.MEDIUM,
+  uploadIconContainer: {
+    backgroundColor: '#34A853',
+    width: 68,
+    height: 68,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 24,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
 });
