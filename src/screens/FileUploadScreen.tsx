@@ -1,0 +1,596 @@
+import React, {useState, useEffect, useRef} from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  TextInput,
+  Alert,
+  ScrollView,
+  Platform,
+} from 'react-native';
+import {useDispatch, useSelector} from 'react-redux';
+import {useNavigation} from '@react-navigation/native';
+import * as DocumentPicker from '@react-native-documents/picker';
+import RNFS from 'react-native-fs';
+import {decode} from 'base64-arraybuffer';
+import {usePostHog} from 'posthog-react-native';
+import * as Sentry from '@sentry/react-native';
+
+import {updateTranscript} from '../store/slices/transcriptSlice';
+import {addNote} from '../store/slices/notesSlice';
+import {checkAuthStatus, supabase} from '../lib/supabase';
+import {generateUUID} from '../utils/idGenerator';
+import {generateSummary} from '../utils/generateGeminiSummary';
+import {transcribeText} from '../utils/transcriptionGenerator';
+import {incrementNoteCount} from '../lib/notes.counthelper';
+import type {RootState} from '../store';
+
+import Header from '../components/Header';
+import ProcessingLoader from '../components/ProcessingLoader';
+import {FONTS} from '../constants/fonts';
+
+// Import language selector component
+import LanguageSelector from '../components/LanguageSelector';
+import {theme} from '../constants/THEME';
+
+export default function FileUploadScreen() {
+  const dispatch = useDispatch();
+  const navigation = useNavigation();
+  const posthog = usePostHog();
+  const user = useSelector((state: RootState) => state.auth.user);
+
+  // Get language settings from Redux
+  const language = useSelector((state: RootState) => state.settings.language);
+  const notesLanguage = useSelector(
+    (state: RootState) => state.settings.notesLanguage,
+  );
+
+  const [customTitle, setCustomTitle] = useState('');
+  const [selectedFile, setSelectedFile] = useState<any>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [processingProgress, setProcessingProgress] = useState(0);
+  const [processingMessage, setProcessingMessage] = useState('');
+  const [isAudioLanguageModalVisible, setIsAudioLanguageModalVisible] =
+    useState(false);
+  const [isSummaryLanguageModalVisible, setIsSummaryLanguageModalVisible] =
+    useState(false);
+  const [selectedAudioLanguage, setSelectedAudioLanguage] = useState(language);
+  const [selectedSummaryLanguage, setSelectedSummaryLanguage] =
+    useState(notesLanguage);
+
+  useEffect(() => {
+    posthog.capture('page_view', {page: 'File Upload Screen'});
+  }, [posthog]);
+
+  const handleSelectFile = async () => {
+    try {
+      const result = await DocumentPicker.pick({
+        type: [DocumentPicker.types.audio],
+        copyTo: 'cachesDirectory',
+      });
+
+      setSelectedFile(result[0]);
+      posthog.capture('file_selected', {
+        fileType: result[0].type,
+        fileSize: result[0].size,
+      });
+    } catch (err) {
+      console.error('Error picking document:', err);
+      Sentry.captureException(err, {
+        tags: {
+          component: 'file-upload-screen',
+          action: 'select-file',
+        },
+      });
+      Alert.alert('Error', 'Failed to select file. Please try again.');
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile) {
+      Alert.alert('No File Selected', 'Please select an audio file to upload.');
+      return;
+    }
+
+    setIsProcessing(true);
+    setProcessingProgress(10);
+    setProcessingMessage('Preparing your file...');
+
+    try {
+      // Get file URI from the selected file
+      const fileUri = selectedFile.fileCopyUri || selectedFile.uri;
+
+      setProcessingProgress(20);
+      setProcessingMessage('Uploading audio file...');
+
+      // Generate a unique filename
+      const fileName = `${user?.id}/${generateUUID()}.${getFileExtension(
+        selectedFile.name,
+      )}`;
+
+      // Initialize audioPublicUrl as undefined
+      let audioPublicUrl;
+
+      try {
+        const session = await checkAuthStatus();
+        if (!session) {
+          console.error('No valid session found');
+          Sentry.captureMessage('No valid session found during file upload', {
+            level: 'error',
+            tags: {
+              component: 'file-upload-screen',
+              action: 'check-auth-status',
+            },
+          });
+          throw new Error('Authentication required');
+        }
+
+        setProcessingProgress(30);
+        setProcessingMessage('Processing audio file...');
+
+        // Read the file as base64
+        const audioData = await RNFS.readFile(fileUri, 'base64');
+
+        // Log file size before upload for debugging
+        const fileStats = await RNFS.stat(fileUri);
+        console.log(
+          'Audio file size before upload:',
+          fileStats.size / 1024,
+          'KB',
+        );
+
+        posthog.capture('audio_file_size', {
+          size_kb: fileStats.size / 1024,
+          file_name: selectedFile.name,
+        });
+
+        setProcessingProgress(40);
+        setProcessingMessage('Uploading to server...');
+
+        // Upload the file to Supabase storage
+        const {error: storageError} = await supabase.storage
+          .from('audio-recordings')
+          .upload(fileName, decode(audioData), {
+            contentType: selectedFile.type,
+            cacheControl: '3600',
+            upsert: false,
+          });
+
+        if (storageError) {
+          console.error('Storage error:', storageError);
+          Sentry.captureMessage('Storage upload error', {
+            level: 'error',
+            tags: {
+              component: 'file-upload-screen',
+              action: 'upload-audio',
+            },
+            extra: {
+              error: storageError.message,
+              statusCode: storageError.statusCode,
+              fileSize: fileStats.size,
+            },
+          });
+          posthog.capture('audio_upload_failed', {
+            error: storageError.message,
+            statusCode: storageError.statusCode,
+            fileSize: fileStats.size,
+          });
+          throw storageError;
+        }
+
+        // Get the public URL if upload was successful
+        const {data: publicURL} = supabase.storage
+          .from('audio-recordings')
+          .getPublicUrl(fileName);
+
+        audioPublicUrl = publicURL.publicUrl;
+
+        setProcessingProgress(60);
+        setProcessingMessage('Creating transcript...');
+
+        // Transcribe the audio
+        const transcription = await transcribeText(
+          audioPublicUrl,
+          selectedAudioLanguage,
+        );
+        let finalTranscript = [];
+
+        if (
+          transcription &&
+          transcription.utterances &&
+          transcription.utterances.length > 0
+        ) {
+          finalTranscript = transcription.utterances.map((item: any) => {
+            return {
+              text: item.text,
+              speaker: item.speaker,
+            };
+          });
+        }
+
+        const transcriptText = finalTranscript
+          .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
+          .join('\n\n');
+
+        setProcessingProgress(75);
+        setProcessingMessage('Generating summary...');
+
+        // Generate summary
+        const summary = await generateSummary(
+          transcriptText,
+          selectedSummaryLanguage,
+        );
+
+        setProcessingProgress(85);
+        setProcessingMessage('Saving your note...');
+
+        // Save the note to the database
+        const {data: noteData, error: dbError} = await supabase
+          .from('notes')
+          .insert({
+            user_id: session?.user.id,
+            title: customTitle || summary?.heading,
+            text: transcriptText,
+            summary: summary?.markdown,
+            audio_url: audioPublicUrl,
+            duration: 0, // We don't have duration for uploaded files
+            transcript: finalTranscript,
+          })
+          .select()
+          .single();
+
+        if (dbError) {
+          console.error('Database error:', dbError);
+          Sentry.captureException(dbError, {
+            tags: {
+              component: 'file-upload-screen',
+              action: 'save-note',
+            },
+          });
+          throw dbError;
+        }
+
+        await incrementNoteCount(session?.user.id);
+
+        setProcessingProgress(95);
+        setProcessingMessage('Done');
+
+        // Add the note to Redux store
+        dispatch(
+          addNote({
+            id: noteData.id,
+            title: noteData.title,
+            text: noteData.text,
+            audio_url: audioPublicUrl,
+            created_at: noteData.created_at,
+            duration: noteData.duration,
+            summary: noteData.summary,
+            transcript: finalTranscript,
+          }),
+        );
+
+        posthog.capture('note_created_from_upload', {
+          note_id: noteData.id,
+          note_title: noteData.title,
+          has_audio: !!audioPublicUrl,
+        });
+
+        setProcessingProgress(100);
+
+        // Navigate to the note view after a short delay
+        setTimeout(() => {
+          // @ts-ignore
+          navigation.replace('NoteView', {noteId: noteData.id});
+        }, 500);
+      } catch (error) {
+        console.error('Upload process error:', error);
+        Sentry.captureException(error, {
+          tags: {
+            component: 'file-upload-screen',
+            action: 'process-file',
+          },
+        });
+        throw error;
+      }
+    } catch (error) {
+      console.error('Full error:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'file-upload-screen',
+          action: 'upload-file',
+        },
+      });
+      setIsProcessing(false);
+      setProcessingProgress(0);
+      Alert.alert(
+        'Error',
+        'Failed to upload and process file. Please try again.',
+      );
+    }
+  };
+
+  const handleCancel = () => {
+    navigation.goBack();
+  };
+
+  const handleAudioLanguageChange = (newLanguage: string) => {
+    setSelectedAudioLanguage(newLanguage);
+    setIsAudioLanguageModalVisible(false);
+  };
+
+  const handleSummaryLanguageChange = (newLanguage: string) => {
+    setSelectedSummaryLanguage(newLanguage);
+    setIsSummaryLanguageModalVisible(false);
+  };
+
+  // Helper function to get file extension
+  const getFileExtension = (filename: string) => {
+    return filename.split('.').pop()?.toLowerCase() || '';
+  };
+
+  // Helper function to get language name from code
+  const getLanguageName = (languageCode: string) => {
+    const SUPPORTED_LANGUAGES = {
+      'English (US)': 'en-US',
+      'English (UK)': 'en-GB',
+      Spanish: 'es-ES',
+      French: 'fr-FR',
+      German: 'de-DE',
+      Italian: 'it-IT',
+      Portuguese: 'pt-PT',
+      Dutch: 'nl-NL',
+      Hindi: 'hi-IN',
+      Japanese: 'ja-JP',
+      Korean: 'ko-KR',
+      'Chinese (Simplified)': 'zh-CN',
+      Russian: 'ru-RU',
+      Arabic: 'ar-SA',
+    };
+
+    return (
+      Object.keys(SUPPORTED_LANGUAGES).find(
+        key =>
+          SUPPORTED_LANGUAGES[key as keyof typeof SUPPORTED_LANGUAGES] ===
+          languageCode,
+      ) || 'English (US)'
+    );
+  };
+
+  return (
+    <>
+      {isProcessing ? (
+        <ProcessingLoader
+          progress={processingProgress}
+          message={processingMessage}
+        />
+      ) : (
+        <View style={styles.container}>
+          <Header
+            title="Upload a file"
+            titleStyle={styles.headerTitle}
+            backIconStyle={styles.headerBackIcon}
+            backButtonStyle={styles.headerBackButton}
+            showBackButton
+            onBackPress={() => navigation.goBack()}
+          />
+
+          <ScrollView style={styles.scrollView}>
+            <View style={styles.content}>
+              <Text style={styles.description}>
+                Select a video or audio file for transcript and notes.
+              </Text>
+
+              {/* Audio Language Selector */}
+              <TouchableOpacity
+                style={styles.languageSelector}
+                onPress={() => setIsAudioLanguageModalVisible(true)}>
+                <Text style={styles.languageLabel}>Audio Language</Text>
+                <View style={styles.languageValueContainer}>
+                  <Text style={styles.languageValue}>
+                    {getLanguageName(selectedAudioLanguage)}
+                  </Text>
+                  <Text style={styles.chevron}>›</Text>
+                </View>
+              </TouchableOpacity>
+
+              {/* Summary Language Selector */}
+              <TouchableOpacity
+                style={styles.languageSelector}
+                onPress={() => setIsSummaryLanguageModalVisible(true)}>
+                <Text style={styles.languageLabel}>Summary Language</Text>
+                <View style={styles.languageValueContainer}>
+                  <Text style={styles.languageValue}>
+                    {getLanguageName(selectedSummaryLanguage)}
+                  </Text>
+                  <Text style={styles.chevron}>›</Text>
+                </View>
+              </TouchableOpacity>
+
+              {/* File Selection */}
+              <TouchableOpacity
+                style={styles.fileButton}
+                onPress={handleSelectFile}>
+                <Text style={styles.fileButtonText}>Select file</Text>
+              </TouchableOpacity>
+
+              {/* Display selected file */}
+              {selectedFile && (
+                <View style={styles.selectedFileContainer}>
+                  <Text style={styles.selectedFileLabel}>Selected File:</Text>
+                  <Text style={styles.selectedFileName}>
+                    {selectedFile.name}
+                  </Text>
+                  <Text style={styles.selectedFileSize}>
+                    {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                  </Text>
+                </View>
+              )}
+
+              {/* Custom Title Input */}
+              <TextInput
+                style={styles.titleInput}
+                placeholder="Add a title for your note (optional)"
+                placeholderTextColor="#999"
+                maxLength={50}
+                value={customTitle}
+                onChangeText={setCustomTitle}
+              />
+
+              {/* Upload Button */}
+              <TouchableOpacity
+                style={[
+                  styles.uploadButton,
+                  !selectedFile && styles.uploadButtonDisabled,
+                ]}
+                onPress={handleUpload}
+                disabled={!selectedFile}>
+                <Text style={styles.uploadButtonText}>Upload and Process</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+
+          {/* Language Selectors Modals */}
+          <LanguageSelector
+            onSelectLanguage={handleAudioLanguageChange}
+            currentLanguage={selectedAudioLanguage}
+            isModalVisible={isAudioLanguageModalVisible}
+            onCloseModal={() => setIsAudioLanguageModalVisible(false)}
+          />
+
+          <LanguageSelector
+            onSelectLanguage={handleSummaryLanguageChange}
+            currentLanguage={selectedSummaryLanguage}
+            isModalVisible={isSummaryLanguageModalVisible}
+            onCloseModal={() => setIsSummaryLanguageModalVisible(false)}
+          />
+        </View>
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    padding: 20,
+  },
+  description: {
+    fontSize: 16,
+    color: '#212636',
+    marginBottom: 24,
+    fontFamily: FONTS.MANROPE.REGULAR,
+  },
+  languageSelector: {
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+  },
+  languageLabel: {
+    fontSize: 14,
+    color: '#757575',
+    marginBottom: 8,
+    fontFamily: FONTS.MANROPE.REGULAR,
+  },
+  languageValueContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  languageValue: {
+    fontSize: 16,
+    color: '#212636',
+    fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  chevron: {
+    fontSize: 20,
+    color: '#212636',
+  },
+  fileButton: {
+    backgroundColor: '#2196F3',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 20,
+  },
+  fileButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  selectedFileContainer: {
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+  },
+  selectedFileLabel: {
+    fontSize: 14,
+    color: '#757575',
+    marginBottom: 8,
+    fontFamily: FONTS.MANROPE.REGULAR,
+  },
+  selectedFileName: {
+    fontSize: 16,
+    color: '#212636',
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    marginBottom: 4,
+  },
+  selectedFileSize: {
+    fontSize: 14,
+    color: '#757575',
+    fontFamily: FONTS.MANROPE.REGULAR,
+  },
+  titleInput: {
+    height: 50,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    marginBottom: 24,
+  },
+  uploadButton: {
+    backgroundColor: '#4CAF50',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+  },
+  uploadButtonDisabled: {
+    backgroundColor: '#A8D5AA',
+  },
+  uploadButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  headerTitle: {
+    color: '#212636',
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontSize: 18,
+  },
+  headerBackIcon: {
+    tintColor: '#000',
+  },
+  headerBackButton: {
+    backgroundColor: theme.button.text,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+});

@@ -15,7 +15,6 @@ import {StyleSheet, Linking, StatusBar} from 'react-native';
 import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
 import NoteViewScreen from './src/screens/NoteViewScreen';
-import RecordingScreeniOS from './src/screens/RecordingScreen/ios';
 import LoginScreen from './src/screens/Login';
 import SignupScreen from './src/screens/SignUp';
 import ForgotPasswordScreen from './src/screens/ForgotPassword';
@@ -44,6 +43,8 @@ import {
   SENTRY_DSN,
   SUPERWALL_API_KEY,
 } from './src/constants/API_KEYS';
+import RecordingScreen from './src/screens/RecordingScreen';
+import FileUploadScreen from './src/screens/FileUploadScreen';
 
 Sentry.init({
   dsn: SENTRY_DSN,
@@ -106,7 +107,8 @@ function MainStack() {
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
       <Stack.Screen name="NotesList" component={NotesListScreen} />
-      <Stack.Screen name="Recording" component={RecordingScreeniOS} />
+      <Stack.Screen name="Recording" component={RecordingScreen} />
+      <Stack.Screen name="FileUpload" component={FileUploadScreen} />
       <Stack.Screen name="NoteView" component={NoteViewScreen} />
       <Stack.Screen name="Settings" component={Settings} />
     </Stack.Navigator>

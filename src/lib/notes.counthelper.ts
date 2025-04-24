@@ -12,10 +12,6 @@ export const checkNoteCount = async (userId: string) => {
     throw error;
   }
   return data?.note_count ?? 0;
-  // const count = data?.note_count ?? 0;
-  // if (count >= 3) {
-  //   throw new Error('Note limit reached for free users');
-  // }
 };
 
 export const incrementNoteCount = async (userId: string) => {

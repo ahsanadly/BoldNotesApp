@@ -28,36 +28,21 @@ export const useSubscription = (): SubscriptionDetails => {
 
     try {
       // Track subscription status check
-      // Sentry.addBreadcrumb({
-      //   category: 'subscription',
-      //   message: 'Fetching subscription status',
-      //   level: 'info',
-      //   data: {
-      //     userId: user?.id,
-      //   },
-      // });
-
-      console.log(
-        '🚀 ~ fetchSubscriptionStatus ~ status',
-        await Superwall.shared.getSubscriptionStatus(),
-      );
+      Sentry.addBreadcrumb({
+        category: 'subscription',
+        message: 'Fetching subscription status',
+        level: 'info',
+        data: {
+          userId: user?.id,
+        },
+      });
       const status = (await Superwall.shared.getSubscriptionStatus()).status;
-      console.log('🚀 ~ fetchSubscriptionStatus ~ status:', status);
-
       dispatch(
         setSubscriptionStatus({
           status,
           isPremium: status === 'ACTIVE',
         }),
       );
-
-      // Track subscription status in Sentry user attributes
-      // Sentry.setUser({
-      //   ...Sentry.getCurrentScope(),
-      //   subscription_status: status,
-      //   is_premium: status === 'ACTIVE',
-      // });
-
       return status;
     } catch (err) {
       console.log('🚀 ~ fetchSubscriptionStatus ~ err:', err);

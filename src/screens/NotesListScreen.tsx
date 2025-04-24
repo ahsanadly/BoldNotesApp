@@ -57,6 +57,7 @@ export default function NotesListScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const {isSubscribed, refresh: refreshSubscription} = useSubscription();
   const posthog = usePostHog();
+  const [loadingRecording, setLoadingRecording] = useState(false);
   const {
     isModalVisible,
     isGeneratingPDF,
@@ -228,6 +229,7 @@ export default function NotesListScreen() {
   const fetchTotalRecordingsCount = useCallback(async () => {
     try {
       if (!user?.id) return;
+      setLoadingRecording(true);
       Sentry.addBreadcrumb({
         category: 'user',
         message: 'Fetching total recordings count',
@@ -235,9 +237,11 @@ export default function NotesListScreen() {
         data: {userId: user?.id},
       });
       const totalCount = await checkNoteCount(user?.id);
+      refreshSubscription();
       if (totalCount) {
         setTotalRecordingsCreated(totalCount || 0);
       }
+      setLoadingRecording(false);
     } catch (error) {
       console.error('Error fetching total recordings count:', error);
       Sentry.captureException(error, {
@@ -249,13 +253,14 @@ export default function NotesListScreen() {
           userId: user?.id,
         },
       });
+      setLoadingRecording(false);
     }
   }, [user]);
 
   useEffect(() => {
     fetchNotes();
     fetchTotalRecordingsCount();
-  }, [user, fetchNotes]);
+  }, [user, fetchNotes, fetchTotalRecordingsCount]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -280,7 +285,37 @@ export default function NotesListScreen() {
         {/* <TouchableOpacity onPress={openDrawer} style={styles.menuButton}>
           <Icon name="menu" size={30} color="#000" />
         </TouchableOpacity> */}
-        <Text style={styles.headerTitle}>Boldnotes</Text>
+        {isSubscribed || loadingRecording ? (
+          <Text style={styles.headerTitle}>Boldnotes</Text>
+        ) : (
+          <TouchableOpacity
+            style={styles.recordingBadge}
+            onPress={async () => {
+              try {
+                await Superwall.shared.register({
+                  placement: 'RecordNote',
+                });
+              } catch (error) {
+                console.error('Error opening paywall:', error);
+                Sentry.captureException(error, {
+                  tags: {
+                    component: 'notes-list',
+                    action: 'open-paywall-from-badge',
+                  },
+                });
+              }
+            }}>
+            {totalRecordingsCreated >= 3 ? (
+              <Text style={styles.badgeText}>
+                Upgrade to Pro <Icon name="crown" size={16} color="#FFFFFF" />
+              </Text>
+            ) : (
+              <Text style={styles.badgeText}>
+                {`${3 - totalRecordingsCreated} Remaining`}
+              </Text>
+            )}
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           style={styles.settingsIconContainer}
           onPress={() => navigation.navigate('Settings' as never)}>
@@ -399,6 +434,12 @@ export default function NotesListScreen() {
         onShareAudio={shareAudio}
         onDownloadAudio={downloadAudio}
       />
+      <TouchableOpacity
+        style={styles.uploadButton}
+        onPress={() => navigation.navigate('FileUpload' as never)}>
+        <Icon name="file-upload" size={24} color="#FFFFFF" />
+        <Text style={styles.uploadButtonText}>Upload File</Text>
+      </TouchableOpacity>
     </Screen>
   );
 }
@@ -610,5 +651,30 @@ const styles = StyleSheet.create({
   },
   clearButton: {
     padding: 4,
+  },
+  recordingBadge: {
+    backgroundColor: '#212636',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+  },
+  uploadButton: {
+    backgroundColor: '#2196F3',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 20,
+  },
+  uploadButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
   },
 });
