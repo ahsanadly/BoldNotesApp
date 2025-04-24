@@ -6,13 +6,13 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Platform,
 } from 'react-native';
 import {useDispatch} from 'react-redux';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {setUser} from '../store/slices/authSlice';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
+import * as Sentry from '@sentry/react-native';
 // import Icon from 'react-native-vector-icons/MaterialCommunityIcons';  // Commented as not needed right now
 
 type Props = {
@@ -62,14 +62,33 @@ export default function LoginScreen({navigation}: Props) {
       setLoading(true);
       setErrors({});
 
+      // Track login attempt
+      Sentry.addBreadcrumb({
+        category: 'auth',
+        message: 'Login attempt',
+        level: 'info',
+        data: {
+          email: email.toLowerCase(),
+        },
+      });
+
       const {data, error} = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
       if (data.user) {
+        // Set user identity in Sentry
+        Sentry.setUser({
+          id: data.user.id,
+          email: data.user.email,
+          username: data.user.user_metadata.name,
+        });
+
         dispatch(
           setUser({
             email: data.user.email,
@@ -79,6 +98,16 @@ export default function LoginScreen({navigation}: Props) {
         );
       }
     } catch (error: any) {
+      Sentry.captureException(error, {
+        tags: {
+          component: 'login-screen',
+          action: 'login',
+        },
+        extra: {
+          email: email.toLowerCase(),
+        },
+      });
+
       setErrors({
         general: error?.message || 'An error occurred during login',
       });
@@ -106,26 +135,29 @@ export default function LoginScreen({navigation}: Props) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Bold Notes!</Text>
+      <Text style={styles.subtitle}>Sign in to access your notes</Text>
 
       <View style={styles.inputContainer}>
+        <Text style={styles.label}>Email</Text>
         <TextInput
           style={[styles.input, errors.email && styles.inputError]}
-          placeholder="Email"
+          placeholder="Enter your email"
           value={email}
           onChangeText={handleEmailChange}
           keyboardType="email-address"
           autoCapitalize="none"
-          placeholderTextColor="#e4e4e4"
+          placeholderTextColor="#DDD"
           editable={!loading}
         />
         {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
       </View>
 
       <View style={styles.inputContainer}>
+        <Text style={styles.label}>Password</Text>
         <TextInput
           style={[styles.input, errors.password && styles.inputError]}
-          placeholder="Password"
-          placeholderTextColor="#e4e4e4"
+          placeholder="Enter your password"
+          placeholderTextColor="#DDD"
           value={password}
           onChangeText={handlePasswordChange}
           secureTextEntry
@@ -137,9 +169,7 @@ export default function LoginScreen({navigation}: Props) {
       </View>
 
       {errors.general && (
-        <Text style={[styles.errorText, styles.generalError]}>
-          {errors.general}
-        </Text>
+        <Text style={styles.generalError}>{errors.general}</Text>
       )}
 
       <TouchableOpacity
@@ -160,12 +190,14 @@ export default function LoginScreen({navigation}: Props) {
         <Text style={styles.linkText}>Forgot Password?</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.linkButton}
-        onPress={() => navigation.navigate('Signup')}
-        disabled={loading}>
-        <Text style={styles.linkText}>Don't have an account? Sign up</Text>
-      </TouchableOpacity>
+      <View style={styles.signupContainer}>
+        <Text style={styles.signupText}>Don't have an account?</Text>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('Signup')}
+          disabled={loading}>
+          <Text style={styles.signupLink}>Sign up</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Commented social login UI
       <View style={styles.dividerContainer}>
@@ -206,11 +238,24 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    marginBottom: 30,
+    marginBottom: 10,
     textAlign: 'center',
+    fontFamily: 'Manrope',
+  },
+  subtitle: {
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 30,
+    fontFamily: 'Manrope',
   },
   inputContainer: {
     marginBottom: 15,
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 5,
+    fontFamily: 'Manrope',
   },
   input: {
     height: 50,
@@ -220,6 +265,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     fontSize: 16,
     color: 'black',
+    fontFamily: 'Manrope',
   },
   inputError: {
     borderColor: '#ff4444',
@@ -229,10 +275,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 5,
     marginLeft: 5,
+    fontFamily: 'Manrope',
   },
   generalError: {
+    color: '#ff4444',
+    fontSize: 14,
     textAlign: 'center',
     marginBottom: 15,
+    fontFamily: 'Manrope',
   },
   button: {
     backgroundColor: theme.colors.primary,
@@ -246,17 +296,37 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
+    fontFamily: 'Manrope',
   },
   linkButton: {
     marginTop: 20,
+    alignItems: 'center',
   },
   linkText: {
     color: theme.colors.primary,
     textAlign: 'center',
     fontSize: 16,
+    fontFamily: 'Manrope',
   },
   buttonDisabled: {
     opacity: 0.7,
+  },
+  signupContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 20,
+  },
+  signupText: {
+    color: '#333',
+    fontSize: 16,
+    fontFamily: 'Manrope',
+  },
+  signupLink: {
+    color: theme.colors.primary,
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginLeft: 5,
+    fontFamily: 'Manrope',
   },
   /* Commented social login styles
   dividerContainer: {

@@ -18,7 +18,11 @@ import {
 } from 'react-native';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
-import {useNavigation} from '@react-navigation/native';
+import {
+  useNavigation,
+  NavigationProp,
+  ParamListBase,
+} from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {supabase} from '../lib/supabase';
 import {logout} from '../store/slices/authSlice';
@@ -33,12 +37,14 @@ import {setLanguage, setNotesLanguage} from '../store/slices/settingsSlice';
 import {SUPPORTED_LANGUAGES} from '../constants/languages';
 import {resetSubscription} from '../store/slices/subscriptionSlice';
 import {useSubscription} from '../hooks/useSubscription';
+import * as Sentry from '@sentry/react-native';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 
 const Settings = () => {
   const dispatch = useDispatch();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const {email, name} = useSelector((state: RootState) => state.auth.user);
-  const {notes} = useSelector((state: RootState) => state.notes);
+  const {user} = useSelector((state: RootState) => state.auth);
   const [isNameModalVisible, setIsNameModalVisible] = useState(false);
   const [isEmailModalVisible, setIsEmailModalVisible] = useState(false);
   const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
@@ -51,6 +57,7 @@ const Settings = () => {
   const {language, notesLanguage} = useSelector(
     (state: RootState) => state.settings,
   );
+  const {totalNotes} = useSelector((state: RootState) => state.notes);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const [isNotesLanguageModalVisible, setIsNotesLanguageModalVisible] =
     useState(false);
@@ -60,6 +67,7 @@ const Settings = () => {
     loading: subscriptionLoading,
     refresh: refreshSubscription,
   } = useSubscription();
+  const {trackEvent} = useMarketingServiceHooks();
 
   const handleLogout = () => {
     Alert.alert(
@@ -75,14 +83,31 @@ const Settings = () => {
           style: 'destructive',
           onPress: async () => {
             try {
-              await Superwall.shared.reset();
+              // Track logout attempt
+              Sentry.addBreadcrumb({
+                category: 'auth',
+                message: 'Logout initiated',
+                level: 'info',
+              });
+
+              // await Superwall.shared.reset();
               await supabase.auth.signOut();
+
+              // Clear user data from Sentry when logged out
+              Sentry.setUser(null);
+
               dispatch(logout());
               dispatch(resetNotes());
               dispatch(resetTranscript());
               dispatch(resetSubscription());
             } catch (error) {
               console.error('Error during logout process:', error);
+              Sentry.captureException(error, {
+                tags: {
+                  component: 'settings',
+                  action: 'logout',
+                },
+              });
               Alert.alert(
                 'Logout Error',
                 'There was an issue logging out. Please try again.',
@@ -98,17 +123,46 @@ const Settings = () => {
   const handleUpdateName = async () => {
     setIsUpdatingName(true);
     try {
+      // Track name update attempt
+      Sentry.addBreadcrumb({
+        category: 'profile',
+        message: 'Name update initiated',
+        level: 'info',
+        data: {
+          oldName: name,
+          newName,
+        },
+      });
+
       const {error} = await supabase.auth.updateUser({
         data: {
           name: newName,
         },
       });
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
+
       dispatch(updateUser({name: newName}));
       setIsNameModalVisible(false);
       Alert.alert('Success', 'Name updated successfully!');
+
+      // Update user name in Sentry
+      Sentry.setUser({
+        username: newName,
+      });
     } catch (error) {
       console.error('Error updating name:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'settings',
+          action: 'update-name',
+        },
+        extra: {
+          oldName: name,
+          newName,
+        },
+      });
       Alert.alert('Error', 'Failed to update name. Please try again.');
     } finally {
       setIsUpdatingName(false);
@@ -118,20 +172,49 @@ const Settings = () => {
   const handleUpdateEmail = async () => {
     setIsUpdatingEmail(true);
     try {
-      const {data, error} = await supabase.auth.updateUser({
+      // Track email update attempt
+      Sentry.addBreadcrumb({
+        category: 'profile',
+        message: 'Email update initiated',
+        level: 'info',
+        data: {
+          oldEmail: email,
+          newEmail,
+        },
+      });
+
+      const {error} = await supabase.auth.updateUser({
         email: newEmail,
       });
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
       // Success case - explain the verification process
       dispatch(updateUser({email: newEmail}));
       setIsEmailModalVisible(false);
+
+      // Update user email in Sentry
+      Sentry.setUser({
+        email: newEmail,
+      });
+
       Alert.alert(
         'Verification Required',
         'A verification link has been sent to your new email address. Please check your inbox and click the link to complete the email change.',
       );
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating email:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'settings',
+          action: 'update-email',
+        },
+        extra: {
+          oldEmail: email,
+          newEmail,
+        },
+      });
 
       // Handle specific error cases
       if (error.message.includes('sending email')) {
@@ -164,12 +247,25 @@ const Settings = () => {
           style: 'destructive',
           onPress: async () => {
             try {
+              // Track account deletion attempt
+              Sentry.addBreadcrumb({
+                category: 'account',
+                message: 'Account deletion initiated',
+                level: 'info',
+              });
+
               const response = await supabase.rpc('delete_user');
               console.log('🚀 ~ onPress: ~ response:', response);
-              if (response.status !== 204) throw response.error;
+              if (response.status !== 204) {
+                throw response.error;
+              }
 
               // Sign out and clear local state
               await supabase.auth.signOut();
+
+              // Clear user data from Sentry
+              Sentry.setUser(null);
+
               dispatch(logout());
               dispatch(resetNotes());
               dispatch(resetTranscript());
@@ -178,8 +274,14 @@ const Settings = () => {
                 'Success',
                 'Your account has been deleted successfully.',
               );
-            } catch (error) {
+            } catch (error: any) {
               console.error('Error deleting account:', error);
+              Sentry.captureException(error, {
+                tags: {
+                  component: 'settings',
+                  action: 'delete-account',
+                },
+              });
               Alert.alert(
                 'Error',
                 'Failed to delete your account. Please try again or contact support.',
@@ -200,6 +302,16 @@ const Settings = () => {
 
     setIsSendingFeedback(true);
     try {
+      // Track feedback submission
+      Sentry.addBreadcrumb({
+        category: 'feedback',
+        message: 'Feedback submission initiated',
+        level: 'info',
+        data: {
+          feedbackLength: feedbackText.length,
+        },
+      });
+
       const url = `mailto:support@boldnotes.ai?subject=${encodeURIComponent(
         'Feedback',
       )}&body=${encodeURIComponent(feedbackText)}`;
@@ -228,6 +340,15 @@ const Settings = () => {
       }
     } catch (error) {
       console.error('Error sending feedback:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'settings',
+          action: 'send-feedback',
+        },
+        extra: {
+          feedbackLength: feedbackText.length,
+        },
+      });
       Alert.alert(
         'Error',
         'Could not open email client. Please send your feedback directly to support@boldnotes.ai',
@@ -238,11 +359,61 @@ const Settings = () => {
   };
 
   const handleLanguageChange = (newLanguage: string) => {
-    dispatch(setLanguage(newLanguage));
+    try {
+      // Track language change
+      Sentry.addBreadcrumb({
+        category: 'settings',
+        message: 'Recording language changed',
+        level: 'info',
+        data: {
+          oldLanguage: language,
+          newLanguage,
+        },
+      });
+
+      dispatch(setLanguage(newLanguage));
+    } catch (error) {
+      console.error('Error changing language:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'settings',
+          action: 'change-language',
+        },
+        extra: {
+          oldLanguage: language,
+          newLanguage,
+        },
+      });
+    }
   };
 
   const handleNotesLanguageChange = (newLanguage: string) => {
-    dispatch(setNotesLanguage(newLanguage));
+    try {
+      // Track notes language change
+      Sentry.addBreadcrumb({
+        category: 'settings',
+        message: 'Notes language changed',
+        level: 'info',
+        data: {
+          oldLanguage: notesLanguage,
+          newLanguage,
+        },
+      });
+
+      dispatch(setNotesLanguage(newLanguage));
+    } catch (error) {
+      console.error('Error changing notes language:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'settings',
+          action: 'change-notes-language',
+        },
+        extra: {
+          oldLanguage: notesLanguage,
+          newLanguage,
+        },
+      });
+    }
   };
 
   const getCurrentLanguageName = (languageCode: string) => {
@@ -276,8 +447,7 @@ const Settings = () => {
             <View style={styles.usageInfo}>
               <View style={styles.usageTextContainer}>
                 <Text style={styles.usageText}>
-                  Usage: {notes.length} of {isSubscribed ? 'Unlimited' : 3}{' '}
-                  notes
+                  Usage: {totalNotes} of {isSubscribed ? 'Unlimited' : 3} notes
                 </Text>
                 <Text style={styles.welcomeText}>Welcome to Bold Notes</Text>
               </View>
@@ -290,6 +460,9 @@ const Settings = () => {
                 try {
                   await refreshSubscription();
                   if (!isSubscribed) {
+                    trackEvent('initiate_checkout', {
+                      user_id: user?.id,
+                    });
                     await Superwall.shared.register({
                       placement: 'RecordNote',
                     });
@@ -406,7 +579,7 @@ const Settings = () => {
         onRequestClose={() => setIsNameModalVisible(false)}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{flex: 1}}>
+          style={styles.keyboardAvoidView}>
           <TouchableOpacity
             style={styles.modalOverlay}
             activeOpacity={1}
@@ -453,7 +626,7 @@ const Settings = () => {
         onRequestClose={() => setIsEmailModalVisible(false)}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{flex: 1}}>
+          style={styles.keyboardAvoidView}>
           <TouchableOpacity
             style={styles.modalOverlay}
             activeOpacity={1}
@@ -501,7 +674,7 @@ const Settings = () => {
         onRequestClose={() => setIsFeedbackModalVisible(false)}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{flex: 1}}>
+          style={styles.keyboardAvoidView}>
           <TouchableOpacity
             style={styles.modalOverlay}
             activeOpacity={1}
@@ -568,6 +741,9 @@ const styles = StyleSheet.create({
     color: '#212636',
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
     fontSize: 18,
+  },
+  keyboardAvoidView: {
+    flex: 1,
   },
   headerBackIcon: {
     tintColor: theme.icon.dark,

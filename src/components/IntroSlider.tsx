@@ -16,12 +16,17 @@ import ThirdImage from '../assets/Intro/Intro3.png';
 import {theme} from '../constants/THEME';
 import SocialLoginButtons from './SocialLoginButtons';
 import {supabase} from '../lib/supabase';
-import {useNavigation} from '@react-navigation/native';
+import {
+  useNavigation,
+  NavigationProp,
+  ParamListBase,
+} from '@react-navigation/native';
 import {useDispatch} from 'react-redux';
 import {setUser} from '../store/slices/authSlice';
 import {appleAuth} from '@invertase/react-native-apple-authentication';
-import {CustomerIO} from 'customerio-reactnative';
-import {useCustomerIO} from '../lib/customerio';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import * as Sentry from '@sentry/react-native';
+import {authorize} from 'react-native-app-auth';
 
 const sliderData = [
   {
@@ -46,20 +51,26 @@ const sliderData = [
   },
 ];
 
+const config = {
+  issuer: 'https://accounts.google.com',
+  clientId:
+    '215714373326-o12tbmv9gqmt50dud0rlrr80g17qgau8.apps.googleusercontent.com',
+  redirectUrl: 'com.boldnotes.app:/oauthredirect',
+  scopes: ['openid', 'profile', 'email'],
+  useNonce: false, // ✅ explicitly disable
+};
+
 const IntroSlider = () => {
   const {width: screenWidth} = Dimensions.get('window');
   const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [dimensions, setDimensions] = useState({width: screenWidth});
   const [carouselReady, setCarouselReady] = useState(false);
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const dispatch = useDispatch();
-  const {initializeCustomerIO, identifyUser} = useCustomerIO();
-
-  // Add a ref to control the carousel
+  const {initializeCustomerIO, identifyUser} = useMarketingServiceHooks();
   const carouselRef = useRef(null);
 
-  // Add this useEffect to handle component unmounting and remounting
   useEffect(() => {
     // Set a flag to indicate the component is mounted
     setCarouselReady(true);
@@ -95,152 +106,72 @@ const IntroSlider = () => {
     };
   }, []);
 
-  // In your App.js or similar main component
   useEffect(() => {
     initializeCustomerIO();
-    const handleDeepLink = async (url: string) => {
-      console.log('🔗 Deep link received:', url);
-
-      if (!url || !url.startsWith('boldnotes://')) return;
-
-      try {
-        const hasFragment = url.includes('#');
-        const fragment = hasFragment ? url.split('#')[1] : '';
-        const params = new URLSearchParams(fragment);
-
-        const accessToken = params.get('access_token');
-        const refreshToken = params.get('refresh_token');
-
-        if (accessToken) {
-          const {data, error} = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken || '',
-          });
-
-          if (error) {
-            console.error('Error setting session:', error);
-            return;
-          }
-
-          console.log('🚀 ~ handleDeepLink ~ data.session:', data.session);
-          if (data.session) {
-            identifyUser(data.session.user.id, {
-              email: data.session.user.email,
-              name: data.session.user.user_metadata.name,
-              accountType: 'google',
-            });
-            dispatch(
-              setUser({
-                email: data.session.user.email,
-                id: data.session.user.id,
-                name: data.session.user.user_metadata.name,
-              }),
-            );
-          }
-
-          return;
-        }
-
-        // Fallback to checking for ?code= (for some setups)
-        const urlObj = new URL(url);
-        const code = urlObj.searchParams.get('code');
-        if (code) {
-          const {data, error} = await supabase.auth.exchangeCodeForSession(
-            code,
-          );
-
-          if (error) {
-            console.error('Error exchanging code for session:', error);
-            return;
-          }
-
-          if (data.session) {
-            identifyUser(data.session.user.id, {
-              email: data.session.user.email,
-              name: data.session.user.user_metadata.name,
-              accountType: 'google',
-            });
-            dispatch(
-              setUser({
-                email: data.session.user.email,
-                id: data.session.user.id,
-                name: data.session.user.user_metadata.name,
-              }),
-            );
-          }
-        }
-      } catch (error) {
-        console.error('❌ Error processing deep link:', error);
-      }
-    };
-
-    // Handle deep links when app is already open
-    const subscription = Linking.addEventListener('url', ({url}) => {
-      handleDeepLink(url);
-    });
-
-    // Handle deep links when app is opened from a link
-    Linking.getInitialURL().then(url => {
-      if (url) handleDeepLink(url);
-    });
-
-    return () => {
-      subscription.remove();
-    };
-  }, [dispatch]);
+  }, [initializeCustomerIO]);
 
   const handleGoogleSignIn = async () => {
     try {
       setLoading(true);
-      const redirectUrl =
-        Platform.OS === 'ios'
-          ? 'boldnotes://auth-callback' // iOS specific redirect
-          : 'boldnotes://com.boldnotes.app'; // Android redirect
-
-      const {data, error} = await supabase.auth.signInWithOAuth({
+      const authState = await authorize(config);
+      const {idToken} = authState;
+      const {data, error} = await supabase.auth.signInWithIdToken({
         provider: 'google',
-        options: {
-          redirectTo: redirectUrl,
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
-          },
-        },
+        token: idToken,
       });
 
       if (error) {
-        Alert.alert('Error', error.message);
-        console.error('Google sign in error:', error);
+        console.error('Supabase login failed', error);
+        Alert.alert('Login Error', error.message);
+        Sentry.captureException(error, {
+          tags: {component: 'auth', method: 'google-id-token'},
+        });
         return;
       }
 
-      // Open the URL returned by Supabase
-      if (data?.url) {
-        await Linking.openURL(data.url);
+      if (data?.user) {
+        const user = data.user;
+        identifyUser(user.id, {
+          email: user.email,
+          name: user.user_metadata?.name,
+          accountType: 'google',
+        });
+
+        Sentry.setUser({
+          id: user.id,
+          email: user.email,
+          username: user.user_metadata?.name,
+        });
+
+        dispatch(
+          setUser({
+            email: user.email,
+            id: user.id,
+            name: user.user_metadata?.name,
+          }),
+        );
       }
     } catch (error) {
-      console.error('Unexpected error:', error);
-      Alert.alert(
-        'Authentication Error',
-        'There was a problem signing in with Google. Please try again later.',
-        [
-          {
-            text: 'Try Again',
-            onPress: () => handleGoogleSignIn(),
-          },
-          {
-            text: 'Cancel',
-            style: 'cancel',
-          },
-        ],
-      );
-    } finally {
       setLoading(false);
+      console.error('Google sign-in failed', error);
+      Sentry.captureException(error, {
+        tags: {component: 'auth', method: 'authorize-failure'},
+      });
+      Alert.alert('Error', 'Google sign-in failed');
     }
   };
+
   const handleAppleSignIn = async () => {
     try {
       setLoading(true);
+
+      // Track Apple sign-in attempt
+      Sentry.addBreadcrumb({
+        category: 'auth',
+        message: 'Apple sign-in initiated',
+        level: 'info',
+      });
+
       if (Platform.OS === 'ios') {
         if (!appleAuth.isSupported) {
           Alert.alert('Error', 'Apple Sign In is not supported on this device');
@@ -263,6 +194,12 @@ const IntroSlider = () => {
           });
           if (error) {
             console.error('Supabase sign in error:', error);
+            Sentry.captureException(error, {
+              tags: {
+                component: 'intro-slider',
+                action: 'apple-sign-in',
+              },
+            });
             throw error;
           }
           if (data.user) {
@@ -271,6 +208,14 @@ const IntroSlider = () => {
               name: data.user.user_metadata.name,
               accountType: 'apple',
             });
+
+            // Set user identity in Sentry
+            Sentry.setUser({
+              id: data.user.id,
+              email: data.user.email,
+              username: data.user.user_metadata.name,
+            });
+
             dispatch(
               setUser({
                 email: data.user.email,
@@ -283,6 +228,13 @@ const IntroSlider = () => {
       }
     } catch (error) {
       console.error('Apple sign in error:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'intro-slider',
+          action: 'apple-sign-in',
+        },
+      });
+
       if (Platform.OS === 'ios' && error.code === '1000') {
         console.log('User cancelled the sign-in flow');
       } else {
@@ -307,7 +259,17 @@ const IntroSlider = () => {
   };
 
   const handleSignUp = () => {
-    navigation.navigate('Signup');
+    try {
+      navigation.navigate('Signup' as never);
+    } catch (error) {
+      console.error('Error navigating to signup:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'intro-slider',
+          action: 'navigate-to-signup',
+        },
+      });
+    }
   };
 
   const renderItem = ({item}) => {

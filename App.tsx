@@ -1,9 +1,10 @@
-import React, {use, useCallback, useEffect} from 'react';
+import React, {useEffect} from 'react';
 import {
   NavigationContainer,
   LinkingOptions,
   DefaultTheme,
   Theme,
+  useNavigation,
 } from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {Provider, useSelector} from 'react-redux';
@@ -11,49 +12,45 @@ import {store, persistor, RootState} from './src/store';
 import 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-// import Purchases from 'react-native-purchases';
-import {
-  Platform,
-  StyleSheet,
-  Linking,
-  Alert,
-  View,
-  TouchableOpacity,
-  Text,
-  StatusBar,
-} from 'react-native';
+import {StyleSheet, Linking, StatusBar, Alert} from 'react-native';
 import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
 import NoteViewScreen from './src/screens/NoteViewScreen';
-import RecordingScreeniOS from './src/screens/RecordingScreen/ios';
-import RecordingScreenAndroid from './src/screens/RecordingScreen/android';
 import LoginScreen from './src/screens/Login';
 import SignupScreen from './src/screens/SignUp';
 import ForgotPasswordScreen from './src/screens/ForgotPassword';
 import {supabase} from './src/lib/supabase';
 import {useDispatch} from 'react-redux';
 import {logout, setUser} from './src/store/slices/authSlice';
-import {createDrawerNavigator} from '@react-navigation/drawer';
 import BootSplash from 'react-native-bootsplash';
 import {PostHogProvider} from 'posthog-react-native';
 import Settings from './src/screens/Settings';
 import Superwall, {
   LogLevel,
-  SuperwallDelegate,
   SuperwallOptions,
 } from '@superwall/react-native-superwall';
 import IntroScreen from './src/screens/IntroScreen';
-import {useCustomerIO, identifyUserStandalone} from './src/lib/customerio';
-import {setSubscriptionStatus} from './src/store/slices/subscriptionSlice';
+import {NavigationContainerRef} from '@react-navigation/native';
+import * as Sentry from '@sentry/react-native';
+import {SuperWallDelegateMain} from './src/delegates/SuperWallDelegate';
 import {
-  CioLogLevel,
-  CioRegion,
-  CustomerIO,
-  CioConfig,
-} from 'customerio-reactnative';
-// import {MyPurchaseController} from './src/utils/SuperwallPurchaseController';
+  POSTHOG_API_KEY,
+  POSTHOG_HOST,
+  SENTRY_DSN,
+  SUPERWALL_API_KEY,
+} from './src/constants/API_KEYS';
+import RecordingScreen from './src/screens/RecordingScreen';
+import FileUploadScreen from './src/screens/FileUploadScreen';
+import NewPasswordScreen from './src/screens/NewPassword';
+Sentry.init({
+  dsn: SENTRY_DSN,
+  replaysSessionSampleRate: 0.1,
+  replaysOnErrorSampleRate: 1,
+  integrations: [Sentry.mobileReplayIntegration()],
+});
 
 const Stack = createNativeStackNavigator();
+export const navigationRef = React.createRef<NavigationContainerRef<any>>();
 
 function AuthStack() {
   return (
@@ -62,12 +59,29 @@ function AuthStack() {
       <Stack.Screen name="Signup" component={SignupScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+      <Stack.Screen name="NewPassword" component={NewPasswordScreen} />
     </Stack.Navigator>
   );
 }
 
 const linking: LinkingOptions<any> = {
-  prefixes: ['boldnotes://', 'https://boldnotes.com'],
+  prefixes: ['com.boldnotes.app://', 'https://boldnotes.com'],
+  // config: {
+  //   screens: {
+  //     Auth: {
+  //       screens: {
+  //         Login: 'login',
+  //         Signup: 'signup',
+  //         ForgotPassword: 'reset-password',
+  //         NewPassword: 'reset-password/new-password',
+  //       },
+  //     },
+  //     NewPassword: 'verify',
+  //     NotesList: 'notes',
+  //     Recording: 'recording',
+  //     NoteView: 'note',
+  //   },
+  // },
   config: {
     screens: {
       Auth: {
@@ -75,82 +89,41 @@ const linking: LinkingOptions<any> = {
           Login: 'login',
           Signup: 'signup',
           ForgotPassword: 'reset-password',
+          NewPassword: 'verify', // or reset-password/new-password
         },
       },
-      NotesList: 'notes',
-      Recording: 'recording',
-      NoteView: 'note',
+      Main: {
+        screens: {
+          NotesList: 'notes',
+          Recording: 'recording',
+          NoteView: 'note',
+        },
+      },
     },
   },
   async getInitialURL() {
-    // Get the deep link used to open the app
     const url = await Linking.getInitialURL();
-
     if (url != null) {
       return url;
     }
-
     return null;
   },
   subscribe(listener) {
     const linkingSubscription = Linking.addEventListener('url', ({url}) => {
       listener(url);
     });
-
     return () => {
       linkingSubscription.remove();
     };
   },
 };
 
-export class MySuperwallDelegate extends SuperwallDelegate {
-  async subscriptionStatusDidChange(): Promise<void> {
-    const status = (await Superwall.shared.getSubscriptionStatus()).status;
-    identifyUserStandalone(store.getState().auth.user.id, {
-      plan: status === 'ACTIVE' ? 'premium' : 'free',
-    });
-    store.dispatch(
-      setSubscriptionStatus({
-        status,
-        isPremium: status === 'ACTIVE',
-      }),
-    );
-  }
-}
-
 function MainStack() {
-  const delegate = new MySuperwallDelegate();
-
-  useEffect(() => {
-    const config: CioConfig = {
-      region: CioRegion.US, // Specify your region (US or EU)
-      logLevel: CioLogLevel.Debug, // Set to DEBUG during development
-      cdpApiKey: '9314520d771aad3d3c58',
-      inApp: {
-        siteId: 'b90d8d0f7a6ebdb4f122',
-      },
-    };
-    CustomerIO.initialize(config)
-      .then(() => {
-        console.log('Customer.io SDK initialized successfully');
-      })
-      .catch(error => {
-        console.error('Error initializing Customer.io SDK:', error);
-      });
-    const options = new SuperwallOptions();
-    options.logging.level = LogLevel.Warn;
-    options.paywalls.shouldPreload = true;
-    Superwall.configure({
-      apiKey: 'pk_5f6ee140f0c84d770c52fbc93cf6118a0647c0a3e1aae636',
-      options: options,
-    });
-    Superwall.shared.setDelegate(delegate);
-  }, []);
-
   return (
     <Stack.Navigator screenOptions={{headerShown: false}}>
       <Stack.Screen name="NotesList" component={NotesListScreen} />
-      <Stack.Screen name="Recording" component={RecordingScreeniOS} />
+      <Stack.Screen name="Recording" component={RecordingScreen} />
+      <Stack.Screen name="FileUpload" component={FileUploadScreen} />
       <Stack.Screen name="NoteView" component={NoteViewScreen} />
       <Stack.Screen name="Settings" component={Settings} />
     </Stack.Navigator>
@@ -168,29 +141,46 @@ function RootNavigator() {
     // Listen for auth state changes
     let subs: any = null;
     const init = async () => {
-      const {
-        data: {subscription},
-      } = supabase.auth.onAuthStateChange(async (event, session) => {
-        if (event === 'SIGNED_IN' && session?.user) {
-          // Handle successful sign in
-          dispatch(
-            setUser({
-              email: session.user.email,
+      try {
+        const {
+          data: {subscription},
+        } = supabase.auth.onAuthStateChange(async (event, session) => {
+          if (event === 'SIGNED_IN' && session?.user) {
+            // Set user identity in Sentry for better error tracking
+            Sentry.setUser({
               id: session.user.id,
-              name: session.user.user_metadata.name,
-            }),
-          );
-        } else if (event === 'SIGNED_OUT') {
-          // Handle sign out
-          dispatch(logout());
-        }
-      });
-      subs = subscription;
+              email: session.user.email,
+              username: session.user.user_metadata.name,
+            });
+
+            dispatch(
+              setUser({
+                email: session.user.email,
+                id: session.user.id,
+                name: session.user.user_metadata.name,
+              }),
+            );
+          } else if (event === 'SIGNED_OUT') {
+            // Clear user data from Sentry when logged out
+            Sentry.setUser(null);
+            dispatch(logout());
+          }
+        });
+        subs = subscription;
+      } catch (error) {
+        Sentry.captureException(error);
+        console.error('Error setting up auth state change listener:', error);
+      }
     };
 
     init().finally(async () => {
-      await BootSplash.hide({fade: true});
-      console.log('BootSplash has been hidden successfully');
+      try {
+        await BootSplash.hide({fade: true});
+        console.log('BootSplash has been hidden successfully');
+      } catch (error) {
+        Sentry.captureException(error);
+        console.error('Error hiding BootSplash:', error);
+      }
     });
 
     return () => {
@@ -198,11 +188,15 @@ function RootNavigator() {
     };
   }, [dispatch]);
 
-  if (!isAuthenticated) {
-    return <AuthStack />;
-  }
-
-  return <MainStack />;
+  return (
+    <Stack.Navigator screenOptions={{headerShown: false}}>
+      {!isAuthenticated ? (
+        <Stack.Screen name="Auth" component={AuthStack} />
+      ) : (
+        <Stack.Screen name="Main" component={MainStack} />
+      )}
+    </Stack.Navigator>
+  );
 }
 
 const customNavigationTheme: Theme = {
@@ -213,16 +207,101 @@ const customNavigationTheme: Theme = {
   },
 };
 
-export default function App() {
+export default Sentry.wrap(function App() {
+  useEffect(() => {
+    const delegate = new SuperWallDelegateMain();
+    const options = new SuperwallOptions();
+    options.logging.level = LogLevel.Warn;
+    options.paywalls.shouldPreload = true;
+    Superwall.configure({
+      apiKey: SUPERWALL_API_KEY,
+      options: options,
+    });
+    Superwall.shared.setDelegate(delegate);
+  }, []);
+
+  useEffect(() => {
+    const parseFragment = (fragment: string) => {
+      return Object.fromEntries(
+        fragment
+          .replace(/^#/, '')
+          .split('&')
+          .map(kv => kv.split('=').map(decodeURIComponent)),
+      );
+    };
+
+    const handleInitialDeepLink = async () => {
+      const url = await Linking.getInitialURL();
+      if (url && url.includes('type=recovery')) {
+        const urlObject = new URL(url);
+        const fragmentParams = parseFragment(urlObject.hash);
+        const access_token = fragmentParams['access_token'];
+        const refresh_token = fragmentParams['refresh_token'];
+        navigationRef.current?.navigate('Auth', {
+          screen: 'NewPassword',
+          params: {
+            access_token,
+            refresh_token,
+          },
+        });
+      }
+
+      if (
+        url &&
+        url.includes('error=access_denied') &&
+        url.includes('otp_expired')
+      ) {
+        Alert.alert(
+          'Link Expired',
+          'Your password reset link has expired. Please request a new one.',
+        );
+      }
+    };
+
+    handleInitialDeepLink();
+
+    const sub = Linking.addEventListener('url', ({url}) => {
+      if (url.includes('type=recovery')) {
+        const urlObject = new URL(url);
+        const fragmentParams = parseFragment(urlObject.hash);
+        const access_token = fragmentParams['access_token'];
+        const refresh_token = fragmentParams['refresh_token'];
+
+        navigationRef.current?.navigate('Auth', {
+          screen: 'NewPassword',
+          params: {
+            access_token,
+            refresh_token,
+          },
+        });
+      }
+    });
+
+    return () => sub.remove();
+  }, []);
+
   return (
     <GestureHandlerRootView style={styles.container}>
       <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
       <Provider store={store}>
         <PersistGate loading={null} persistor={persistor}>
-          <NavigationContainer theme={customNavigationTheme} linking={linking}>
+          <NavigationContainer
+            ref={navigationRef}
+            theme={customNavigationTheme}
+            linking={linking}
+            onStateChange={state => {
+              const currentRouteName = state?.routes[state.index]?.name;
+              if (currentRouteName) {
+                Sentry.addBreadcrumb({
+                  category: 'navigation',
+                  message: `Navigated to ${currentRouteName}`,
+                  level: 'info',
+                });
+              }
+            }}>
             <PostHogProvider
-              apiKey="phc_8GZnUYILEevrHIBkZXqK4JOVFgztZ60gujNbRFqTFzF"
-              options={{host: 'https://us.i.posthog.com'}}>
+              apiKey={POSTHOG_API_KEY}
+              options={{host: POSTHOG_HOST}}>
               <RootNavigator />
             </PostHogProvider>
           </NavigationContainer>
@@ -230,7 +309,7 @@ export default function App() {
       </Provider>
     </GestureHandlerRootView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

@@ -3,7 +3,7 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {createClient} from '@supabase/supabase-js';
 import axios from 'axios';
-import {identifyUserStandalone} from './customerio';
+import {identifyUserStandalone} from './useMarketingServiceHooks';
 import Superwall from '@superwall/react-native-superwall';
 
 const LOOPS_API_KEY = 'ab2eb47b91049737e6a50ccccb5ae399';

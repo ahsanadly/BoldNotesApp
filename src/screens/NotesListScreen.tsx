@@ -1,4 +1,4 @@
-import React, {useEffect, useState, useMemo, useRef} from 'react';
+import React, {useEffect, useState, useMemo, useCallback} from 'react';
 import {
   View,
   Text,
@@ -10,25 +10,20 @@ import {
   RefreshControl,
   Alert,
   TextInput,
-  Animated,
   Image,
-  Share,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {useSelector, useDispatch} from 'react-redux';
-import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
 import {RootState} from '../store';
-import {Note, setNotes} from '../store/slices/notesSlice';
+import {Note, setNotes, setTotalNotes} from '../store/slices/notesSlice';
 import {supabase} from '../lib/supabase';
 import moment from 'moment';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {usePostHog} from 'posthog-react-native';
 import {FONTS} from '../constants/fonts';
-// import Superwall from '@superwall/react-native-superwall';
 import SettingsIcon from '../assets/Icons/Setting.png';
 import SearchIcon from '../assets/Icons/Search.png';
-import MicrophoneIcon from '../assets/Icons/Microphone.png';
 import NoRecordings from '../assets/Placeholders/NoRecordings.png';
 import Screen from '../components/Screen';
 import Chip from '../components/Chip';
@@ -37,23 +32,13 @@ import {useShareNote} from '../hooks/useShareNote';
 import ShareNoteModal from '../components/ShareNoteModal';
 import {useSubscription} from '../hooks/useSubscription';
 import Superwall from '@superwall/react-native-superwall';
+import * as Sentry from '@sentry/react-native';
+import {checkNoteCount} from '../lib/notes.counthelper';
+import {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import FloatingActionButtons from '../components/FloatingActionButtons';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 
-type RootStackParamList = {
-  Recording: undefined;
-  NoteView: {noteId: string};
-  NotesList: undefined;
-  Paywall: undefined;
-};
-
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
-const EmptyState = ({
-  isSearching,
-  searchQuery,
-}: {
-  isSearching: boolean;
-  searchQuery: string;
-}) => {
+const EmptyState = () => {
   return (
     <View style={styles.emptyState}>
       <Image source={NoRecordings} style={styles.noRecordingIcon} />
@@ -66,19 +51,16 @@ const EmptyState = ({
 };
 
 export default function NotesListScreen() {
-  const navigation = useNavigation<NavigationProp>();
+  const navigation = useNavigation();
   const notes = useSelector((state: RootState) => state.notes.notes);
   const user = useSelector((state: RootState) => state.auth.user);
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const {
-    isSubscribed,
-    loading: subscriptionLoading,
-    refresh: refreshSubscription,
-  } = useSubscription();
+  const {isSubscribed, refresh: refreshSubscription} = useSubscription();
   const posthog = usePostHog();
+  const [loadingRecording, setLoadingRecording] = useState(false);
   const {
     isModalVisible,
     isGeneratingPDF,
@@ -92,9 +74,17 @@ export default function NotesListScreen() {
     shareAudio,
     downloadAudio,
   } = useShareNote();
+  const [totalRecordingsCreated, setTotalRecordingsCreated] = useState(0);
+  const {trackEvent} = useMarketingServiceHooks();
 
   useEffect(() => {
     posthog.capture('page_view', {page: 'Notes Screen'});
+    // Add a breadcrumb for navigation tracking
+    Sentry.addBreadcrumb({
+      category: 'navigation',
+      message: 'Viewed Notes List Screen',
+      level: 'info',
+    });
   }, [posthog]);
 
   const deleteNote = async (noteId: string) => {
@@ -110,24 +100,53 @@ export default function NotesListScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            const updatedNotes = notes.filter(note => note.id !== noteId);
-            dispatch(setNotes(updatedNotes));
-
             try {
+              // Track deletion attempt
+              Sentry.addBreadcrumb({
+                category: 'notes',
+                message: 'Note deletion initiated',
+                level: 'info',
+                data: {noteId},
+              });
+
+              const updatedNotes = notes.filter(note => note.id !== noteId);
+              dispatch(setNotes(updatedNotes));
+
               const {error: noteError} = await supabase
                 .from('notes')
                 .delete()
                 .eq('id', noteId);
 
-              if (noteError) throw noteError;
+              if (noteError) {
+                throw noteError;
+              }
 
               const {error: storageError} = await supabase.storage
                 .from('recordings')
                 .remove([`${noteId}.m4a`]);
 
-              if (storageError) throw storageError;
+              if (storageError) {
+                throw storageError;
+              }
+
+              // Track successful deletion
+              Sentry.addBreadcrumb({
+                category: 'notes',
+                message: 'Note deleted successfully',
+                level: 'info',
+                data: {noteId},
+              });
             } catch (error) {
               console.error('Error deleting note:', error);
+              Sentry.captureException(error, {
+                tags: {
+                  component: 'notes-list',
+                  action: 'delete-note',
+                },
+                extra: {
+                  noteId,
+                },
+              });
               await fetchNotes();
             }
           },
@@ -141,6 +160,7 @@ export default function NotesListScreen() {
       <SwipeableNoteCard
         title={item.title}
         date={moment(item.created_at).format('Do MMM, YYYY')}
+        // @ts-ignore
         onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
         onShare={() => {
           // Update to use our new share functionality
@@ -157,13 +177,18 @@ export default function NotesListScreen() {
     );
   };
 
-  useEffect(() => {
-    fetchNotes();
-  }, [user]);
-
-  const fetchNotes = async () => {
+  const fetchNotes = useCallback(async () => {
     try {
       setIsLoading(true);
+
+      // Track notes fetch attempt
+      Sentry.addBreadcrumb({
+        category: 'notes',
+        message: 'Fetching notes',
+        level: 'info',
+        data: {userId: user?.id},
+      });
+
       const {data, error} = await supabase
         .from('notes')
         .select('*')
@@ -176,22 +201,81 @@ export default function NotesListScreen() {
 
       if (data) {
         dispatch(setNotes(data));
+
+        // Track successful notes fetch
+        Sentry.addBreadcrumb({
+          category: 'notes',
+          message: 'Notes fetched successfully',
+          level: 'info',
+          data: {
+            userId: user?.id,
+            noteCount: data.length,
+          },
+        });
       }
     } catch (error) {
       console.error('Error fetching notes:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'notes-list',
+          action: 'fetch-notes',
+        },
+        extra: {
+          userId: user?.id,
+        },
+      });
       // You might want to add error handling UI here
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user, dispatch]);
 
-  const onRefresh = React.useCallback(() => {
+  const fetchTotalRecordingsCount = useCallback(async () => {
+    try {
+      if (!user?.id) return;
+      setLoadingRecording(true);
+      Sentry.addBreadcrumb({
+        category: 'user',
+        message: 'Fetching total recordings count',
+        level: 'info',
+        data: {userId: user?.id},
+      });
+      const totalCount = await checkNoteCount(user?.id);
+      dispatch(setTotalNotes(totalCount));
+      refreshSubscription();
+      if (totalCount) {
+        setTotalRecordingsCreated(totalCount || 0);
+      }
+      setLoadingRecording(false);
+    } catch (error) {
+      console.error('Error fetching total recordings count:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'notes-list',
+          action: 'fetch-total-recordings-count',
+        },
+        extra: {
+          userId: user?.id,
+        },
+      });
+      setLoadingRecording(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    fetchNotes();
+    fetchTotalRecordingsCount();
+  }, [user, fetchNotes, fetchTotalRecordingsCount]);
+
+  const onRefresh = useCallback(() => {
     setRefreshing(true);
     fetchNotes().finally(() => setRefreshing(false));
-  }, []);
+  }, [fetchNotes]);
 
   const filteredNotes = useMemo(() => {
-    if (!searchQuery.trim()) return notes;
+    if (!searchQuery.trim()) {
+      return notes;
+    }
     const query = searchQuery.toLowerCase();
     return notes.filter(
       note =>
@@ -206,10 +290,44 @@ export default function NotesListScreen() {
         {/* <TouchableOpacity onPress={openDrawer} style={styles.menuButton}>
           <Icon name="menu" size={30} color="#000" />
         </TouchableOpacity> */}
-        <Text style={styles.headerTitle}>Boldnotes</Text>
+        {isSubscribed || loadingRecording ? (
+          <Text style={styles.headerTitle}>Boldnotes</Text>
+        ) : (
+          <TouchableOpacity
+            style={styles.recordingBadge}
+            onPress={async () => {
+              try {
+                trackEvent('initiate_checkout', {
+                  totalRecordingsCreated,
+                  user_id: user?.id,
+                });
+                await Superwall.shared.register({
+                  placement: 'RecordNote',
+                });
+              } catch (error) {
+                console.error('Error opening paywall:', error);
+                Sentry.captureException(error, {
+                  tags: {
+                    component: 'notes-list',
+                    action: 'open-paywall-from-badge',
+                  },
+                });
+              }
+            }}>
+            {totalRecordingsCreated >= 3 ? (
+              <Text style={styles.badgeText}>
+                Upgrade to Pro <Icon name="crown" size={16} color="#FFFFFF" />
+              </Text>
+            ) : (
+              <Text style={styles.badgeText}>
+                {`${3 - totalRecordingsCreated} Remaining`}
+              </Text>
+            )}
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           style={styles.settingsIconContainer}
-          onPress={() => navigation.navigate('Settings')}>
+          onPress={() => navigation.navigate('Settings' as never)}>
           <Image source={SettingsIcon} style={styles.settingsIcon} />
         </TouchableOpacity>
         {/* <View style={styles.buttonContainer}>
@@ -268,12 +386,7 @@ export default function NotesListScreen() {
             filteredNotes.length === 0 && styles.emptyListContainer,
             {paddingBottom: 130},
           ]}
-          ListEmptyComponent={
-            <EmptyState
-              isSearching={searchQuery.length > 0}
-              searchQuery={searchQuery}
-            />
-          }
+          ListEmptyComponent={<EmptyState />}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -284,24 +397,14 @@ export default function NotesListScreen() {
           }
         />
       )}
-      <TouchableOpacity
-        style={styles.microphoneIconContainer}
-        onPress={async () => {
-          await refreshSubscription();
-          if (isSubscribed || notes.length < 3) {
-            navigation.navigate('Recording');
-          } else {
-            await Superwall.shared.register({
-              placement: 'RecordNote',
-            });
-          }
-        }}>
-        <View style={styles.settingsIconContainer}>
-          <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
-        </View>
-        <Text style={styles.microphoneText}>Start Recording</Text>
-      </TouchableOpacity>
-
+      <FloatingActionButtons
+        navigation={navigation as NativeStackNavigationProp<any>}
+        refreshSubscription={refreshSubscription}
+        user={user}
+        isSubscribed={isSubscribed}
+        notes={notes}
+        totalRecordingsCreated={totalRecordingsCreated}
+      />
       {/* Add the ShareNoteModal component */}
       <ShareNoteModal
         isVisible={isModalVisible}
@@ -358,9 +461,6 @@ const styles = StyleSheet.create({
     gap: 20,
     width: 230,
     paddingVertical: 10,
-    position: 'absolute',
-    bottom: 50,
-    alignSelf: 'center',
   },
   settingsIconContainer: {
     backgroundColor: '#FFF',
@@ -526,5 +626,40 @@ const styles = StyleSheet.create({
   },
   clearButton: {
     padding: 4,
+  },
+  recordingBadge: {
+    backgroundColor: '#212636',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+  },
+  floatingButtonsContainer: {
+    position: 'absolute',
+    bottom: 50,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 16,
+  },
+  uploadIconContainer: {
+    backgroundColor: '#34A853',
+    width: 68,
+    height: 68,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 24,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
 });

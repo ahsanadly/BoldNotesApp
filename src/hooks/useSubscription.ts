@@ -1,9 +1,9 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useState, useCallback} from 'react';
 import Superwall, {SubscriptionStatus} from '@superwall/react-native-superwall';
 import {useDispatch, useSelector} from 'react-redux';
 import {RootState} from '../store';
 import {setSubscriptionStatus} from '../store/slices/subscriptionSlice'; // Assuming this action exists
-import {identifyUserStandalone} from '../lib/customerio';
+import * as Sentry from '@sentry/react-native';
 
 interface SubscriptionDetails {
   isSubscribed: boolean;
@@ -22,10 +22,20 @@ export const useSubscription = (): SubscriptionDetails => {
   );
   const {user} = useSelector((state: RootState) => state.auth);
 
-  const fetchSubscriptionStatus = async () => {
+  const fetchSubscriptionStatus = useCallback(async () => {
     setLoading(true);
     setError(null);
+
     try {
+      // Track subscription status check
+      Sentry.addBreadcrumb({
+        category: 'subscription',
+        message: 'Fetching subscription status',
+        level: 'info',
+        data: {
+          userId: user?.id,
+        },
+      });
       const status = (await Superwall.shared.getSubscriptionStatus()).status;
       dispatch(
         setSubscriptionStatus({
@@ -33,26 +43,37 @@ export const useSubscription = (): SubscriptionDetails => {
           isPremium: status === 'ACTIVE',
         }),
       );
-      // identifyUserStandalone(user.id, {
-      //   plan: status === 'ACTIVE' ? 'premium' : 'free',
-      // });
       return status;
     } catch (err) {
+      console.log('🚀 ~ fetchSubscriptionStatus ~ err:', err);
       console.error('Error fetching subscription status:', err);
-      setError(
+
+      const error =
         err instanceof Error
           ? err
-          : new Error('Failed to fetch subscription status'),
-      );
+          : new Error('Failed to fetch subscription status');
+
+      setError(error);
+
+      Sentry.captureException(error, {
+        tags: {
+          component: 'use-subscription',
+          action: 'fetch-status',
+        },
+        extra: {
+          userId: user?.id,
+        },
+      });
+
       return null;
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, dispatch]);
 
   useEffect(() => {
     fetchSubscriptionStatus();
-  }, []);
+  }, [user, fetchSubscriptionStatus]);
 
   return {
     isSubscribed: subscriptionState.isPremium,

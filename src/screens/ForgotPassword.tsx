@@ -10,6 +10,7 @@ import {
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
+import * as Sentry from '@sentry/react-native';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -47,8 +48,18 @@ export default function ForgotPasswordScreen({navigation}: Props) {
       setLoading(true);
       setErrors({});
 
+      // Track password reset attempt
+      Sentry.addBreadcrumb({
+        category: 'auth',
+        message: 'Password reset requested',
+        level: 'info',
+        data: {
+          email: email.toLowerCase(),
+        },
+      });
+
       const {error} = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: 'boldnotes://reset-password',
+        redirectTo: 'com.boldnotes.app://reset-password/new-password',
       });
 
       if (error) {
@@ -66,9 +77,19 @@ export default function ForgotPasswordScreen({navigation}: Props) {
 
       // Navigate back to login after a delay
       setTimeout(() => {
-        navigation.navigate('Login');
+        navigation.navigate('Login' as never);
       }, 2000);
     } catch (error: any) {
+      Sentry.captureException(error, {
+        tags: {
+          component: 'forgot-password',
+          action: 'reset-password',
+        },
+        extra: {
+          email: email.toLowerCase(),
+        },
+      });
+
       setErrors({
         general: error?.message || 'An error occurred. Please try again.',
       });
@@ -87,20 +108,21 @@ export default function ForgotPasswordScreen({navigation}: Props) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Reset Password</Text>
-
-      <Text style={styles.description}>
+      <Text style={styles.subtitle}>
         Enter your email address and we'll send you instructions to reset your
         password.
       </Text>
 
       <View style={styles.inputContainer}>
+        <Text style={styles.label}>Email</Text>
         <TextInput
           style={[styles.input, errors.email && styles.inputError]}
-          placeholder="Email"
+          placeholder="Enter your email"
           value={email}
           onChangeText={handleEmailChange}
           keyboardType="email-address"
           autoCapitalize="none"
+          placeholderTextColor="#DDD"
           editable={!loading}
         />
         {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
@@ -109,7 +131,6 @@ export default function ForgotPasswordScreen({navigation}: Props) {
       {errors.general && (
         <Text
           style={[
-            styles.errorText,
             styles.generalError,
             errors.general.includes('sent') && styles.successText,
           ]}>
@@ -148,18 +169,24 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    marginBottom: 20,
+    marginBottom: 10,
     textAlign: 'center',
+    fontFamily: 'Manrope',
   },
-  description: {
+  subtitle: {
     fontSize: 16,
-    color: '#666',
     textAlign: 'center',
     marginBottom: 30,
-    paddingHorizontal: 20,
+    fontFamily: 'Manrope',
   },
   inputContainer: {
     marginBottom: 15,
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 5,
+    fontFamily: 'Manrope',
   },
   input: {
     height: 50,
@@ -168,6 +195,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 15,
     fontSize: 16,
+    color: 'black',
+    fontFamily: 'Manrope',
   },
   inputError: {
     borderColor: '#ff4444',
@@ -177,14 +206,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 5,
     marginLeft: 5,
+    fontFamily: 'Manrope',
   },
   successText: {
     color: '#4CAF50',
   },
   generalError: {
+    color: '#ff4444',
+    fontSize: 14,
     textAlign: 'center',
     marginBottom: 15,
-    fontSize: 14,
+    fontFamily: 'Manrope',
   },
   button: {
     backgroundColor: theme.colors.primary,
@@ -198,14 +230,17 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
+    fontFamily: 'Manrope',
   },
   linkButton: {
     marginTop: 20,
+    alignItems: 'center',
   },
   linkText: {
     color: theme.colors.primary,
     textAlign: 'center',
     fontSize: 16,
+    fontFamily: 'Manrope',
   },
   buttonDisabled: {
     opacity: 0.7,

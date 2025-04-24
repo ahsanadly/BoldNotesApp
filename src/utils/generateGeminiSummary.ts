@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {GEMINI_API_KEY} from '../constants/API_KEYS';
-
+import * as Sentry from '@sentry/react-native';
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
 
 const buildPrompt = (transcript: string, languageCode: string) => `
@@ -71,6 +71,16 @@ export const generateSummary = async (
     };
   } catch (error) {
     console.error('Error generating summary:', error);
+    Sentry.captureException(error, {
+      tags: {
+        component: 'gemini-summary',
+        language: targetLanguage,
+      },
+      extra: {
+        transcript_length: transcript.length,
+      },
+    });
+
     return {
       heading: 'Error',
       markdown: 'Error',
