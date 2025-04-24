@@ -13,10 +13,12 @@ export interface Note {
 
 interface NotesState {
   notes: Note[];
+  totalNotes: number;
 }
 
 const initialState: NotesState = {
   notes: [],
+  totalNotes: 0,
 };
 
 const notesSlice = createSlice({
@@ -38,8 +40,12 @@ const notesSlice = createSlice({
     setNotes: (state, action) => {
       state.notes = action.payload;
     },
+    setTotalNotes: (state, action) => {
+      state.totalNotes = action.payload;
+    },
   },
 });
 
-export const {addNote, resetNotes, updateNote, setNotes} = notesSlice.actions;
+export const {addNote, resetNotes, updateNote, setNotes, setTotalNotes} =
+  notesSlice.actions;
 export default notesSlice.reducer;

@@ -9,6 +9,7 @@ import {
   Alert,
   ScrollView,
   Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
 import {useNavigation} from '@react-navigation/native';
@@ -398,7 +399,10 @@ export default function FileUploadScreen() {
           message={processingMessage}
         />
       ) : (
-        <View style={styles.container}>
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}>
           <Header
             title="Upload a file"
             titleStyle={styles.headerTitle}
@@ -497,7 +501,7 @@ export default function FileUploadScreen() {
             isModalVisible={isSummaryLanguageModalVisible}
             onCloseModal={() => setIsSummaryLanguageModalVisible(false)}
           />
-        </View>
+        </KeyboardAvoidingView>
       )}
     </>
   );

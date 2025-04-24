@@ -6,6 +6,9 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from 'react-native';
 import {useDispatch} from 'react-redux';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -20,7 +23,6 @@ type Props = {
 };
 
 type ValidationErrors = {
-  name?: string;
   email?: string;
   password?: string;
   confirmPassword?: string;
@@ -49,7 +51,6 @@ export const checkEmailExists = async (email: string): Promise<boolean> => {
 };
 
 export default function SignupScreen({navigation}: Props) {
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -60,11 +61,6 @@ export default function SignupScreen({navigation}: Props) {
 
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
-
-    // Name validation
-    if (!name) {
-      newErrors.name = 'Name is required';
-    }
 
     // Email validation
     if (!email) {
@@ -117,11 +113,6 @@ export default function SignupScreen({navigation}: Props) {
       const {data, error} = await supabase.auth.signUp({
         email,
         password,
-        options: {
-          data: {
-            name,
-          },
-        },
       });
 
       if (error) {
@@ -133,14 +124,12 @@ export default function SignupScreen({navigation}: Props) {
         Sentry.setUser({
           id: data.user.id,
           email: data.user.email,
-          username: name,
         });
 
         dispatch(
           setUser({
             email: data.user.email,
             id: data.user.id,
-            name,
           }),
         );
 
@@ -158,7 +147,6 @@ export default function SignupScreen({navigation}: Props) {
         },
         extra: {
           email: email.toLowerCase(),
-          name,
         },
       });
 
@@ -171,14 +159,6 @@ export default function SignupScreen({navigation}: Props) {
       });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleNameChange = (text: string) => {
-    setName(text);
-    // Clear name error when user starts typing
-    if (errors.name) {
-      setErrors(prev => ({...prev, name: undefined}));
     }
   };
 
@@ -206,99 +186,103 @@ export default function SignupScreen({navigation}: Props) {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.formContainer}>
-        <Text style={styles.title}>Create Account</Text>
-        <Text style={styles.subtitle}>
-          Sign up to start recording and summarizing your notes
-        </Text>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 50 : 0}>
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        <View style={styles.formContainer}>
+          <Text style={styles.title}>Create Account</Text>
+          <Text style={styles.subtitle}>
+            Sign up to start recording and summarizing your notes
+          </Text>
 
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Name</Text>
-          <TextInput
-            style={[styles.input, errors.name && styles.inputError]}
-            placeholder="Enter your name"
-            value={name}
-            onChangeText={handleNameChange}
-            autoCapitalize="words"
-          />
-          {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
-        </View>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={[styles.input, errors.email && styles.inputError]}
+              placeholder="Enter your email"
+              value={email}
+              onChangeText={handleEmailChange}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              placeholderTextColor="#DDD"
+            />
+            {errors.email && (
+              <Text style={styles.errorText}>{errors.email}</Text>
+            )}
+          </View>
 
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Email</Text>
-          <TextInput
-            style={[styles.input, errors.email && styles.inputError]}
-            placeholder="Enter your email"
-            value={email}
-            onChangeText={handleEmailChange}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-          {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
-        </View>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Password</Text>
+            <TextInput
+              style={[styles.input, errors.password && styles.inputError]}
+              placeholder="Enter your password"
+              value={password}
+              onChangeText={handlePasswordChange}
+              secureTextEntry
+              placeholderTextColor="#DDD"
+            />
+            {errors.password && (
+              <Text style={styles.errorText}>{errors.password}</Text>
+            )}
+          </View>
 
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Password</Text>
-          <TextInput
-            style={[styles.input, errors.password && styles.inputError]}
-            placeholder="Enter your password"
-            value={password}
-            onChangeText={handlePasswordChange}
-            secureTextEntry
-          />
-          {errors.password && (
-            <Text style={styles.errorText}>{errors.password}</Text>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Confirm Password</Text>
+            <TextInput
+              style={[
+                styles.input,
+                errors.confirmPassword && styles.inputError,
+              ]}
+              placeholder="Confirm your password"
+              value={confirmPassword}
+              onChangeText={handleConfirmPasswordChange}
+              secureTextEntry
+              placeholderTextColor="#DDD"
+            />
+            {errors.confirmPassword && (
+              <Text style={styles.errorText}>{errors.confirmPassword}</Text>
+            )}
+          </View>
+
+          {errors.general && (
+            <Text style={styles.generalError}>{errors.general}</Text>
           )}
-        </View>
 
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Confirm Password</Text>
-          <TextInput
-            style={[styles.input, errors.confirmPassword && styles.inputError]}
-            placeholder="Confirm your password"
-            value={confirmPassword}
-            onChangeText={handleConfirmPasswordChange}
-            secureTextEntry
-          />
-          {errors.confirmPassword && (
-            <Text style={styles.errorText}>{errors.confirmPassword}</Text>
-          )}
-        </View>
-
-        {errors.general && (
-          <Text style={styles.generalError}>{errors.general}</Text>
-        )}
-
-        <TouchableOpacity
-          style={[styles.button, loading && styles.buttonDisabled]}
-          onPress={handleSignup}
-          disabled={loading}>
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.buttonText}>Sign Up</Text>
-          )}
-        </TouchableOpacity>
-
-        <View style={styles.loginContainer}>
-          <Text style={styles.loginText}>Already have an account?</Text>
           <TouchableOpacity
-            onPress={() => navigation.navigate('Login' as never)}>
-            <Text style={styles.loginLink}>Login</Text>
+            style={[styles.button, loading && styles.buttonDisabled]}
+            onPress={handleSignup}
+            disabled={loading}>
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>Sign Up</Text>
+            )}
           </TouchableOpacity>
+
+          <View style={styles.loginContainer}>
+            <Text style={styles.loginText}>Already have an account?</Text>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Login' as never)}>
+              <Text style={styles.loginLink}>Login</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-    justifyContent: 'center',
     backgroundColor: '#fff',
+  },
+  scrollContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 20,
   },
   formContainer: {
     padding: 20,
@@ -308,11 +292,13 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 30,
     textAlign: 'center',
+    fontFamily: 'Manrope',
   },
   subtitle: {
     fontSize: 16,
     textAlign: 'center',
     marginBottom: 30,
+    fontFamily: 'Manrope',
   },
   inputContainer: {
     marginBottom: 15,
@@ -321,6 +307,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     marginBottom: 5,
+    fontFamily: 'Manrope',
   },
   input: {
     height: 50,
@@ -329,6 +316,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 15,
     fontSize: 16,
+    fontFamily: 'Manrope',
   },
   inputError: {
     borderColor: '#ff4444',
@@ -338,11 +326,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 5,
     marginLeft: 5,
+    fontFamily: 'Manrope',
   },
   generalError: {
     textAlign: 'center',
     marginBottom: 15,
     fontSize: 14,
+    color: '#ff4444',
+    fontFamily: 'Manrope',
   },
   button: {
     backgroundColor: theme.colors.primary,
@@ -356,6 +347,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
+    fontFamily: 'Manrope',
   },
   loginContainer: {
     flexDirection: 'row',
@@ -365,12 +357,14 @@ const styles = StyleSheet.create({
   loginText: {
     color: '#333',
     fontSize: 16,
+    fontFamily: 'Manrope',
   },
   loginLink: {
     color: theme.colors.primary,
     fontSize: 16,
     fontWeight: 'bold',
     marginLeft: 5,
+    fontFamily: 'Manrope',
   },
   buttonDisabled: {
     opacity: 0.7,

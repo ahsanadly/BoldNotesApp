@@ -16,7 +16,7 @@ import {useNavigation} from '@react-navigation/native';
 import {useSelector, useDispatch} from 'react-redux';
 import {theme} from '../constants/THEME';
 import {RootState} from '../store';
-import {Note, setNotes} from '../store/slices/notesSlice';
+import {Note, setNotes, setTotalNotes} from '../store/slices/notesSlice';
 import {supabase} from '../lib/supabase';
 import moment from 'moment';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -24,7 +24,6 @@ import {usePostHog} from 'posthog-react-native';
 import {FONTS} from '../constants/fonts';
 import SettingsIcon from '../assets/Icons/Setting.png';
 import SearchIcon from '../assets/Icons/Search.png';
-import MicrophoneIcon from '../assets/Icons/Microphone.png';
 import NoRecordings from '../assets/Placeholders/NoRecordings.png';
 import Screen from '../components/Screen';
 import Chip from '../components/Chip';
@@ -35,6 +34,9 @@ import {useSubscription} from '../hooks/useSubscription';
 import Superwall from '@superwall/react-native-superwall';
 import * as Sentry from '@sentry/react-native';
 import {checkNoteCount} from '../lib/notes.counthelper';
+import {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import FloatingActionButtons from '../components/FloatingActionButtons';
+
 const EmptyState = () => {
   return (
     <View style={styles.emptyState}>
@@ -237,6 +239,7 @@ export default function NotesListScreen() {
         data: {userId: user?.id},
       });
       const totalCount = await checkNoteCount(user?.id);
+      dispatch(setTotalNotes(totalCount));
       refreshSubscription();
       if (totalCount) {
         setTotalRecordingsCreated(totalCount || 0);
@@ -388,72 +391,14 @@ export default function NotesListScreen() {
           }
         />
       )}
-      <View style={styles.floatingButtonsContainer}>
-        <TouchableOpacity
-          style={styles.microphoneIconContainer}
-          onPress={async () => {
-            try {
-              await refreshSubscription();
-              const totalCount = await checkNoteCount(user?.id);
-              if (isSubscribed || totalCount < 3) {
-                navigation.navigate('Recording' as never);
-              } else {
-                await Superwall.shared.register({
-                  placement: 'RecordNote',
-                });
-              }
-            } catch (error) {
-              console.error('Error navigating to recording:', error);
-              Sentry.captureException(error, {
-                tags: {
-                  component: 'notes-list',
-                  action: 'navigate-to-recording',
-                },
-                extra: {
-                  isSubscribed,
-                  noteCount: notes.length,
-                  totalRecordingsCreated,
-                },
-              });
-            }
-          }}>
-          <View style={styles.settingsIconContainer}>
-            <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
-          </View>
-          <Text style={styles.microphoneText}>Start Recording</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.uploadIconContainer}
-          onPress={async () => {
-            try {
-              await refreshSubscription();
-              const totalCount = await checkNoteCount(user?.id);
-              if (isSubscribed || totalCount < 3) {
-                navigation.navigate('FileUpload' as never);
-              } else {
-                await Superwall.shared.register({
-                  placement: 'RecordNote',
-                });
-              }
-            } catch (error) {
-              console.error('Error navigating to file upload:', error);
-              Sentry.captureException(error, {
-                tags: {
-                  component: 'notes-list',
-                  action: 'navigate-to-file-upload',
-                },
-                extra: {
-                  isSubscribed,
-                  noteCount: notes.length,
-                  totalRecordingsCreated,
-                },
-              });
-            }
-          }}>
-          <Icon name="file-upload" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-      </View>
+      <FloatingActionButtons
+        navigation={navigation as NativeStackNavigationProp<any>}
+        refreshSubscription={refreshSubscription}
+        user={user}
+        isSubscribed={isSubscribed}
+        notes={notes}
+        totalRecordingsCreated={totalRecordingsCreated}
+      />
       {/* Add the ShareNoteModal component */}
       <ShareNoteModal
         isVisible={isModalVisible}

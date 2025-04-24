@@ -56,6 +56,7 @@ const Settings = () => {
   const {language, notesLanguage} = useSelector(
     (state: RootState) => state.settings,
   );
+  const {totalNotes} = useSelector((state: RootState) => state.notes);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const [isNotesLanguageModalVisible, setIsNotesLanguageModalVisible] =
     useState(false);
@@ -444,8 +445,7 @@ const Settings = () => {
             <View style={styles.usageInfo}>
               <View style={styles.usageTextContainer}>
                 <Text style={styles.usageText}>
-                  Usage: {notes.length} of {isSubscribed ? 'Unlimited' : 3}{' '}
-                  notes
+                  Usage: {totalNotes} of {isSubscribed ? 'Unlimited' : 3} notes
                 </Text>
                 <Text style={styles.welcomeText}>Welcome to Bold Notes</Text>
               </View>
