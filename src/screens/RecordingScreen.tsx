@@ -21,6 +21,7 @@ import AudioRecorderPlayer, {
 import {useDispatch} from 'react-redux';
 import {updateTranscript} from '../store/slices/transcriptSlice';
 import {addNote} from '../store/slices/notesSlice';
+import {addLocalNote} from '../store/slices/localNotesSlice';
 import {theme} from '../constants/THEME';
 import RNFS from 'react-native-fs';
 import {useNavigation} from '@react-navigation/native';
@@ -41,6 +42,8 @@ import {generateSummary} from '../utils/generateGeminiSummary';
 import {transcribeText} from '../utils/transcriptionGenerator';
 import * as Sentry from '@sentry/react-native';
 import {incrementNoteCount} from '../lib/notes.counthelper';
+
+const __DEV__ = true;
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -228,14 +231,25 @@ export default function RecordingScreen({
       setIsProcessing(true);
       setProcessingProgress(10); // Start progress
       setProcessingMessage('Analyzing audio');
+
+      // Local variables to store data for potential local saving
+      let localAudioPath = '';
+      let localTranscript = savedTranscript;
+      let localSummary = '';
+      let localTitle = customTitle;
+      let localTranscriptionData: any[] = [];
+      let noteId = generateUUID();
+
       try {
         audioRecorderPlayer.removeRecordBackListener();
         const result = await audioRecorderPlayer.stopRecorder();
+        localAudioPath = result; // Save the local audio path
+
         await stopSpeechToText();
         setProcessingProgress(25); // Update progress
         setProcessingMessage('Creating summary of your recording');
 
-        const fileName = `${user?.id}/${generateUUID()}.m4a`;
+        const fileName = `${user?.id}/${noteId}.m4a`;
         setProcessingProgress(40); // Update progress
         setProcessingMessage('Processing audio file');
 
@@ -303,6 +317,7 @@ export default function RecordingScreen({
                 statusCode: storageError.statusCode,
                 fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
               });
+              throw storageError; // Throw to trigger local saving
             } else {
               // Only get the URL if upload was successful
               const {data: publicURL} = supabase.storage
@@ -326,6 +341,7 @@ export default function RecordingScreen({
               error: uploadError.message,
               fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
             });
+            throw uploadError; // Throw to trigger local saving
           }
 
           // Continue with transcription and other processing
@@ -346,6 +362,7 @@ export default function RecordingScreen({
                   speaker: item.speaker,
                 };
               });
+              localTranscriptionData = finalTranscript; // Save for local storage
             }
             const transcriptText = finalTranscript
               .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
@@ -359,6 +376,9 @@ export default function RecordingScreen({
                 transcriptText,
                 notesLanguage,
               );
+              localSummary = summary?.markdown || ''; // Save for local storage
+              localTitle = customTitle || summary?.heading || 'Untitled Note'; // Save for local storage
+
               setProcessingProgress(85);
               setProcessingMessage('Saving your note');
 
@@ -367,7 +387,7 @@ export default function RecordingScreen({
                   .from('notes')
                   .insert({
                     user_id: session?.user.id,
-                    title: customTitle || summary?.heading,
+                    title: localTitle,
                     text: savedTranscript,
                     summary: summary?.markdown,
                     audio_url: audioPublicUrl,
@@ -388,7 +408,6 @@ export default function RecordingScreen({
                   throw dbError;
                 }
                 await incrementNoteCount(session?.user.id);
-                setProcessingProgress(95);
                 setProcessingProgress(95);
                 setProcessingMessage('Done');
                 dispatch(
@@ -441,7 +460,7 @@ export default function RecordingScreen({
           });
           throw error;
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error('Full error:', error);
         Sentry.captureException(error, {
           tags: {
@@ -453,9 +472,74 @@ export default function RecordingScreen({
             hasTranscript: !!savedTranscript,
           },
         });
-        setIsProcessing(false);
-        setProcessingProgress(0);
-        Alert.alert('Error', 'Failed to save recording. Please try again.');
+
+        // Save the note locally when there's an error
+        try {
+          // Copy the audio file to app documents directory for persistence
+          const persistentPath = `${RNFS.DocumentDirectoryPath}/offline_recordings/${noteId}.m4a`;
+          const dirPath = `${RNFS.DocumentDirectoryPath}/offline_recordings`;
+
+          // Create directory if it doesn't exist
+          const dirExists = await RNFS.exists(dirPath);
+          if (!dirExists) {
+            await RNFS.mkdir(dirPath);
+          }
+
+          // Copy the file if it exists
+          if (localAudioPath && (await RNFS.exists(localAudioPath))) {
+            await RNFS.copyFile(localAudioPath, persistentPath);
+          }
+
+          // Create local note object
+          const localNote = {
+            id: noteId,
+            title: localTitle || '',
+            text: localTranscript,
+            summary: localSummary,
+            audio_path: persistentPath,
+            created_at: new Date().toISOString(),
+            duration: recordingDuration,
+            transcript: localTranscriptionData,
+            synced: false,
+          };
+
+          // Dispatch to Redux store
+          dispatch(addLocalNote(localNote));
+
+          posthog.capture('note_saved_locally', {
+            note_id: noteId,
+            error_type: error?.message,
+          });
+
+          setIsProcessing(false);
+          setProcessingProgress(0);
+
+          Alert.alert(
+            'Connection Issue',
+            'Your note has been saved locally. You can sync it later when your connection improves.',
+            [
+              {
+                text: 'OK',
+                onPress: () => {
+                  dispatch(updateTranscript(''));
+                  navigation.goBack();
+                },
+              },
+            ],
+          );
+        } catch (localSaveError) {
+          console.error('Error saving locally:', localSaveError);
+          Sentry.captureException(localSaveError, {
+            tags: {
+              component: 'recording-screen',
+              action: 'save-local-recording',
+            },
+          });
+
+          setIsProcessing(false);
+          setProcessingProgress(0);
+          Alert.alert('Error', 'Failed to save recording. Please try again.');
+        }
       }
     }
   };
@@ -496,6 +580,112 @@ export default function RecordingScreen({
     );
   };
 
+  // Add this function to simulate an error and test local saving
+  const testLocalSaving = async () => {
+    if (!recording) {
+      Alert.alert(
+        'Start Recording',
+        'Please start recording first to test local saving.',
+      );
+      return;
+    }
+
+    setRecording(false);
+
+    if (!savedTranscript || savedTranscript.trim().length === 0) {
+      Alert.alert(
+        'No Speech Detected',
+        'Please record some speech before testing local saving.',
+      );
+      return;
+    }
+
+    setIsProcessing(true);
+    setProcessingProgress(10);
+    setProcessingMessage('Simulating error for testing...');
+
+    // Local variables to store data
+    let localAudioPath = '';
+    let localTranscript = savedTranscript;
+    let localTitle = customTitle || '';
+    let noteId = generateUUID();
+
+    try {
+      audioRecorderPlayer.removeRecordBackListener();
+      const result = await audioRecorderPlayer.stopRecorder();
+      localAudioPath = result;
+
+      await stopSpeechToText();
+
+      // Simulate error after a short delay
+      setTimeout(async () => {
+        try {
+          // Copy the audio file to app documents directory for persistence
+          const persistentPath = `${RNFS.DocumentDirectoryPath}/offline_recordings/${noteId}.m4a`;
+          const dirPath = `${RNFS.DocumentDirectoryPath}/offline_recordings`;
+
+          // Create directory if it doesn't exist
+          const dirExists = await RNFS.exists(dirPath);
+          if (!dirExists) {
+            await RNFS.mkdir(dirPath);
+          }
+
+          // Copy the file if it exists
+          if (localAudioPath && (await RNFS.exists(localAudioPath))) {
+            await RNFS.copyFile(localAudioPath, persistentPath);
+          }
+
+          // Create local note object
+          const localNote = {
+            id: noteId,
+            title: localTitle,
+            text: localTranscript,
+            summary: '',
+            audio_path: persistentPath,
+            created_at: new Date().toISOString(),
+            duration: recordingDuration,
+            transcript: [],
+            synced: false,
+          };
+
+          // Dispatch to Redux store
+          dispatch(addLocalNote(localNote));
+
+          posthog.capture('test_note_saved_locally', {
+            note_id: noteId,
+          });
+
+          setIsProcessing(false);
+          setProcessingProgress(0);
+
+          Alert.alert(
+            'Test: Connection Issue',
+            'Your note has been saved locally for testing. You can sync it later.',
+            [
+              {
+                text: 'OK',
+                onPress: () => {
+                  dispatch(updateTranscript(''));
+                  navigation.goBack();
+                },
+              },
+            ],
+          );
+        } catch (localSaveError) {
+          console.error('Error in test local save:', localSaveError);
+          setIsProcessing(false);
+          setProcessingProgress(0);
+          Alert.alert('Error', 'Failed to save test recording locally.');
+        }
+      }, 2000);
+    } catch (error) {
+      console.error('Error in test function:', error);
+      setIsProcessing(false);
+      setProcessingProgress(0);
+      Alert.alert('Error', 'Test failed. Please try again.');
+    }
+  };
+
   return (
     <>
       {isProcessing ? (
@@ -511,6 +701,16 @@ export default function RecordingScreen({
             disabled={isProcessing}
             showRightComponent={false}
           />
+
+          {/* Add test button in development mode */}
+          {__DEV__ && (
+            <TouchableOpacity
+              style={styles.testButton}
+              onPress={testLocalSaving}>
+              <Text style={styles.testButtonText}>Test Local Save</Text>
+            </TouchableOpacity>
+          )}
+
           <View style={styles.rippleContainer}>
             <Ripple isActive={recording} />
           </View>
@@ -813,6 +1013,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#333',
     lineHeight: 24,
+  },
+  testButton: {
+    position: 'absolute',
+    top: 100,
+    right: 20,
+    backgroundColor: '#FF5722',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    zIndex: 100,
+  },
+  testButtonText: {
+    color: '#FFFFFF',
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontSize: 12,
   },
 });
 

@@ -6,7 +6,7 @@ import authReducer from './slices/authSlice';
 import notesReducer from './slices/notesSlice';
 import settingsReducer from './slices/settingsSlice';
 import subscriptionReducer from './slices/subscriptionSlice';
-
+import localNotesReducer from './slices/localNotesSlice';
 const authPersistConfig = {
   key: 'auth',
   storage: AsyncStorage,
@@ -27,6 +27,11 @@ const settingsPersistConfig = {
   storage: AsyncStorage,
 };
 
+const localNotesPersistConfig = {
+  key: 'localNotes',
+  storage: AsyncStorage,
+};
+
 const persistedAuthReducer = persistReducer(authPersistConfig, authReducer);
 const persistedTranscriptReducer = persistReducer(
   transcriptPersistConfig,
@@ -37,6 +42,10 @@ const persistedSettingsReducer = persistReducer(
   settingsPersistConfig,
   settingsReducer,
 );
+const persistedLocalNotesReducer = persistReducer(
+  localNotesPersistConfig,
+  localNotesReducer,
+);
 
 const rootReducer = {
   auth: persistedAuthReducer,
@@ -44,6 +53,7 @@ const rootReducer = {
   notes: persistedNotesReducer,
   settings: persistedSettingsReducer,
   subscription: subscriptionReducer,
+  localNotes: persistedLocalNotesReducer,
 };
 
 export const store = configureStore({

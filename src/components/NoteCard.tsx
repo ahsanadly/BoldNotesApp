@@ -6,10 +6,12 @@ import {
   TouchableOpacity,
   Image,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import {Swipeable, RectButton} from 'react-native-gesture-handler';
 import {FONTS} from '../constants/fonts';
-
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {theme} from '../constants/THEME';
 import MicrophoneIcon from '../assets/Icons/MicGreen.png';
 import ShareIcon from '../assets/Icons/Share.png';
 import TrashIcon from '../assets/Icons/Bin.png';
@@ -20,6 +22,9 @@ interface SwipeableNoteCardProps {
   onPress: () => void;
   onShare?: () => void;
   onDelete?: () => void;
+  isLocalNote?: boolean;
+  isLoading?: boolean;
+  transcript?: string;
 }
 
 const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
@@ -28,6 +33,9 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
   onPress,
   onShare,
   onDelete,
+  isLocalNote,
+  isLoading,
+  transcript,
 }) => {
   const swipeableRef = useRef<Swipeable>(null);
 
@@ -43,23 +51,6 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
           onPress={() => {
             closeSwipeable();
             onDelete?.();
-            // if (onDelete) {
-            //   Alert.alert(
-            //     'Delete Note',
-            //     'Are you sure you want to delete this note?',
-            //     [
-            //       {
-            //         text: 'Cancel',
-            //         style: 'cancel',
-            //       },
-            //       {
-            //         text: 'Delete',
-            //         style: 'destructive',
-            //         onPress: onDelete,
-            //       },
-            //     ],
-            //   );
-            // }
           }}>
           <Image source={TrashIcon} style={styles.actionIcon} />
           <Text style={styles.actionText}>Delete</Text>
@@ -83,24 +74,59 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
           <View style={styles.gapContent}>
             <View style={styles.content}>
               <View style={styles.iconContainer}>
-                <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
-                <Text style={styles.title} numberOfLines={1}>
+                {isLocalNote ? (
+                  <Icon
+                    name="sync-off"
+                    size={25}
+                    color="#FF6B6B"
+                    style={styles.syncIcon}
+                  />
+                ) : (
+                  <Image
+                    source={MicrophoneIcon}
+                    style={styles.microphoneIcon}
+                  />
+                )}
+                <Text
+                  style={[styles.title, isLocalNote && styles.localNoteTitle]}>
                   {title.length > 25 ? title.slice(0, 25) + '...' : title}
                 </Text>
               </View>
-              <TouchableOpacity
-                style={styles.shareButton}
-                onPress={() => {
-                  if (onShare) {
-                    onShare();
-                  }
-                }}
-                hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-                <Image source={ShareIcon} style={styles.shareIcon} />
-              </TouchableOpacity>
+              {isLocalNote ? (
+                isLoading ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={theme.colors.primary}
+                  />
+                ) : (
+                  <TouchableOpacity onPress={onPress}>
+                    <Icon
+                      name="chevron-right"
+                      size={25}
+                      color="#FF6B6B"
+                      style={styles.settingsIcon}
+                    />
+                  </TouchableOpacity>
+                )
+              ) : (
+                <TouchableOpacity
+                  style={styles.shareButton}
+                  onPress={() => {
+                    if (onShare) {
+                      onShare();
+                    }
+                  }}
+                  hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                  <Image source={ShareIcon} style={styles.shareIcon} />
+                </TouchableOpacity>
+              )}
             </View>
             <View style={styles.textContainer}>
-              <Text style={styles.date}>{date}</Text>
+              {isLocalNote ? (
+                <Text style={styles.date}>{transcript}</Text>
+              ) : (
+                <Text style={styles.date}>{date}</Text>
+              )}
             </View>
           </View>
         </TouchableOpacity>
@@ -199,6 +225,26 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontFamily: FONTS?.INTER?.MEDIUM || 'System',
+  },
+  localNoteTitle: {
+    color: '#FF6B6B',
+  },
+  syncIcon: {
+    marginRight: 4,
+  },
+  optionsButton: {
+    backgroundColor: '#FF6B6B',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+  },
+  optionsButtonText: {
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontSize: 12,
+    color: '#FFFFFF',
+  },
+  settingsIcon: {
+    marginRight: 4,
   },
 });
 

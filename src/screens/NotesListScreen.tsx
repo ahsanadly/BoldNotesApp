@@ -17,7 +17,11 @@ import {useSelector, useDispatch} from 'react-redux';
 import {theme} from '../constants/THEME';
 import {RootState} from '../store';
 import {Note, setNotes, setTotalNotes} from '../store/slices/notesSlice';
-import {supabase} from '../lib/supabase';
+import {
+  removeLocalNote,
+  updateLocalNote,
+} from '../store/slices/localNotesSlice';
+import {checkAuthStatus, supabase} from '../lib/supabase';
 import moment from 'moment';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {usePostHog} from 'posthog-react-native';
@@ -33,10 +37,15 @@ import ShareNoteModal from '../components/ShareNoteModal';
 import {useSubscription} from '../hooks/useSubscription';
 import Superwall from '@superwall/react-native-superwall';
 import * as Sentry from '@sentry/react-native';
-import {checkNoteCount} from '../lib/notes.counthelper';
+import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import FloatingActionButtons from '../components/FloatingActionButtons';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import RNFS from 'react-native-fs';
+import {decode} from 'base64-arraybuffer';
+import {generateSummary} from '../utils/generateGeminiSummary';
+import {transcribeText} from '../utils/transcriptionGenerator';
+import {addNote} from '../store/slices/notesSlice';
 
 const EmptyState = () => {
   return (
@@ -76,6 +85,14 @@ export default function NotesListScreen() {
   } = useShareNote();
   const [totalRecordingsCreated, setTotalRecordingsCreated] = useState(0);
   const {trackEvent} = useMarketingServiceHooks();
+  const localNotes = useSelector((state: RootState) => state.localNotes.notes);
+  const [resyncingNoteId, setResyncingNoteId] = useState<string | null>(null);
+  const [downloadingAudioId, setDownloadingAudioId] = useState<string | null>(
+    null,
+  );
+  const notesLanguage = useSelector(
+    (state: RootState) => state.settings.notesLanguage,
+  );
 
   useEffect(() => {
     posthog.capture('page_view', {page: 'Notes Screen'});
@@ -155,7 +172,54 @@ export default function NotesListScreen() {
     );
   };
 
-  const renderItem = ({item}: {item: Note}) => {
+  const renderItem = ({
+    item,
+    isLocalNote = false,
+  }: {
+    item: Note | any;
+    isLocalNote?: boolean;
+  }) => {
+    if (isLocalNote) {
+      return (
+        <SwipeableNoteCard
+          title={item.title ? item.title : 'Unsynced Note'}
+          date={moment(item.created_at).format('Do MMM, YYYY')}
+          isLocalNote={true}
+          transcript={item.text.substring(0, 50) + '...'}
+          onPress={() => {
+            Alert.alert(
+              'Unsaved Note',
+              'This note was not saved to the cloud. What would you like to do?',
+              [
+                {
+                  text: 'Sync Now',
+                  onPress: () => handleResyncNote(item),
+                },
+                {
+                  text: 'Delete Note',
+                  style: 'destructive',
+                  onPress: () => deleteLocalNote(item.id),
+                },
+                {
+                  text: 'Download Audio Only',
+                  onPress: () => downloadAudioOnly(item),
+                },
+                {
+                  text: 'Cancel',
+                  style: 'cancel',
+                },
+              ],
+            );
+          }}
+          onShare={() => {}} // Empty function as we don't need share for local notes
+          onDelete={() => deleteLocalNote(item.id)}
+          isLoading={
+            resyncingNoteId === item.id || downloadingAudioId === item.id
+          }
+        />
+      );
+    }
+
     return (
       <SwipeableNoteCard
         title={item.title}
@@ -265,7 +329,7 @@ export default function NotesListScreen() {
   useEffect(() => {
     fetchNotes();
     fetchTotalRecordingsCount();
-  }, [user, fetchNotes, fetchTotalRecordingsCount]);
+  }, [user, fetchNotes, fetchTotalRecordingsCount, notes.length]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -283,6 +347,313 @@ export default function NotesListScreen() {
         note.text.toLowerCase().includes(query),
     );
   }, [notes, searchQuery]);
+
+  const handleResyncNote = async (localNote: any) => {
+    try {
+      setResyncingNoteId(localNote.id);
+
+      // Track resync attempt
+      Sentry.addBreadcrumb({
+        category: 'notes',
+        message: 'Note resync initiated',
+        level: 'info',
+        data: {noteId: localNote.id},
+      });
+
+      posthog.capture('note_resync_attempt', {
+        note_id: localNote.id,
+      });
+
+      // Check if user is authenticated
+      const session = await checkAuthStatus();
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      // Check if audio file exists
+      const audioExists = await RNFS.exists(localNote.audio_path);
+      if (!audioExists) {
+        throw new Error('Audio file not found');
+      }
+
+      // Upload the audio file
+      const audioData = await RNFS.readFile(localNote.audio_path, 'base64');
+      const fileName = `${user?.id}/${localNote.id}.m4a`;
+
+      const {error: storageError} = await supabase.storage
+        .from('audio-recordings')
+        .upload(fileName, decode(audioData), {
+          contentType: 'audio/m4a',
+          cacheControl: '3600',
+          upsert: false,
+        });
+
+      if (storageError) {
+        throw storageError;
+      }
+
+      // Get the public URL
+      const {data: publicURL} = supabase.storage
+        .from('audio-recordings')
+        .getPublicUrl(fileName);
+
+      const audioPublicUrl = publicURL.publicUrl;
+
+      // If we don't have a transcript or summary, generate them
+      let finalTranscript = localNote.transcript || [];
+      let summary;
+      let title;
+
+      if (!localNote.transcript || localNote.transcript.length === 0) {
+        const transcription = await transcribeText(audioPublicUrl);
+        if (
+          transcription &&
+          transcription.utterances &&
+          transcription.utterances.length > 0
+        ) {
+          finalTranscript = transcription.utterances.map((item: any) => {
+            return {
+              text: item.text,
+              speaker: item.speaker,
+            };
+          });
+
+          const transcriptText = finalTranscript
+            .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
+            .join('\n\n');
+
+          if (!localNote.summary) {
+            const summaryResult = await generateSummary(
+              transcriptText,
+              notesLanguage,
+            );
+            summary = summaryResult?.markdown || '';
+            title =
+              summaryResult?.heading || localNote.title || 'Untitled Note';
+          }
+        }
+      }
+
+      // Save to database
+      const {data: noteData, error: dbError} = await supabase
+        .from('notes')
+        .insert({
+          user_id: session?.user.id,
+          title: title,
+          text: localNote.text,
+          summary: summary,
+          audio_url: audioPublicUrl,
+          duration: localNote.duration,
+          transcript: finalTranscript,
+        })
+        .select()
+        .single();
+
+      if (dbError) {
+        throw dbError;
+      }
+
+      // Increment note count if needed
+      await incrementNoteCount(session?.user.id);
+
+      // Add to Redux store
+      dispatch(
+        addNote({
+          id: noteData.id,
+          title: noteData.title,
+          text: noteData.text,
+          audio_url: audioPublicUrl,
+          created_at: noteData.created_at,
+          duration: noteData.duration,
+          summary: noteData.summary,
+          transcript: finalTranscript,
+        }),
+      );
+
+      // Remove from local notes
+      dispatch(removeLocalNote(localNote.id));
+
+      // Track successful resync
+      posthog.capture('note_resync_success', {
+        note_id: localNote.id,
+        new_note_id: noteData.id,
+      });
+
+      Alert.alert(
+        'Success',
+        'Your note has been successfully synced to the cloud.',
+        [{text: 'OK'}],
+      );
+
+      // Refresh notes list
+      fetchNotes();
+      fetchTotalRecordingsCount();
+    } catch (error: any) {
+      console.error('Error resyncing note:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'notes-list',
+          action: 'resync-note',
+        },
+        extra: {
+          noteId: localNote.id,
+        },
+      });
+
+      posthog.capture('note_resync_failed', {
+        note_id: localNote.id,
+        error: error?.message,
+      });
+
+      Alert.alert(
+        'Sync Failed',
+        'Failed to sync your note. Please try again later.',
+        [{text: 'OK'}],
+      );
+    } finally {
+      setResyncingNoteId(null);
+    }
+  };
+
+  const deleteLocalNote = (noteId: string) => {
+    Alert.alert(
+      'Delete Local Note',
+      'Are you sure you want to delete this unsynced note? This action cannot be undone.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              // Get the note to access its audio path
+              const noteToDelete = localNotes.find(note => note.id === noteId);
+
+              if (noteToDelete && noteToDelete.audio_path) {
+                // Delete the audio file if it exists
+                const audioExists = await RNFS.exists(noteToDelete.audio_path);
+                if (audioExists) {
+                  await RNFS.unlink(noteToDelete.audio_path);
+                }
+              }
+
+              // Remove from Redux store
+              dispatch(removeLocalNote(noteId));
+
+              posthog.capture('local_note_deleted', {
+                note_id: noteId,
+              });
+            } catch (error) {
+              console.error('Error deleting local note:', error);
+              Sentry.captureException(error, {
+                tags: {
+                  component: 'notes-list',
+                  action: 'delete-local-note',
+                },
+                extra: {
+                  noteId,
+                },
+              });
+              Alert.alert(
+                'Error',
+                'Failed to delete the note. Please try again.',
+              );
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const downloadAudioOnly = async (localNote: any) => {
+    try {
+      setDownloadingAudioId(localNote.id);
+
+      // Check if audio file exists
+      const audioExists = await RNFS.exists(localNote.audio_path);
+      if (!audioExists) {
+        throw new Error('Audio file not found');
+      }
+
+      // Define destination path in Downloads folder
+      const downloadPath = Platform.select({
+        ios: `${RNFS.DocumentDirectoryPath}/Downloads`,
+        android: `${RNFS.DownloadDirectoryPath}`,
+      });
+
+      // Create Downloads directory if it doesn't exist (iOS only)
+      if (Platform.OS === 'ios') {
+        const dirExists = await RNFS.exists(downloadPath);
+        if (!dirExists) {
+          await RNFS.mkdir(downloadPath);
+        }
+      }
+
+      // Generate a filename with timestamp
+      const timestamp = moment().format('YYYYMMDD_HHmmss');
+      const destPath = `${downloadPath}/recording_${timestamp}.m4a`;
+
+      // Copy the file
+      await RNFS.copyFile(localNote.audio_path, destPath);
+
+      posthog.capture('local_note_audio_downloaded', {
+        note_id: localNote.id,
+      });
+
+      Alert.alert(
+        'Download Complete',
+        Platform.OS === 'ios'
+          ? 'Audio saved to app Documents/Downloads folder'
+          : 'Audio saved to your Downloads folder',
+        [{text: 'OK'}],
+      );
+    } catch (error) {
+      console.error('Error downloading audio:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'notes-list',
+          action: 'download-local-audio',
+        },
+        extra: {
+          noteId: localNote.id,
+        },
+      });
+
+      Alert.alert(
+        'Download Failed',
+        'Failed to download the audio file. Please try again.',
+        [{text: 'OK'}],
+      );
+    } finally {
+      setDownloadingAudioId(null);
+    }
+  };
+
+  // Add this computed value to check if we have any notes (local or cloud)
+  const hasAnyNotes = useMemo(() => {
+    return filteredNotes.length > 0 || localNotes.length > 0;
+  }, [filteredNotes.length, localNotes.length]);
+
+  // Create a custom EmptyState component that checks for local notes
+  const EmptyStateComponent = () => {
+    // Only show empty state if there are no notes at all (local or cloud)
+    if (localNotes.length > 0) {
+      return null;
+    }
+
+    return (
+      <View style={styles.emptyState}>
+        <Image source={NoRecordings} style={styles.noRecordingIcon} />
+        <Text style={styles.emptyStateTitle}>No recordings yet</Text>
+        <Text style={styles.emptyStateText}>
+          Tap the button below to start recording
+        </Text>
+      </View>
+    );
+  };
 
   return (
     <Screen style={styles.container}>
@@ -348,45 +719,53 @@ export default function NotesListScreen() {
         </View> */}
       </View>
 
-      <View style={styles.searchContainer}>
-        <Image source={SearchIcon} style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search files"
-          value={searchQuery}
-          placeholderTextColor="#4E4E4E"
-          onChangeText={setSearchQuery}
-        />
-        {searchQuery.length > 0 && (
-          <TouchableOpacity
-            onPress={() => setSearchQuery('')}
-            style={styles.clearButton}>
-            <Icon name="close" size={20} color="#666" />
-          </TouchableOpacity>
-        )}
+      <View style={styles.searchWrapper}>
+        <View style={styles.searchContainer}>
+          <Image source={SearchIcon} style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search notes"
+            placeholderTextColor="#71717A"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setSearchQuery('')}
+              style={styles.clearButton}>
+              <Icon name="close" size={20} color="#666" />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
-      {filteredNotes.length > 0 && (
+
+      {/* Only show welcome message if we have any notes */}
+      {hasAnyNotes && (
         <View style={styles.topContainer}>
           <Text style={styles.welcomeText}>Welcome to Boldnotes</Text>
           <Chip label="All Notes" count={filteredNotes.length} />
         </View>
       )}
+
       {isLoading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
       ) : (
         <FlatList
-          data={filteredNotes}
-          renderItem={renderItem}
-          keyExtractor={item => item.id}
-          scrollEnabled={filteredNotes.length > 0}
+          data={[
+            ...localNotes.map(note => ({...note, isLocal: true})),
+            ...filteredNotes,
+          ]}
+          renderItem={({item}) => renderItem({item, isLocalNote: item.isLocal})}
+          keyExtractor={item => (item.isLocal ? `local-${item.id}` : item.id)}
+          scrollEnabled={hasAnyNotes}
           contentContainerStyle={[
             styles.listContainer,
-            filteredNotes.length === 0 && styles.emptyListContainer,
+            !hasAnyNotes && styles.emptyListContainer,
             {paddingBottom: 130},
           ]}
-          ListEmptyComponent={<EmptyState />}
+          ListEmptyComponent={<EmptyStateComponent />}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -661,5 +1040,89 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 3,
+  },
+  localNotesSection: {
+    marginTop: 10,
+    marginBottom: 16,
+    backgroundColor: '#FFF8F8',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FFE5E5',
+    overflow: 'hidden',
+  },
+  localNotesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    backgroundColor: '#FFEFEF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#FFE5E5',
+  },
+  localNotesTitle: {
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontSize: 14,
+    color: '#FF6B6B',
+    marginLeft: 8,
+  },
+  localNotesList: {
+    padding: 8,
+  },
+  localNoteContainer: {
+    padding: 8,
+    paddingTop: 4,
+  },
+  localNoteCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#FFE5E5',
+  },
+  localNoteHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  localNoteTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  syncIcon: {
+    marginRight: 6,
+  },
+  localNoteTitle: {
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontSize: 14,
+    color: '#212636',
+    flex: 1,
+  },
+  localNoteDate: {
+    fontFamily: FONTS.MANROPE.REGULAR,
+    fontSize: 12,
+    color: '#71717A',
+  },
+  localNoteText: {
+    fontFamily: FONTS.MANROPE.REGULAR,
+    fontSize: 12,
+    color: '#4E4E4E',
+    marginBottom: 8,
+  },
+  localNoteActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  resyncButton: {
+    backgroundColor: '#FF6B6B',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+  },
+  resyncButtonText: {
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontSize: 12,
+    color: '#FFFFFF',
   },
 });
