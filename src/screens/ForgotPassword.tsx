@@ -77,7 +77,7 @@ export default function ForgotPasswordScreen({navigation}: Props) {
 
       // Navigate back to login after a delay
       setTimeout(() => {
-        navigation.navigate('Login' as never);
+        navigation.replace('Intro' as never);
       }, 2000);
     } catch (error: any) {
       Sentry.captureException(error, {
@@ -151,7 +151,7 @@ export default function ForgotPasswordScreen({navigation}: Props) {
 
       <TouchableOpacity
         style={styles.linkButton}
-        onPress={() => navigation.navigate('Login')}
+        onPress={() => navigation.goBack()}
         disabled={loading}>
         <Text style={styles.linkText}>Back to Login</Text>
       </TouchableOpacity>
