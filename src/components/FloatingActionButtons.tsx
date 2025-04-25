@@ -45,7 +45,7 @@ const FloatingActionButtons = ({
       setIsRecordingLoading(true);
       await refreshSubscription();
       if (isSubscribed) {
-        navigation.navigate('FileUpload' as never);
+        navigation.navigate('Recording' as never);
         return;
       }
       const totalCount = await checkNoteCount(user?.id ?? '');

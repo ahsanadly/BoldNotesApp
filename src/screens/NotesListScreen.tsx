@@ -246,12 +246,12 @@ export default function NotesListScreen() {
       setIsLoading(true);
 
       // Track notes fetch attempt
-      Sentry.addBreadcrumb({
-        category: 'notes',
-        message: 'Fetching notes',
-        level: 'info',
-        data: {userId: user?.id},
-      });
+      // Sentry.addBreadcrumb({
+      //   category: 'notes',
+      //   message: 'Fetching notes',
+      //   level: 'info',
+      //   data: {userId: user?.id},
+      // });
 
       const {data, error} = await supabase
         .from('notes')
@@ -267,15 +267,15 @@ export default function NotesListScreen() {
         dispatch(setNotes(data));
 
         // Track successful notes fetch
-        Sentry.addBreadcrumb({
-          category: 'notes',
-          message: 'Notes fetched successfully',
-          level: 'info',
-          data: {
-            userId: user?.id,
-            noteCount: data.length,
-          },
-        });
+        // Sentry.addBreadcrumb({
+        //   category: 'notes',
+        //   message: 'Notes fetched successfully',
+        //   level: 'info',
+        //   data: {
+        //     userId: user?.id,
+        //     noteCount: data.length,
+        //   },
+        // });
       }
     } catch (error) {
       console.error('Error fetching notes:', error);

@@ -43,8 +43,6 @@ import {transcribeText} from '../utils/transcriptionGenerator';
 import * as Sentry from '@sentry/react-native';
 import {incrementNoteCount} from '../lib/notes.counthelper';
 
-const __DEV__ = true;
-
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
 }
@@ -703,13 +701,13 @@ export default function RecordingScreen({
           />
 
           {/* Add test button in development mode */}
-          {__DEV__ && (
+          {/* {__DEV__ && (
             <TouchableOpacity
               style={styles.testButton}
               onPress={testLocalSaving}>
               <Text style={styles.testButtonText}>Test Local Save</Text>
             </TouchableOpacity>
-          )}
+          )} */}
 
           <View style={styles.rippleContainer}>
             <Ripple isActive={recording} />
