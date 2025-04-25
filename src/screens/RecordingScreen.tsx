@@ -74,7 +74,6 @@ export default function RecordingScreen({
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
-  const [processingMessage, setProcessingMessage] = useState('Uploading...');
   const [recordingDuration, setRecordingDuration] = useState(0);
   const [customTitle, setCustomTitle] = useState('');
   const notesLanguage = useSelector(
@@ -82,6 +81,32 @@ export default function RecordingScreen({
   );
 
   const scrollViewRef = React.useRef<ScrollView>(null);
+
+  // Update the initial state to clearly mark only the first step as current
+  const [processingSteps, setProcessingSteps] = useState([
+    {label: 'Processing Your Recording', completed: false, current: true},
+    {label: 'Creating Transcript', completed: false, current: false},
+    {label: 'Creating Summary', completed: false, current: false},
+    {label: 'Saving Notes', completed: false, current: false},
+  ]);
+
+  // Modify the updateProcessingStep function to be more explicit
+  const updateProcessingStep = (stepIndex: number) => {
+    setProcessingSteps(prevSteps => {
+      return prevSteps.map((step, index) => {
+        if (index < stepIndex) {
+          // Previous steps are completed
+          return {...step, completed: true, current: false};
+        } else if (index === stepIndex) {
+          // Current step is active but not completed
+          return {...step, completed: false, current: true};
+        } else {
+          // Future steps are neither completed nor current
+          return {...step, completed: false, current: false};
+        }
+      });
+    });
+  };
 
   useEffect(() => {
     if (scrollViewRef.current && savedTranscript) {
@@ -226,9 +251,16 @@ export default function RecordingScreen({
         return;
       }
 
+      // Reset processing steps to initial state
+      setProcessingSteps([
+        {label: 'Processing Your Recording', completed: false, current: true},
+        {label: 'Creating Transcript', completed: false, current: false},
+        {label: 'Creating Summary', completed: false, current: false},
+        {label: 'Saving Notes', completed: false, current: false},
+      ]);
+
       setIsProcessing(true);
-      setProcessingProgress(10); // Start progress
-      setProcessingMessage('Analyzing audio');
+      setProcessingProgress(10);
 
       // Local variables to store data for potential local saving
       let localAudioPath = '';
@@ -244,12 +276,10 @@ export default function RecordingScreen({
         localAudioPath = result; // Save the local audio path
 
         await stopSpeechToText();
-        setProcessingProgress(25); // Update progress
-        setProcessingMessage('Creating summary of your recording');
+        setProcessingProgress(25);
 
         const fileName = `${user?.id}/${noteId}.m4a`;
-        setProcessingProgress(40); // Update progress
-        setProcessingMessage('Processing audio file');
+        setProcessingProgress(40);
 
         // Initialize publicURL as undefined
         let audioPublicUrl;
@@ -269,8 +299,7 @@ export default function RecordingScreen({
             );
             throw new Error('Authentication required');
           }
-          setProcessingProgress(50); // Update progress
-          setProcessingMessage('Uploading audio file');
+          setProcessingProgress(50);
 
           // Try to upload the audio file
           try {
@@ -342,9 +371,9 @@ export default function RecordingScreen({
             throw uploadError; // Throw to trigger local saving
           }
 
-          // Continue with transcription and other processing
+          // After upload is complete, move to transcript step
           setProcessingProgress(65);
-          setProcessingMessage('Creating transcript');
+          updateProcessingStep(1);
 
           try {
             const transcription = await transcribeText(audioPublicUrl);
@@ -367,7 +396,7 @@ export default function RecordingScreen({
               .join('\n\n');
 
             setProcessingProgress(75);
-            setProcessingMessage('Processing your summary');
+            updateProcessingStep(2);
 
             try {
               const summary = await generateSummary(
@@ -378,7 +407,7 @@ export default function RecordingScreen({
               localTitle = customTitle || summary?.heading || 'Untitled Note'; // Save for local storage
 
               setProcessingProgress(85);
-              setProcessingMessage('Saving your note');
+              updateProcessingStep(3);
 
               try {
                 const {data: noteData, error: dbError} = await supabase
@@ -405,29 +434,23 @@ export default function RecordingScreen({
                   });
                   throw dbError;
                 }
-                await incrementNoteCount(session?.user.id);
-                setProcessingProgress(95);
-                setProcessingMessage('Done');
+
+                // Add the note to Redux store
                 dispatch(
                   addNote({
                     id: noteData.id,
-                    title: noteData.title,
-                    text: noteData.text,
+                    title: localTitle,
+                    text: savedTranscript,
+                    summary: summary?.markdown,
                     audio_url: audioPublicUrl,
                     created_at: noteData.created_at,
-                    duration: noteData.duration,
-                    summary: noteData.summary,
+                    duration: recordingDuration,
                     transcript: finalTranscript,
                   }),
                 );
-                posthog.capture('note_created', {
-                  note_id: noteData.id,
-                  note_title: noteData.title,
-                  note_duration: noteData.duration,
-                  has_audio: !!audioPublicUrl,
-                });
 
-                setProcessingProgress(100);
+                await incrementNoteCount(session?.user.id);
+                setProcessingProgress(95);
 
                 setTimeout(() => {
                   dispatch(updateTranscript(''));
@@ -600,7 +623,6 @@ export default function RecordingScreen({
 
     setIsProcessing(true);
     setProcessingProgress(10);
-    setProcessingMessage('Simulating error for testing...');
 
     // Local variables to store data
     let localAudioPath = '';
@@ -689,7 +711,8 @@ export default function RecordingScreen({
       {isProcessing ? (
         <ProcessingLoader
           progress={processingProgress}
-          message={processingMessage}
+          steps={processingSteps}
+          subMessage="You can leave the app open, we will notify you when the analysis is done"
         />
       ) : (
         <ImageBackground source={RecordingBackground} style={styles.container}>
@@ -701,9 +724,9 @@ export default function RecordingScreen({
           />
 
           {/* Add test button in development mode */}
-          <TouchableOpacity style={styles.testButton} onPress={testLocalSaving}>
+          {/* <TouchableOpacity style={styles.testButton} onPress={testLocalSaving}>
             <Text style={styles.testButtonText}>Test Local Save</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
 
           <View style={styles.rippleContainer}>
             <Ripple isActive={recording} />

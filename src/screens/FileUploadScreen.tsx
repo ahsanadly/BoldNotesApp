@@ -42,15 +42,11 @@ export default function FileUploadScreen() {
   const navigation = useNavigation();
   const posthog = usePostHog();
   const user = useSelector((state: RootState) => state.auth.user);
-
-  // Get language settings from Redux
   const language = useSelector((state: RootState) => state.settings.language);
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
-
   const [customTitle, setCustomTitle] = useState('');
-  const [selectedFile, setSelectedFile] = useState<any>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
   const [processingMessage, setProcessingMessage] = useState('');
@@ -61,6 +57,32 @@ export default function FileUploadScreen() {
   const [selectedAudioLanguage, setSelectedAudioLanguage] = useState(language);
   const [selectedSummaryLanguage, setSelectedSummaryLanguage] =
     useState(notesLanguage);
+
+  // Add processing steps state
+  const [processingSteps, setProcessingSteps] = useState([
+    {label: 'Processing Your File', completed: false, current: true},
+    {label: 'Creating Transcript', completed: false, current: false},
+    {label: 'Creating Summary', completed: false, current: false},
+    {label: 'Saving Notes', completed: false, current: false},
+  ]);
+
+  // Add function to update processing steps
+  const updateProcessingStep = (stepIndex: number) => {
+    setProcessingSteps(prevSteps => {
+      return prevSteps.map((step, index) => {
+        if (index < stepIndex) {
+          // Previous steps are completed
+          return {...step, completed: true, current: false};
+        } else if (index === stepIndex) {
+          // Current step is active but not completed
+          return {...step, completed: false, current: true};
+        } else {
+          // Future steps are neither completed nor current
+          return {...step, completed: false, current: false};
+        }
+      });
+    });
+  };
 
   useEffect(() => {
     posthog.capture('page_view', {page: 'File Upload Screen'});
@@ -85,7 +107,7 @@ export default function FileUploadScreen() {
         RNFS.CachesDirectoryPath
       }/${generateUUID()}.${extension}`;
       await RNFS.copyFile(originalUri, destPath);
-      setSelectedFile({
+      handleUpload({
         ...result[0],
         fileUri: destPath,
       });
@@ -124,11 +146,19 @@ export default function FileUploadScreen() {
     });
   };
 
-  const handleUpload = async () => {
+  const handleUpload = async (selectedFile: any) => {
     if (!selectedFile) {
       Alert.alert('No File Selected', 'Please select an audio file to upload.');
       return;
     }
+
+    // Reset processing steps to initial state
+    setProcessingSteps([
+      {label: 'Processing Your File', completed: false, current: true},
+      {label: 'Creating Transcript', completed: false, current: false},
+      {label: 'Creating Summary', completed: false, current: false},
+      {label: 'Saving Notes', completed: false, current: false},
+    ]);
 
     setIsProcessing(true);
     setProcessingProgress(10);
@@ -226,6 +256,7 @@ export default function FileUploadScreen() {
 
         setProcessingProgress(60);
         setProcessingMessage('Creating transcript...');
+        updateProcessingStep(1); // Move to transcript step
 
         // Transcribe the audio
         const transcription = await transcribeText(
@@ -253,6 +284,7 @@ export default function FileUploadScreen() {
 
         setProcessingProgress(75);
         setProcessingMessage('Generating summary...');
+        updateProcessingStep(2); // Move to summary step
 
         // Generate summary
         const summary = await generateSummary(
@@ -262,6 +294,7 @@ export default function FileUploadScreen() {
 
         setProcessingProgress(85);
         setProcessingMessage('Saving your note...');
+        updateProcessingStep(3); // Move to saving step
 
         // Save the note to the database
         const {data: noteData, error: dbError} = await supabase
@@ -396,7 +429,8 @@ export default function FileUploadScreen() {
       {isProcessing ? (
         <ProcessingLoader
           progress={processingProgress}
-          message={processingMessage}
+          steps={processingSteps}
+          subMessage="You can leave the app open, we will notify you when the analysis is done"
         />
       ) : (
         <KeyboardAvoidingView
@@ -445,6 +479,14 @@ export default function FileUploadScreen() {
               </TouchableOpacity>
 
               {/* File Selection */}
+              <TextInput
+                style={styles.titleInput}
+                placeholder="Add a title for your note (optional)"
+                placeholderTextColor="#999"
+                maxLength={50}
+                value={customTitle}
+                onChangeText={setCustomTitle}
+              />
               <TouchableOpacity
                 style={styles.fileButton}
                 onPress={handleSelectFile}>
@@ -452,7 +494,7 @@ export default function FileUploadScreen() {
               </TouchableOpacity>
 
               {/* Display selected file */}
-              {selectedFile && (
+              {/* {selectedFile && (
                 <View style={styles.selectedFileContainer}>
                   <Text style={styles.selectedFileLabel}>Selected File:</Text>
                   <Text style={styles.selectedFileName}>
@@ -462,20 +504,12 @@ export default function FileUploadScreen() {
                     {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                   </Text>
                 </View>
-              )}
+              )} */}
 
               {/* Custom Title Input */}
-              <TextInput
-                style={styles.titleInput}
-                placeholder="Add a title for your note (optional)"
-                placeholderTextColor="#999"
-                maxLength={50}
-                value={customTitle}
-                onChangeText={setCustomTitle}
-              />
 
               {/* Upload Button */}
-              <TouchableOpacity
+              {/* <TouchableOpacity
                 style={[
                   styles.uploadButton,
                   !selectedFile && styles.uploadButtonDisabled,
@@ -483,7 +517,7 @@ export default function FileUploadScreen() {
                 onPress={handleUpload}
                 disabled={!selectedFile}>
                 <Text style={styles.uploadButtonText}>Upload and Process</Text>
-              </TouchableOpacity>
+              </TouchableOpacity> */}
             </View>
           </ScrollView>
 
@@ -551,11 +585,10 @@ const styles = StyleSheet.create({
     color: '#212636',
   },
   fileButton: {
-    backgroundColor: '#2196F3',
+    backgroundColor: theme.button.background,
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',
-    marginTop: 8,
     marginBottom: 20,
   },
   fileButtonText: {

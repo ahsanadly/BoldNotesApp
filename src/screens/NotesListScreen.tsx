@@ -187,29 +187,30 @@ export default function NotesListScreen() {
           isLocalNote={true}
           transcript={item.text.substring(0, 50) + '...'}
           onPress={() => {
-            Alert.alert(
-              'Unsaved Note',
-              'This note was not saved to the cloud. What would you like to do?',
-              [
-                {
-                  text: 'Sync Now',
-                  onPress: () => handleResyncNote(item),
-                },
-                {
-                  text: 'Delete Note',
-                  style: 'destructive',
-                  onPress: () => deleteLocalNote(item.id),
-                },
-                {
-                  text: 'Download Audio Only',
-                  onPress: () => downloadAudioOnly(item),
-                },
-                {
-                  text: 'Cancel',
-                  style: 'cancel',
-                },
-              ],
-            );
+            handleResyncNote(item);
+            // Alert.alert(
+            //   'Unsaved Note',
+            //   'This note was not saved to the cloud. What would you like to do?',
+            //   [
+            //     {
+            //       text: 'Sync Now',
+            //       onPress: () => handleResyncNote(item),
+            //     },
+            //     {
+            //       text: 'Delete Note',
+            //       style: 'destructive',
+            //       onPress: () => deleteLocalNote(item.id),
+            //     },
+            //     {
+            //       text: 'Download Audio Only',
+            //       onPress: () => downloadAudioOnly(item),
+            //     },
+            //     {
+            //       text: 'Cancel',
+            //       style: 'cancel',
+            //     },
+            //   ],
+            // );
           }}
           onShare={() => {}} // Empty function as we don't need share for local notes
           onDelete={() => deleteLocalNote(item.id)}

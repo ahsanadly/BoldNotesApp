@@ -21,13 +21,11 @@ type Props = {
 
 type ValidationErrors = {
   password?: string;
-  confirmPassword?: string;
   general?: string;
 };
 
 export default function NewPasswordScreen({navigation, route}: Props) {
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const {access_token, refresh_token} = route.params || {};
@@ -60,12 +58,6 @@ export default function NewPasswordScreen({navigation, route}: Props) {
       newErrors.password = 'Password is required';
     } else if (password.length < 8) {
       newErrors.password = 'Password must be at least 8 characters';
-    }
-
-    if (!confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password';
-    } else if (password !== confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
     }
 
     setErrors(newErrors);
@@ -142,19 +134,10 @@ export default function NewPasswordScreen({navigation, route}: Props) {
     }
   };
 
-  const handleConfirmPasswordChange = (text: string) => {
-    setConfirmPassword(text);
-    if (errors.confirmPassword) {
-      setErrors(prev => ({...prev, confirmPassword: undefined}));
-    }
-  };
-
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Set New Password</Text>
-      <Text style={styles.subtitle}>
-        Please enter and confirm your new password.
-      </Text>
+      <Text style={styles.subtitle}>Please enter your new password.</Text>
 
       <View style={styles.inputContainer}>
         <Text style={styles.label}>New Password</Text>
@@ -170,23 +153,6 @@ export default function NewPasswordScreen({navigation, route}: Props) {
         />
         {errors.password && (
           <Text style={styles.errorText}>{errors.password}</Text>
-        )}
-      </View>
-
-      <View style={styles.inputContainer}>
-        <Text style={styles.label}>Confirm Password</Text>
-        <TextInput
-          style={[styles.input, errors.confirmPassword && styles.inputError]}
-          placeholder="Confirm new password"
-          value={confirmPassword}
-          onChangeText={handleConfirmPasswordChange}
-          secureTextEntry
-          autoCapitalize="none"
-          placeholderTextColor="#DDD"
-          editable={!loading}
-        />
-        {errors.confirmPassword && (
-          <Text style={styles.errorText}>{errors.confirmPassword}</Text>
         )}
       </View>
 

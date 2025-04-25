@@ -25,7 +25,6 @@ type Props = {
 type ValidationErrors = {
   email?: string;
   password?: string;
-  confirmPassword?: string;
   general?: string;
 };
 
@@ -53,7 +52,6 @@ export const checkEmailExists = async (email: string): Promise<boolean> => {
 export default function SignupScreen({navigation}: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const dispatch = useDispatch();
@@ -74,13 +72,6 @@ export default function SignupScreen({navigation}: Props) {
       newErrors.password = 'Password is required';
     } else if (password.length < 8) {
       newErrors.password = 'Password must be at least 8 characters';
-    }
-
-    // Confirm password validation
-    if (!confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password';
-    } else if (password !== confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
     }
 
     setErrors(newErrors);
@@ -178,13 +169,6 @@ export default function SignupScreen({navigation}: Props) {
     }
   };
 
-  const handleConfirmPasswordChange = (text: string) => {
-    setConfirmPassword(text);
-    if (errors.confirmPassword) {
-      setErrors(prev => ({...prev, confirmPassword: undefined}));
-    }
-  };
-
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -225,24 +209,6 @@ export default function SignupScreen({navigation}: Props) {
             />
             {errors.password && (
               <Text style={styles.errorText}>{errors.password}</Text>
-            )}
-          </View>
-
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Confirm Password</Text>
-            <TextInput
-              style={[
-                styles.input,
-                errors.confirmPassword && styles.inputError,
-              ]}
-              placeholder="Confirm your password"
-              value={confirmPassword}
-              onChangeText={handleConfirmPasswordChange}
-              secureTextEntry
-              placeholderTextColor="#DDD"
-            />
-            {errors.confirmPassword && (
-              <Text style={styles.errorText}>{errors.confirmPassword}</Text>
             )}
           </View>
 

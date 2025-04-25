@@ -546,7 +546,23 @@ const Settings = () => {
             onPress={() => setIsFeedbackModalVisible(true)}
           />
 
-          <Text style={styles.sectionTitle}>Actions</Text>
+          <SettingItem
+            iconName="file-document-outline"
+            label="Terms of Service"
+            onPress={() => {
+              Linking.openURL('https://boldnotes.ai/terms');
+            }}
+          />
+
+          <SettingItem
+            iconName="shield-account-outline"
+            label="Privacy Policy"
+            onPress={() => {
+              Linking.openURL('https://boldnotes.ai/privacy');
+            }}
+          />
+
+          <Text style={styles.sectionTitle}>Account</Text>
 
           <SettingItem
             iconName="exit-to-app"

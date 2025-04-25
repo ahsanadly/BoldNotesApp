@@ -9,12 +9,22 @@ interface ProcessingLoaderProps {
   progress: number;
   message?: string;
   subMessage?: string;
+  steps?: Array<{
+    label: string;
+    completed: boolean;
+    current: boolean;
+  }>;
 }
 
 const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
   progress,
-  message = 'Processing Your Recording',
-  subMessage = 'you can leave the app open we will notify you when the analysis is done',
+  subMessage = 'You can leave the app open, we will notify you when the analysis is done',
+  steps = [
+    {label: 'Processing Your Recording', completed: false, current: false},
+    {label: 'Creating Transcript', completed: false, current: true},
+    {label: 'Creating Summary', completed: false, current: false},
+    {label: 'Saving Notes', completed: false, current: false},
+  ],
 }) => {
   const roundedProgress = Math.floor(progress);
 
@@ -39,11 +49,29 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
           </View>
         </View>
 
-        <View style={styles.messageContainer}>
-          <View style={styles.outerDot}>
-            <View style={styles.dot} />
-          </View>
-          <Text style={styles.message}>{message}</Text>
+        <View style={styles.stepsContainer}>
+          {steps.map((step, index) => (
+            <View key={index} style={styles.stepRow}>
+              <View
+                style={[
+                  styles.stepIndicator,
+                  step.completed
+                    ? styles.stepCompleted
+                    : step.current
+                    ? styles.stepCurrent
+                    : styles.stepPending,
+                ]}>
+                {step.completed && <View style={styles.checkmark} />}
+              </View>
+              <Text
+                style={[
+                  styles.stepText,
+                  step.current && styles.stepTextCurrent,
+                ]}>
+                {step.label}
+              </Text>
+            </View>
+          ))}
         </View>
       </View>
 
@@ -58,7 +86,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#4CAF50', // Green background as shown in screenshot
     justifyContent: 'center',
     alignItems: 'center',
-    // paddingVertical: 100,
+    paddingVertical: 60,
   },
   content: {
     alignItems: 'center',
@@ -83,30 +111,49 @@ const styles = StyleSheet.create({
     fontSize: 40,
     color: '#fff',
   },
-  messageContainer: {
+  stepsContainer: {
+    marginTop: 40,
+    alignSelf: 'flex-start',
+  },
+  stepRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 40,
-    gap: 5,
+    marginBottom: 15,
   },
-  outerDot: {
-    width: 12,
-    height: 12,
+  stepIndicator: {
+    width: 10,
+    height: 10,
     borderRadius: 10,
-    backgroundColor: '#4CAF50',
-    borderWidth: 1,
-    borderColor: '#fff',
-    padding: 1,
-  },
-  dot: {
-    padding: 4,
-    borderRadius: 12315,
-    backgroundColor: '#fff',
     marginRight: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  message: {
-    color: '#fff',
+  stepCompleted: {
+    backgroundColor: '#fff',
+  },
+  stepCurrent: {
+    borderWidth: 2,
+    borderColor: '#fff',
+    backgroundColor: 'transparent',
+  },
+  stepPending: {
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.5)',
+    backgroundColor: 'transparent',
+  },
+  checkmark: {
+    width: 6,
+    height: 6,
+    borderRadius: 5,
+    backgroundColor: '#fff',
+  },
+  stepText: {
+    color: 'rgba(255, 255, 255, 0.7)',
     fontSize: 14,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  stepTextCurrent: {
+    color: '#fff',
     fontFamily: FONTS.MANROPE.BOLD,
   },
   subMessage: {
@@ -115,7 +162,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.MEDIUM,
     textAlign: 'center',
     paddingHorizontal: 60,
-    marginTop: 100,
   },
 });
 

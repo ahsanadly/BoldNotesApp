@@ -74,19 +74,16 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
           <View style={styles.gapContent}>
             <View style={styles.content}>
               <View style={styles.iconContainer}>
-                {isLocalNote ? (
+                {/* {isLocalNote ? (
                   <Icon
                     name="sync-off"
                     size={25}
                     color="#FF6B6B"
                     style={styles.syncIcon}
                   />
-                ) : (
-                  <Image
-                    source={MicrophoneIcon}
-                    style={styles.microphoneIcon}
-                  />
-                )}
+                ) : ( */}
+                <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
+                {/* )} */}
                 <Text
                   style={[styles.title, isLocalNote && styles.localNoteTitle]}>
                   {title.length > 25 ? title.slice(0, 25) + '...' : title}

@@ -66,9 +66,14 @@ export const useShareNote = () => {
       </html>
       `;
 
+      const fileName = `${currentOptions.title.replace(
+        /\s+/g,
+        '_',
+      )} - Bold Notes`;
+
       const options = {
         html: htmlContent,
-        fileName: 'note_summary',
+        fileName: fileName,
         directory: 'Documents',
       };
 
@@ -133,7 +138,10 @@ export const useShareNote = () => {
       setIsShareAudioLoading(true);
 
       // First download the file to a temporary location
-      const fileName = `${currentOptions.title.replace(/\s+/g, '_')}_audio.m4a`;
+      const fileName = `${currentOptions.title.replace(
+        /\s+/g,
+        '_',
+      )} - Bold Notes.m4a`;
       const tempFilePath = `${RNFS.CachesDirectoryPath}/${fileName}`;
 
       const download = RNFS.downloadFile({
@@ -179,7 +187,10 @@ export const useShareNote = () => {
     try {
       setIsDownloadAudioLoading(true);
 
-      const fileName = `${currentOptions.title.replace(/\s+/g, '_')}_audio.m4a`;
+      const fileName = `${currentOptions.title.replace(
+        /\s+/g,
+        '_',
+      )} - Bold Notes.m4a`;
       const downloadDest = `${RNFS.DocumentDirectoryPath}/${fileName}`;
       const options = {
         fromUrl: currentOptions.audioUrl,
