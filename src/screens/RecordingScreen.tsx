@@ -701,13 +701,9 @@ export default function RecordingScreen({
           />
 
           {/* Add test button in development mode */}
-          {/* {__DEV__ && (
-            <TouchableOpacity
-              style={styles.testButton}
-              onPress={testLocalSaving}>
-              <Text style={styles.testButtonText}>Test Local Save</Text>
-            </TouchableOpacity>
-          )} */}
+          <TouchableOpacity style={styles.testButton} onPress={testLocalSaving}>
+            <Text style={styles.testButtonText}>Test Local Save</Text>
+          </TouchableOpacity>
 
           <View style={styles.rippleContainer}>
             <Ripple isActive={recording} />
