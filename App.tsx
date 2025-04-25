@@ -42,12 +42,19 @@ import {
 import RecordingScreen from './src/screens/RecordingScreen';
 import FileUploadScreen from './src/screens/FileUploadScreen';
 import NewPasswordScreen from './src/screens/NewPassword';
-Sentry.init({
-  dsn: SENTRY_DSN,
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1,
-  integrations: [Sentry.mobileReplayIntegration()],
-});
+
+// Only initialize Sentry in production
+if (__DEV__) {
+  // Skip Sentry initialization in development
+  console.log('Sentry disabled in development mode');
+} else {
+  Sentry.init({
+    dsn: SENTRY_DSN,
+    replaysSessionSampleRate: 0.1,
+    replaysOnErrorSampleRate: 1,
+    integrations: [Sentry.mobileReplayIntegration()],
+  });
+}
 
 const Stack = createNativeStackNavigator();
 export const navigationRef = React.createRef<NavigationContainerRef<any>>();
