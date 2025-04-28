@@ -63,6 +63,51 @@ const addUserToLoops = async (email: string, userId: string) => {
   }
 };
 
+/**
+ * Sends a recording notification email to the user via Loops.so
+ * @param email User's email address
+ * @param userId User's ID
+ * @param recordingUrl URL to the recording
+ * @param recordingTitle Optional title of the recording
+ */
+export async function sendNoteEmailWithLoops(
+  userEmail: string,
+  noteUrl: string,
+  name: string,
+  title: string,
+) {
+  try {
+    const response = await axios.post(
+      'https://app.loops.so/api/v1/transactional',
+      {
+        transactionalId: 'cma1o54za0alyindsnbl2xq9z',
+        email: userEmail,
+        dataVariables: {
+          note_url: noteUrl,
+          name: name,
+          title: title,
+        },
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${LOOPS_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+      },
+    );
+    console.log(
+      'Recording notification email sent via Loops.so:',
+      response.data,
+    );
+  } catch (error) {
+    console.log(
+      'Error sending recording notification email via Loops.so:',
+      error.message,
+      error.data,
+    );
+  }
+}
+
 const identifyUserSuperWall = async (userId: string) => {
   await Superwall.shared.identify({
     userId,

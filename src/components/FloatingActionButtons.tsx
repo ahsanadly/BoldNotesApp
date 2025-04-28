@@ -19,6 +19,9 @@ import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
 import React, {useState} from 'react';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import {sendNoteEmailWithLoops} from '../lib/supabase';
+import {useSelector} from 'react-redux';
+import {RootState} from '../store';
 
 const FloatingActionButtons = ({
   navigation,

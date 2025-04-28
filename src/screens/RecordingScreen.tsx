@@ -29,7 +29,11 @@ import type {RootState} from '../store';
 import {generateUUID} from '../utils/idGenerator';
 import {decode} from 'base64-arraybuffer';
 import {useSelector} from 'react-redux';
-import {checkAuthStatus, supabase} from '../lib/supabase';
+import {
+  checkAuthStatus,
+  supabase,
+  sendNoteEmailWithLoops,
+} from '../lib/supabase';
 import {usePostHog} from 'posthog-react-native';
 import RecordingBackground from '../assets/Background/Recording.png';
 import CloseIcon from '../assets/Icons/Close.png';
@@ -42,6 +46,7 @@ import {generateSummary} from '../utils/generateGeminiSummary';
 import {transcribeText} from '../utils/transcriptionGenerator';
 import * as Sentry from '@sentry/react-native';
 import {incrementNoteCount} from '../lib/notes.counthelper';
+import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -79,7 +84,7 @@ export default function RecordingScreen({
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
-
+  const {email, name} = useSelector((state: RootState) => state.auth.user);
   const scrollViewRef = React.useRef<ScrollView>(null);
 
   // Update the initial state to clearly mark only the first step as current
@@ -434,8 +439,12 @@ export default function RecordingScreen({
                   });
                   throw dbError;
                 }
-
-                // Add the note to Redux store
+                await sendNoteEmailWithLoops(
+                  email ?? '',
+                  SHARE_WEBSITE_URL + noteData.id,
+                  name ?? '',
+                  localTitle,
+                );
                 dispatch(
                   addNote({
                     id: noteData.id,

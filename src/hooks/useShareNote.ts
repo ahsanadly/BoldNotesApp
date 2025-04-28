@@ -2,11 +2,17 @@ import {useState} from 'react';
 import {Platform, Share, Alert} from 'react-native';
 import RNHTMLtoPDF from 'react-native-html-to-pdf';
 import RNFS from 'react-native-fs';
+import {
+  APP_STORE_URL,
+  PLAY_STORE_URL,
+  SHARE_WEBSITE_URL,
+} from '../constants/API_KEYS';
 
 export type ShareNoteOptions = {
   summary?: string;
   audioUrl?: string;
   title: string;
+  id: string;
   onClose?: () => void;
 };
 
@@ -239,6 +245,26 @@ export const useShareNote = () => {
     }
   };
 
+  const shareURL = async () => {
+    if (!currentOptions?.audioUrl) {
+      Alert.alert('No Audio', 'This note has no audio recording to share.');
+      return;
+    }
+    const url = `${SHARE_WEBSITE_URL}${currentOptions.id}`;
+    const message = `Hey,\n
+    Here's my bold note for ${currentOptions.title}\n\n
+    Download Bold Notes App\n\n
+    Play Store: ${PLAY_STORE_URL}\n
+    App Store: ${APP_STORE_URL}`;
+
+    await Share.share({
+      url,
+      message,
+      title: currentOptions.title + '-' + 'Bold Note',
+    });
+    closeShareModal();
+  };
+
   return {
     isModalVisible,
     isGeneratingPDF,
@@ -251,5 +277,6 @@ export const useShareNote = () => {
     shareAsText,
     shareAudio,
     downloadAudio,
+    shareURL,
   };
 };

@@ -82,6 +82,7 @@ export default function NotesListScreen() {
     shareAsText,
     shareAudio,
     downloadAudio,
+    shareURL,
   } = useShareNote();
   const [totalRecordingsCreated, setTotalRecordingsCreated] = useState(0);
   const {trackEvent} = useMarketingServiceHooks();
@@ -230,6 +231,7 @@ export default function NotesListScreen() {
         onShare={() => {
           // Update to use our new share functionality
           openShareModal({
+            id: item.id,
             summary: item.text,
             audioUrl: item.audio_url,
             title: item.title,
@@ -797,6 +799,7 @@ export default function NotesListScreen() {
         onShareAsText={shareAsText}
         onShareAudio={shareAudio}
         onDownloadAudio={downloadAudio}
+        onShareURL={shareURL}
       />
     </Screen>
   );

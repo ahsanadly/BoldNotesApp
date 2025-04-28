@@ -59,6 +59,7 @@ export default function NoteViewScreen() {
     shareAsText,
     shareAudio,
     downloadAudio,
+    shareURL,
   } = useShareNote();
 
   useEffect(() => {
@@ -407,6 +408,7 @@ export default function NoteViewScreen() {
         onRightButtonPress={() => {
           try {
             openShareModal({
+              id: currentNote.id,
               summary: currentNote.summary,
               audioUrl: currentNote.audio_url,
               title: currentNote.title,
@@ -513,6 +515,7 @@ export default function NoteViewScreen() {
         onShareAsText={shareAsText}
         onShareAudio={shareAudio}
         onDownloadAudio={downloadAudio}
+        onShareURL={shareURL}
       />
     </Screen>
   );
