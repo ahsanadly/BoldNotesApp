@@ -239,7 +239,6 @@ export default function RecordingScreen({
   const handleRecord = async () => {
     // const hasPermission = await requestPermissions();
     // if (!hasPermission) return;
-    return;
     if (!recording) {
       setRecording(true);
       setIsProcessing(false);
