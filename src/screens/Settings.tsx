@@ -255,7 +255,6 @@ const Settings = () => {
               });
 
               const response = await supabase.rpc('delete_user');
-              console.log('🚀 ~ onPress: ~ response:', response);
               if (response.status !== 204) {
                 throw response.error;
               }

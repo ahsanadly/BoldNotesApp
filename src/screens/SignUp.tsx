@@ -34,9 +34,6 @@ export const checkEmailExists = async (email: string): Promise<boolean> => {
       email: email,
       password: 'dummy-password-for-check', // Use a dummy password
     });
-
-    console.log('🚀 ~ checkEmailExists ~ error:', error);
-
     // If we get an invalid credentials error, the email exists
     if (error?.message?.includes('Invalid login credentials')) {
       return true;

@@ -1,19 +1,32 @@
-import {createSlice} from '@reduxjs/toolkit';
+import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 
-const initialState = {
+interface TranscriptState {
+  text: string;
+  segments: string[];
+}
+
+const initialState: TranscriptState = {
   text: '',
+  segments: [],
 };
 
 const transcriptSlice = createSlice({
   name: 'transcript',
   initialState,
   reducers: {
-    resetTranscript: () => initialState,
-    updateTranscript: (state, action) => {
+    updateTranscript: (state, action: PayloadAction<string>) => {
       state.text = action.payload;
+    },
+    addTranscriptSegment: (state, action: PayloadAction<string>) => {
+      state.segments.push(action.payload);
+    },
+    clearTranscript: state => {
+      state.text = '';
+      state.segments = [];
     },
   },
 });
 
-export const {updateTranscript, resetTranscript} = transcriptSlice.actions;
+export const {updateTranscript, addTranscriptSegment, clearTranscript} =
+  transcriptSlice.actions;
 export default transcriptSlice.reducer;

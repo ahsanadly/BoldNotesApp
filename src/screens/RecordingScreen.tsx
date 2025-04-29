@@ -19,7 +19,11 @@ import AudioRecorderPlayer, {
   AVEncodingOption,
 } from 'react-native-audio-recorder-player';
 import {useDispatch} from 'react-redux';
-import {updateTranscript} from '../store/slices/transcriptSlice';
+import {
+  updateTranscript,
+  addTranscriptSegment,
+  clearTranscript,
+} from '../store/slices/transcriptSlice';
 import {addNote} from '../store/slices/notesSlice';
 import {addLocalNote} from '../store/slices/localNotesSlice';
 import {theme} from '../constants/THEME';
@@ -60,6 +64,10 @@ export default function RecordingScreen({
   const savedTranscript = useSelector(
     (state: RootState) => state.transcript.text,
   );
+  const transcriptArray = useSelector(
+    (state: RootState) => state.transcript.segments,
+  );
+
   const posthog = usePostHog();
 
   useEffect(() => {
@@ -86,6 +94,7 @@ export default function RecordingScreen({
   );
   const {email, name} = useSelector((state: RootState) => state.auth.user);
   const scrollViewRef = React.useRef<ScrollView>(null);
+  const [paused, setPaused] = useState(false);
 
   // Update the initial state to clearly mark only the first step as current
   const [processingSteps, setProcessingSteps] = useState([
@@ -122,7 +131,7 @@ export default function RecordingScreen({
   }, [savedTranscript]);
 
   useEffect(() => {
-    if (recording) {
+    if (recording && !paused) {
       Animated.loop(
         Animated.sequence([
           Animated.timing(animation, {
@@ -144,7 +153,7 @@ export default function RecordingScreen({
         useNativeDriver: true,
       }).start();
     }
-  }, [recording, animation]);
+  }, [recording, paused, animation]);
 
   // Add this console log to see when recording state changes
   useEffect(() => {
@@ -153,6 +162,38 @@ export default function RecordingScreen({
 
   // Get language from Redux
   const language = useSelector((state: RootState) => state.settings.language);
+
+  // At the beginning of the component, add a ref to track paused state
+  const isPausedRef = React.useRef(false);
+
+  // Update the setPaused function to also update the ref
+  const handlePauseStateChange = (newPausedState: boolean) => {
+    setPaused(newPausedState);
+    isPausedRef.current = newPausedState;
+  };
+
+  // In the useEffect where you set up Voice.onSpeechResults
+  useEffect(() => {
+    if (!recording) return;
+
+    Voice.onSpeechResults = event => {
+      // Only update transcript if not paused
+      if (!isPausedRef.current) {
+        const newText = event.value?.[0] || '';
+        if (!savedTranscript?.includes(newText)) {
+          const updatedTranscript = savedTranscript
+            ? `${savedTranscript}\n${newText}`
+            : newText;
+          dispatch(updateTranscript(updatedTranscript));
+        }
+      }
+    };
+
+    // Clean up
+    return () => {
+      Voice.onSpeechResults = undefined;
+    };
+  }, [recording, savedTranscript, dispatch]);
 
   const startSpeechToText = async () => {
     try {
@@ -223,16 +264,6 @@ export default function RecordingScreen({
         });
         await audioRecorderPlayer.startRecorder(path, audioOptions);
 
-        Voice.onSpeechResults = event => {
-          const newText = event.value?.[0] || '';
-          if (!savedTranscript?.includes(newText)) {
-            const updatedTranscript = savedTranscript
-              ? `${savedTranscript}\n${newText}`
-              : newText;
-            dispatch(updateTranscript(updatedTranscript));
-          }
-        };
-
         await startSpeechToText();
       } catch (error) {
         console.error('Error starting recording:', error);
@@ -247,13 +278,22 @@ export default function RecordingScreen({
     } else {
       setRecording(false);
 
-      if (!savedTranscript || savedTranscript.trim().length === 0) {
+      // Check if there's any speech content in either the current transcript or the segments array
+      if (
+        transcriptArray.length === 0 &&
+        (!savedTranscript || savedTranscript.trim() === '')
+      ) {
         Alert.alert(
           'No Speech Detected',
           'No speech was detected during the recording. Please try again.',
         );
-        dispatch(updateTranscript(''));
+        dispatch(clearTranscript());
         return;
+      }
+
+      // If we have current transcript but haven't paused yet, add it to segments
+      if (savedTranscript && savedTranscript.trim() !== '') {
+        dispatch(addTranscriptSegment(savedTranscript));
       }
 
       // Reset processing steps to initial state
@@ -462,7 +502,7 @@ export default function RecordingScreen({
                 setProcessingProgress(95);
 
                 setTimeout(() => {
-                  dispatch(updateTranscript(''));
+                  dispatch(clearTranscript());
                   if (hideHeader) {
                     // @ts-ignore
                     navigation.navigate('NoteView', {noteId: noteData.id});
@@ -552,6 +592,7 @@ export default function RecordingScreen({
                 text: 'OK',
                 onPress: () => {
                   dispatch(updateTranscript(''));
+                  dispatch(clearTranscript());
                   navigation.goBack();
                 },
               },
@@ -595,6 +636,7 @@ export default function RecordingScreen({
                 await stopSpeechToText();
               }
               dispatch(updateTranscript(''));
+              dispatch(clearTranscript());
               posthog.capture('recording_cancelled', {
                 duration: recordingDuration,
               });
@@ -610,108 +652,59 @@ export default function RecordingScreen({
     );
   };
 
-  // Add this function to simulate an error and test local saving
-  const testLocalSaving = async () => {
-    if (!recording) {
-      Alert.alert(
-        'Start Recording',
-        'Please start recording first to test local saving.',
-      );
-      return;
-    }
-
-    setRecording(false);
-
-    if (!savedTranscript || savedTranscript.trim().length === 0) {
-      Alert.alert(
-        'No Speech Detected',
-        'Please record some speech before testing local saving.',
-      );
-      return;
-    }
-
-    setIsProcessing(true);
-    setProcessingProgress(10);
-
-    // Local variables to store data
-    let localAudioPath = '';
-    let localTranscript = savedTranscript;
-    let localTitle = customTitle || '';
-    let noteId = generateUUID();
-
-    try {
-      audioRecorderPlayer.removeRecordBackListener();
-      const result = await audioRecorderPlayer.stopRecorder();
-      localAudioPath = result;
-
-      await stopSpeechToText();
-
-      // Simulate error after a short delay
-      setTimeout(async () => {
+  // Update the handlePauseResume function
+  const handlePauseResume = async () => {
+    if (recording) {
+      if (paused) {
+        // Resume recording
+        handlePauseStateChange(false);
         try {
-          // Copy the audio file to app documents directory for persistence
-          const persistentPath = `${RNFS.DocumentDirectoryPath}/offline_recordings/${noteId}.m4a`;
-          const dirPath = `${RNFS.DocumentDirectoryPath}/offline_recordings`;
-
-          // Create directory if it doesn't exist
-          const dirExists = await RNFS.exists(dirPath);
-          if (!dirExists) {
-            await RNFS.mkdir(dirPath);
-          }
-
-          // Copy the file if it exists
-          if (localAudioPath && (await RNFS.exists(localAudioPath))) {
-            await RNFS.copyFile(localAudioPath, persistentPath);
-          }
-
-          // Create local note object
-          const localNote = {
-            id: noteId,
-            title: localTitle,
-            text: localTranscript,
-            summary: '',
-            audio_path: persistentPath,
-            created_at: new Date().toISOString(),
+          await audioRecorderPlayer.resumeRecorder();
+          await startSpeechToText();
+          posthog.capture('recording_resumed', {
             duration: recordingDuration,
-            transcript: [],
-            synced: false,
-          };
-
-          // Dispatch to Redux store
-          dispatch(addLocalNote(localNote));
-
-          posthog.capture('test_note_saved_locally', {
-            note_id: noteId,
           });
-
-          setIsProcessing(false);
-          setProcessingProgress(0);
-
-          Alert.alert(
-            'Test: Connection Issue',
-            'Your note has been saved locally for testing. You can sync it later.',
-            [
-              {
-                text: 'OK',
-                onPress: () => {
-                  dispatch(updateTranscript(''));
-                  navigation.goBack();
-                },
-              },
-            ],
-          );
-        } catch (localSaveError) {
-          console.error('Error in test local save:', localSaveError);
-          setIsProcessing(false);
-          setProcessingProgress(0);
-          Alert.alert('Error', 'Failed to save test recording locally.');
+        } catch (error) {
+          console.error('Error resuming recording:', error);
+          Sentry.captureException(error, {
+            tags: {
+              component: 'recording-screen',
+              action: 'resume-recording',
+            },
+          });
         }
-      }, 2000);
-    } catch (error) {
-      console.error('Error in test function:', error);
-      setIsProcessing(false);
-      setProcessingProgress(0);
-      Alert.alert('Error', 'Test failed. Please try again.');
+      } else {
+        // Pause recording
+        handlePauseStateChange(true);
+        try {
+          await audioRecorderPlayer.pauseRecorder();
+          await Voice.stop();
+
+          // Save current transcript segment when pausing
+          if (savedTranscript && savedTranscript.trim().length > 0) {
+            dispatch(addTranscriptSegment(savedTranscript));
+            console.log('Transcript segment saved:', savedTranscript);
+
+            // Clear the current transcript text after saving it as a segment
+            dispatch(updateTranscript(''));
+
+            console.log('Cleared current transcript');
+          }
+
+          console.log('Recording paused');
+          posthog.capture('recording_paused', {
+            duration: recordingDuration,
+          });
+        } catch (error) {
+          console.error('Error pausing recording:', error);
+          Sentry.captureException(error, {
+            tags: {
+              component: 'recording-screen',
+              action: 'pause-recording',
+            },
+          });
+        }
+      }
     }
   };
 
@@ -738,7 +731,7 @@ export default function RecordingScreen({
           </TouchableOpacity> */}
 
           <View style={styles.rippleContainer}>
-            <Ripple isActive={recording} />
+            <Ripple isActive={recording && !paused} />
           </View>
 
           {/* Transcription Card - now with fixed height and centered */}
@@ -758,18 +751,45 @@ export default function RecordingScreen({
                 style={styles.transcriptionScrollView}
                 contentContainerStyle={styles.transcriptionScrollContent}>
                 <Text style={styles.transcriptionText}>
+                  {transcriptArray.length > 0
+                    ? transcriptArray.map((segment, index) => (
+                        <React.Fragment key={index}>
+                          {segment}
+                          {index < transcriptArray.length - 1 && '\n'}
+                        </React.Fragment>
+                      ))
+                    : ''}
+                  {transcriptArray.length > 0 && savedTranscript ? '\n' : ''}
                   {savedTranscript ||
-                    'Your transcription will appear here as you speak...'}
+                    (transcriptArray.length === 0
+                      ? 'Your transcription will appear here as you speak...'
+                      : '')}
                 </Text>
               </ScrollView>
             </View>
           </View>
 
-          {/* Timer display - moved closer to buttons */}
+          {/* Timer display with pause/play button */}
           <View style={styles.timerContainer}>
             <Text style={styles.timerText}>
               {formatTime(recordingDuration)}
             </Text>
+
+            {/* Add pause/play button */}
+            {recording && (
+              <TouchableOpacity
+                style={styles.pausePlayButton}
+                onPress={handlePauseResume}
+                disabled={isProcessing}>
+                <View style={styles.pausePlayButtonInner}>
+                  {paused ? (
+                    <Text style={styles.pausePlayIcon}>▶</Text>
+                  ) : (
+                    <Text style={styles.pausePlayIcon}>❚❚</Text>
+                  )}
+                </View>
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* Bottom buttons */}
@@ -934,6 +954,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 140,
     alignSelf: 'center',
+    alignItems: 'center',
   },
   timerText: {
     fontSize: 32,
@@ -1054,6 +1075,26 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontFamily: FONTS.MANROPE.MEDIUM,
     fontSize: 12,
+  },
+  pausePlayButton: {
+    marginTop: 15,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 30,
+    width: 60,
+    height: 60,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF50',
+  },
+  pausePlayButtonInner: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  pausePlayIcon: {
+    color: '#FFFFFF',
+    fontSize: 24,
+    fontWeight: 'bold',
   },
 });
 
