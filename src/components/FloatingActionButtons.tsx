@@ -46,7 +46,6 @@ const FloatingActionButtons = ({
     if (isRecordingLoading) {
       return;
     }
-    return navigation.navigate('Recording' as never);
     try {
       setIsRecordingLoading(true);
       await refreshSubscription();
