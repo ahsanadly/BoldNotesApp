@@ -14,6 +14,7 @@ const transcriptSlice = createSlice({
   name: 'transcript',
   initialState,
   reducers: {
+    resetTranscript: state => initialState,
     updateTranscript: (state, action: PayloadAction<string>) => {
       state.text = action.payload;
     },
@@ -27,6 +28,10 @@ const transcriptSlice = createSlice({
   },
 });
 
-export const {updateTranscript, addTranscriptSegment, clearTranscript} =
-  transcriptSlice.actions;
+export const {
+  updateTranscript,
+  addTranscriptSegment,
+  clearTranscript,
+  resetTranscript,
+} = transcriptSlice.actions;
 export default transcriptSlice.reducer;

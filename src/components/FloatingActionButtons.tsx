@@ -43,7 +43,10 @@ const FloatingActionButtons = ({
   const {trackEvent} = useMarketingServiceHooks();
 
   const handleRecordingPress = async () => {
-    if (isRecordingLoading) return;
+    if (isRecordingLoading) {
+      return;
+    }
+    return navigation.navigate('Recording' as never);
     try {
       setIsRecordingLoading(true);
       await refreshSubscription();

@@ -239,7 +239,7 @@ export default function RecordingScreen({
   const handleRecord = async () => {
     // const hasPermission = await requestPermissions();
     // if (!hasPermission) return;
-
+    return;
     if (!recording) {
       setRecording(true);
       setIsProcessing(false);
@@ -774,8 +774,6 @@ export default function RecordingScreen({
             <Text style={styles.timerText}>
               {formatTime(recordingDuration)}
             </Text>
-
-            {/* Add pause/play button */}
             {recording && (
               <TouchableOpacity
                 style={styles.pausePlayButton}
@@ -953,8 +951,10 @@ const styles = StyleSheet.create({
   timerContainer: {
     position: 'absolute',
     bottom: 140,
+    flexDirection: 'row',
     alignSelf: 'center',
     alignItems: 'center',
+    gap: 20,
   },
   timerText: {
     fontSize: 32,
@@ -1077,7 +1077,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   pausePlayButton: {
-    marginTop: 15,
     backgroundColor: 'rgba(255, 255, 255, 0.3)',
     borderRadius: 30,
     width: 60,

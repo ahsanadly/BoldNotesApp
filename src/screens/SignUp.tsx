@@ -17,6 +17,7 @@ import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
 import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
+import AuthHeader from '../components/AuthHeader';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -171,6 +172,7 @@ export default function SignupScreen({navigation}: Props) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 50 : 0}>
+      <AuthHeader showBackButton={true} />
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.formContainer}>
           <Text style={styles.title}>Create Account</Text>

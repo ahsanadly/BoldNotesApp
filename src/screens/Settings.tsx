@@ -83,19 +83,13 @@ const Settings = () => {
           style: 'destructive',
           onPress: async () => {
             try {
-              // Track logout attempt
               Sentry.addBreadcrumb({
                 category: 'auth',
                 message: 'Logout initiated',
                 level: 'info',
               });
-
-              // await Superwall.shared.reset();
               await supabase.auth.signOut();
-
-              // Clear user data from Sentry when logged out
               Sentry.setUser(null);
-
               dispatch(logout());
               dispatch(resetNotes());
               dispatch(resetTranscript());

@@ -13,6 +13,7 @@ import {setUser} from '../store/slices/authSlice';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
 import * as Sentry from '@sentry/react-native';
+import AuthHeader from '../components/AuthHeader';
 // import Icon from 'react-native-vector-icons/MaterialCommunityIcons';  // Commented as not needed right now
 
 type Props = {
@@ -134,6 +135,7 @@ export default function LoginScreen({navigation}: Props) {
 
   return (
     <View style={styles.container}>
+      <AuthHeader showBackButton={true} />
       <Text style={styles.title}>Bold Notes!</Text>
       <Text style={styles.subtitle}>Sign in to access your notes</Text>
 
@@ -231,7 +233,7 @@ export default function LoginScreen({navigation}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
+    padding: 40,
     justifyContent: 'center',
     backgroundColor: '#fff',
   },

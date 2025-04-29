@@ -13,6 +13,7 @@ import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
 import * as Sentry from '@sentry/react-native';
+import AuthHeader from '../components/AuthHeader';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -136,6 +137,7 @@ export default function NewPasswordScreen({navigation, route}: Props) {
 
   return (
     <View style={styles.container}>
+      <AuthHeader showBackButton={true} />
       <Text style={styles.title}>Set New Password</Text>
       <Text style={styles.subtitle}>Please enter your new password.</Text>
 
@@ -184,7 +186,7 @@ export default function NewPasswordScreen({navigation, route}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
+    padding: 40,
     justifyContent: 'center',
     backgroundColor: '#fff',
   },
