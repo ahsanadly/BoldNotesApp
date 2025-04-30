@@ -21,7 +21,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.5.17</string>
+	<string>1.5.18</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleURLTypes</key>
@@ -38,7 +38,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>99</string>
+	<string>101</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true />
 	<key>LSApplicationQueriesSchemes</key>
@@ -124,5 +124,16 @@
 	<string>Bold Notes needs access to your photo library to save images from your notes.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true />
+	<key>FacebookAppID</key>
+	<string>1600189314014620</string>
+	<key>FacebookDisplayName</key>
+	<string>BoldNotes</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>fbapi</string>
+		<string>fb-messenger-share-api</string>
+		<string>fbauth2</string>
+		<string>fbshareextension</string>
+	</array>
 </dict>
 </plist>

@@ -22,6 +22,7 @@ import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {sendNoteEmailWithLoops} from '../lib/supabase';
 import {useSelector} from 'react-redux';
 import {RootState} from '../store';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
 
 const FloatingActionButtons = ({
   navigation,
@@ -46,6 +47,7 @@ const FloatingActionButtons = ({
     if (isRecordingLoading) {
       return;
     }
+    AppEventsLogger.logEvent('RecordingStarted');
     try {
       setIsRecordingLoading(true);
       await refreshSubscription();

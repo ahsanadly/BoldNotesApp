@@ -5,7 +5,7 @@ import {createClient} from '@supabase/supabase-js';
 import axios from 'axios';
 import {identifyUserStandalone} from './useMarketingServiceHooks';
 import Superwall from '@superwall/react-native-superwall';
-
+import {AppEventsLogger} from 'react-native-fbsdk-next';
 const LOOPS_API_KEY = 'ab2eb47b91049737e6a50ccccb5ae399';
 const supabaseUrl = 'https://hwdfktdtqtoketbohsuz.supabase.co';
 const supabaseAnonKey =
@@ -122,6 +122,7 @@ supabase.auth.onAuthStateChange(async (event, session) => {
     try {
       await addUserToLoops(session.user.email!, session.user.id);
       await identifyUserSuperWall(session.user.id);
+      AppEventsLogger.logEvent('AppLaunched');
       identifyUserStandalone(session.user.id, {
         email: session.user.email,
         name: session.user.user_metadata.name,

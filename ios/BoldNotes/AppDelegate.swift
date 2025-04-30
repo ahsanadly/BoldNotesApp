@@ -3,16 +3,32 @@ import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
 import RNBootSplash
+import FBSDKCoreKit
 
 @main
 class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager {
   weak var authorizationFlowManagerDelegate: RNAppAuthAuthorizationFlowManagerDelegate?
 
-  override func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+  override func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil
+  ) -> Bool {
+    // ✅ Facebook SDK init
+    ApplicationDelegate.shared.application(
+      application,
+      didFinishLaunchingWithOptions: launchOptions
+    )
+
     self.moduleName = "BoldNotes"
     self.dependencyProvider = RCTAppDependencyProvider()
     self.initialProps = [:]
+
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func applicationDidBecomeActive(_ application: UIApplication) {
+    // ✅ Activate Facebook App Events
+    AppEvents.shared.activateApp()
   }
 
   override func sourceURL(for bridge: RCTBridge) -> URL? {
@@ -25,11 +41,11 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager {
   }
 
   override func bundleURL() -> URL? {
-#if DEBUG
+    #if DEBUG
     return RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
-#else
+    #else
     return Bundle.main.url(forResource: "main", withExtension: "jsbundle")
-#endif
+    #endif
   }
 
   override func application(
@@ -37,12 +53,17 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager {
     open url: URL,
     options: [UIApplication.OpenURLOptionsKey : Any] = [:]
   ) -> Bool {
-    // ✅ First try to let AppAuth handle the URL
+    // ✅ Handle AppAuth
     if let delegate = authorizationFlowManagerDelegate {
       return delegate.resumeExternalUserAgentFlow(with: url)
     }
 
-    // ✅ Fallback to React Native linking
+    // ✅ Handle Facebook links (optional but recommended)
+    if ApplicationDelegate.shared.application(application, open: url, options: options) {
+      return true
+    }
+
+    // ✅ Handle other deep links
     return RCTLinkingManager.application(application, open: url, options: options)
   }
 }

@@ -39,6 +39,7 @@ import {resetSubscription} from '../store/slices/subscriptionSlice';
 import {useSubscription} from '../hooks/useSubscription';
 import * as Sentry from '@sentry/react-native';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
 
 const Settings = () => {
   const dispatch = useDispatch();
@@ -90,6 +91,7 @@ const Settings = () => {
               });
               await supabase.auth.signOut();
               Sentry.setUser(null);
+              AppEventsLogger.setUserID(null);
               dispatch(logout());
               dispatch(resetNotes());
               dispatch(resetTranscript());
@@ -566,6 +568,7 @@ const Settings = () => {
             iconContainerStyle={styles.signOutIconContainer}
             onPress={() => {
               handleLogout();
+              AppEventsLogger.setUserID(null);
             }}
           />
 

@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">BoldNotes</string>
+    <string name="facebook_app_id">1600189314014620</string>
+    <string name="fb_login_protocol_scheme">fb1600189314014620</string>
 </resources>

@@ -5,6 +5,7 @@ import {
   CioConfig,
 } from 'customerio-reactnative';
 import {usePostHog} from 'posthog-react-native';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
 
 export const identifyUserStandalone = (
   userId: string,
@@ -30,6 +31,11 @@ export function useMarketingServiceHooks() {
     };
   };
   const identifyUser = (userId: string, attributes?: Record<string, any>) => {
+    AppEventsLogger.setUserID(userId);
+    AppEventsLogger.setUserData({
+      email: attributes?.email,
+      name: attributes?.name,
+    });
     posthog.identify(userId, {
       email: attributes?.email,
       name: attributes?.name,
@@ -40,6 +46,7 @@ export function useMarketingServiceHooks() {
   const trackEvent = (name: string, properties?: Record<string, any>) => {
     CustomerIO.track(name, properties);
     posthog.capture(name, properties);
+    AppEventsLogger.logEvent(name, properties);
   };
 
   return {

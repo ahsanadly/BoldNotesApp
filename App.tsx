@@ -42,6 +42,7 @@ import {
 import RecordingScreen from './src/screens/RecordingScreen';
 import FileUploadScreen from './src/screens/FileUploadScreen';
 import NewPasswordScreen from './src/screens/NewPassword';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
 
 // Only initialize Sentry in production
 if (__DEV__) {
@@ -225,6 +226,10 @@ export default Sentry.wrap(function App() {
       options: options,
     });
     Superwall.shared.setDelegate(delegate);
+    AppEventsLogger.setUserID('debug_test_123');
+    AppEventsLogger.logEvent('TestEvent', {
+      context: 'TestFromDevice',
+    });
   }, []);
 
   useEffect(() => {
