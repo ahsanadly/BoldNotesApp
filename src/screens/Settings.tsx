@@ -545,7 +545,7 @@ const Settings = () => {
             iconName="file-document-outline"
             label="Terms of Service"
             onPress={() => {
-              Linking.openURL('https://boldnotes.ai/terms');
+              Linking.openURL('https://www.boldnotes.ai/terms');
             }}
           />
 
@@ -553,7 +553,7 @@ const Settings = () => {
             iconName="shield-account-outline"
             label="Privacy Policy"
             onPress={() => {
-              Linking.openURL('https://boldnotes.ai/privacy');
+              Linking.openURL('https://www.boldnotes.ai/privacy');
             }}
           />
 

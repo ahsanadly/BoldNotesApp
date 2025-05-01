@@ -90,8 +90,8 @@ android {
         applicationId "com.boldnotes.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 70
-        versionName "1.5.22"
+        versionCode 71
+        versionName "1.5.23"
     }
     signingConfigs {
         debug {
