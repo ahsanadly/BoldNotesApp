@@ -4,6 +4,8 @@ import React_RCTAppDelegate
 import ReactAppDependencyProvider
 import RNBootSplash
 import FBSDKCoreKit
+import AVFoundation
+import MediaPlayer
 
 @main
 class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager {
@@ -18,6 +20,9 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager {
       application,
       didFinishLaunchingWithOptions: launchOptions
     )
+
+    // ✅ Audio background setup
+    setupAudioSession()
 
     self.moduleName = "BoldNotes"
     self.dependencyProvider = RCTAppDependencyProvider()
@@ -65,5 +70,45 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager {
 
     // ✅ Handle other deep links
     return RCTLinkingManager.application(application, open: url, options: options)
+  }
+
+  private func setupAudioSession() {
+    do {
+      let session = AVAudioSession.sharedInstance()
+      try session.setCategory(.playAndRecord, mode: .default, options: [.allowBluetooth, .defaultToSpeaker])
+      try session.setActive(true)
+      print("✅ AVAudioSession is ready for background recording")
+    } catch {
+      print("❌ Failed to configure AVAudioSession: \(error)")
+    }
+  }
+
+  func updateLockScreenRecordingInfo(title: String = "Recording in Progress", elapsed: TimeInterval = 0) {
+    var nowPlayingInfo = [String: Any]()
+
+    nowPlayingInfo[MPMediaItemPropertyTitle] = title
+    nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = elapsed
+    nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = 1.0
+    nowPlayingInfo["MPNowPlayingInfoPropertyPlaybackDuration"] = 9999.0
+
+    MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
+  }
+
+  var recordingTimer: Timer?
+  var recordingStartTime: Date?
+
+  func startLockScreenTimer() {
+    recordingStartTime = Date()
+    recordingTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+      guard let start = self?.recordingStartTime else { return }
+      let elapsed = Date().timeIntervalSince(start)
+      self?.updateLockScreenRecordingInfo(elapsed: elapsed)
+    }
+  }
+
+  func stopLockScreenTimer() {
+    recordingTimer?.invalidate()
+    recordingTimer = nil
+    MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
   }
 }
