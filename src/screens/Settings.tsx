@@ -437,16 +437,23 @@ const Settings = () => {
         contentContainerStyle={styles.scrollContent}>
         {/* Usage Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Usage</Text>
+          {/* <Text style={styles.sectionTitle}>Usage</Text> */}
           <View style={styles.usageCard}>
-            <View style={styles.usageInfo}>
-              <View style={styles.usageTextContainer}>
-                <Text style={styles.usageText}>
-                  Usage: {totalNotes} of {isSubscribed ? 'Unlimited' : 3} notes
-                </Text>
-                <Text style={styles.welcomeText}>Welcome to Bold Notes</Text>
+            {!isSubscribed ? (
+              <View style={styles.usageInfo}>
+                <View style={styles.usageTextContainer}>
+                  <Text style={styles.usageText}>
+                    Usage: {totalNotes} of {isSubscribed ? 'Unlimited' : 3}{' '}
+                    notes
+                  </Text>
+                  <Text style={styles.welcomeText}>Welcome to Bold Notes</Text>
+                </View>
               </View>
-            </View>
+            ) : (
+              <View style={styles.usageInfo}>
+                <Text style={styles.usageText}>Current Plan</Text>
+              </View>
+            )}
             <TouchableOpacity
               style={styles.freeButton}
               disabled={isUpgradeLoading || subscriptionLoading || isSubscribed}
