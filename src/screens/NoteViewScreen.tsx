@@ -31,6 +31,7 @@ import {useShareNote} from '../hooks/useShareNote';
 import * as Sentry from '@sentry/react-native';
 import InAppReview from 'react-native-in-app-review';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {formatMarkdownHeadings} from '../utils/generateGeminiSummary';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -222,7 +223,9 @@ export default function NoteViewScreen() {
       case 'Summary':
         return currentNote.summary ? (
           // @ts-ignore
-          <Markdown style={markdownStyles}>{currentNote.summary}</Markdown>
+          <Markdown style={markdownStyles}>
+            {formatMarkdownHeadings(currentNote.summary)}
+          </Markdown>
         ) : (
           <Text style={styles.emptyMessage}>No summary available</Text>
         );
@@ -903,14 +906,20 @@ const markdownStyles = {
     color: '#333',
     marginBottom: 8,
   },
-  list_item: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: '#333',
-  },
+  // list_item: {
+  //   fontSize: 16,
+  //   lineHeight: 24,
+  //   color: '#333',
+  // },
   strong: {
     fontWeight: '700',
     color: '#000',
   },
   bullet_list: {},
+  list_item: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#333',
+    marginBottom: 4, // ← this adds a bit of space between list items
+  },
 };
