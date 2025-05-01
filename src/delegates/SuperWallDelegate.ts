@@ -1,16 +1,20 @@
 import {store} from '../store';
 import Superwall from '@superwall/react-native-superwall';
 import {LogLevel, SuperwallDelegate} from '@superwall/react-native-superwall';
-import {identifyUserStandalone} from '../lib/useMarketingServiceHooks';
+import {identifyUserSuperwall} from '../lib/useMarketingServiceHooks';
 import {setSubscriptionStatus} from '../store/slices/subscriptionSlice';
 import {SuperwallEventInfo} from '@superwall/react-native-superwall/lib/typescript/src/public/SuperwallEventInfo';
 
 export class SuperWallDelegateMain extends SuperwallDelegate {
   async subscriptionStatusDidChange(): Promise<void> {
     const status = (await Superwall.shared.getSubscriptionStatus()).status;
-    identifyUserStandalone(store.getState().auth.user.id, {
-      plan: status === 'ACTIVE' ? 'premium' : 'free',
-    });
+    if (store.getState().auth.user.id) {
+      identifyUserSuperwall(store.getState().auth.user.id, {
+        plan: status === 'ACTIVE' ? 'premium' : 'free',
+        subscription_status: status,
+        subscription_type: 'superwall',
+      });
+    }
     store.dispatch(
       setSubscriptionStatus({
         status,

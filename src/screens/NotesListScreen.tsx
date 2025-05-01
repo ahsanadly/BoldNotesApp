@@ -15,7 +15,7 @@ import {
 import {useNavigation} from '@react-navigation/native';
 import {useSelector, useDispatch} from 'react-redux';
 import {theme} from '../constants/THEME';
-import {RootState} from '../store';
+import {RootState, store} from '../store';
 import {Note, setNotes, setTotalNotes} from '../store/slices/notesSlice';
 import {
   removeLocalNote,
@@ -40,7 +40,10 @@ import * as Sentry from '@sentry/react-native';
 import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import FloatingActionButtons from '../components/FloatingActionButtons';
-import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import {
+  useMarketingServiceHooks,
+  identifyUserSuperwall,
+} from '../lib/useMarketingServiceHooks';
 import RNFS from 'react-native-fs';
 import {decode} from 'base64-arraybuffer';
 import {generateSummary} from '../utils/generateGeminiSummary';
@@ -94,6 +97,21 @@ export default function NotesListScreen() {
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
+
+  const updateUserPlan = async () => {
+    const status = (await Superwall.shared.getSubscriptionStatus()).status;
+    if (user?.id) {
+      identifyUserSuperwall(user.id, {
+        plan: status === 'ACTIVE' ? 'premium' : 'free',
+        subscription_status: status,
+        subscription_type: 'superwall',
+      });
+    }
+  };
+
+  useEffect(() => {
+    updateUserPlan();
+  }, [user]);
 
   useEffect(() => {
     posthog.capture('page_view', {page: 'Notes Screen'});

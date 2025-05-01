@@ -8,6 +8,7 @@ import {
   Alert,
   Platform,
   Linking,
+  NativeModules,
 } from 'react-native';
 import Carousel from 'react-native-reanimated-carousel';
 import FirstImage from '../assets/Intro/Intro1.png';
@@ -27,6 +28,7 @@ import {appleAuth} from '@invertase/react-native-apple-authentication';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import * as Sentry from '@sentry/react-native';
 import {authorize} from 'react-native-app-auth';
+import * as RNLocalize from 'react-native-localize';
 
 const sliderData = [
   {
@@ -131,10 +133,19 @@ const IntroSlider = () => {
 
       if (data?.user) {
         const user = data.user;
+        const locales = RNLocalize.getLocales();
+        const language = locales[0]?.languageTag;
+        const country = RNLocalize.getCountry();
+
         identifyUser(user.id, {
           email: user.email,
           name: user.user_metadata?.name,
           accountType: 'google',
+          signup_date: user.created_at,
+          last_login: user.last_sign_in_at,
+          device_type: Platform.OS,
+          location: country,
+          language: language,
         });
 
         Sentry.setUser({
@@ -203,10 +214,20 @@ const IntroSlider = () => {
             throw error;
           }
           if (data.user) {
-            identifyUser(data.user.id, {
-              email: data.user.email,
-              name: data.user.user_metadata.name,
-              accountType: 'apple',
+            const user = data.user;
+            const locales = RNLocalize.getLocales();
+            const language = locales[0]?.languageTag;
+            const country = RNLocalize.getCountry();
+
+            identifyUser(user.id, {
+              email: user.email,
+              name: user.user_metadata?.name,
+              accountType: 'google',
+              signup_date: user.created_at,
+              last_login: user.last_sign_in_at,
+              device_type: Platform.OS,
+              location: country,
+              language: language,
             });
 
             // Set user identity in Sentry

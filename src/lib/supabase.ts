@@ -1,4 +1,4 @@
-import {AppState} from 'react-native';
+import {AppState, Platform, NativeModules} from 'react-native';
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {createClient} from '@supabase/supabase-js';
@@ -6,6 +6,7 @@ import axios from 'axios';
 import {identifyUserStandalone} from './useMarketingServiceHooks';
 import Superwall from '@superwall/react-native-superwall';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
+import * as RNLocalize from 'react-native-localize';
 const LOOPS_API_KEY = 'ab2eb47b91049737e6a50ccccb5ae399';
 const supabaseUrl = 'https://hwdfktdtqtoketbohsuz.supabase.co';
 const supabaseAnonKey =
@@ -123,9 +124,18 @@ supabase.auth.onAuthStateChange(async (event, session) => {
       await addUserToLoops(session.user.email!, session.user.id);
       await identifyUserSuperWall(session.user.id);
       AppEventsLogger.logEvent('AppLaunched');
+      const locales = RNLocalize.getLocales();
+      const language = locales[0]?.languageTag;
+      const country = RNLocalize.getCountry();
       identifyUserStandalone(session.user.id, {
         email: session.user.email,
-        name: session.user.user_metadata.name,
+        name: session.user.user_metadata?.name,
+        accountType: 'google',
+        signup_date: session.user.created_at,
+        last_login: session.user.last_sign_in_at,
+        device_type: Platform.OS,
+        location: country,
+        language: language,
       });
     } catch (error) {
       console.log('Failed to add user to Loops.so:', error);

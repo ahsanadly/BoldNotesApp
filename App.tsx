@@ -42,8 +42,7 @@ import {
 import RecordingScreen from './src/screens/RecordingScreen';
 import FileUploadScreen from './src/screens/FileUploadScreen';
 import NewPasswordScreen from './src/screens/NewPassword';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
-
+import {identifyUserSuperwall} from './src/lib/useMarketingServiceHooks';
 // Only initialize Sentry in production
 if (__DEV__) {
   // Skip Sentry initialization in development
@@ -216,6 +215,17 @@ const customNavigationTheme: Theme = {
 };
 
 export default Sentry.wrap(function App() {
+  const updateUserPlan = async () => {
+    const status = (await Superwall.shared.getSubscriptionStatus()).status;
+    const user = store.getState().auth.user;
+    if (user?.id) {
+      identifyUserSuperwall(user.id, {
+        plan: status === 'ACTIVE' ? 'premium' : 'free',
+        subscription_status: status,
+        subscription_type: 'superwall',
+      });
+    }
+  };
   useEffect(() => {
     const delegate = new SuperWallDelegateMain();
     const options = new SuperwallOptions();
@@ -226,10 +236,7 @@ export default Sentry.wrap(function App() {
       options: options,
     });
     Superwall.shared.setDelegate(delegate);
-    AppEventsLogger.setUserID('debug_test_123');
-    AppEventsLogger.logEvent('TestEvent', {
-      context: 'TestFromDevice',
-    });
+    updateUserPlan();
   }, []);
 
   useEffect(() => {

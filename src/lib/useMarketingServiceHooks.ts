@@ -11,6 +11,32 @@ export const identifyUserStandalone = (
   userId: string,
   attributes?: Record<string, any>,
 ) => {
+  CustomerIO.setProfileAttributes({
+    email: attributes?.email,
+    name: attributes?.name,
+    signup_date: attributes?.signup_date,
+    last_login: attributes?.last_login,
+    location: attributes?.location,
+    subscription_status: attributes?.subscription_status,
+    subscription_type: attributes?.subscription_type,
+    onboarding_completed: attributes?.onboarding_completed,
+  });
+  CustomerIO.setDeviceAttributes({
+    device_type: attributes?.device_type,
+    language: attributes?.language,
+  });
+  CustomerIO.identify({userId, traits: attributes});
+};
+
+export const identifyUserSuperwall = (
+  userId: string,
+  attributes?: Record<string, any>,
+) => {
+  CustomerIO.setProfileAttributes({
+    subscription_status: attributes?.subscription_status,
+    subscription_type: attributes?.subscription_type,
+    plan: attributes?.plan,
+  });
   CustomerIO.identify({userId, traits: attributes});
 };
 
@@ -39,6 +65,20 @@ export function useMarketingServiceHooks() {
     posthog.identify(userId, {
       email: attributes?.email,
       name: attributes?.name,
+      signup_date: attributes?.signup_date,
+      last_login: attributes?.last_login,
+    });
+    CustomerIO.setProfileAttributes({
+      email: attributes?.email,
+      name: attributes?.name,
+      signup_date: attributes?.signup_date,
+      last_login: attributes?.last_login,
+      location: attributes?.location,
+      onboarding_completed: attributes?.onboarding_completed,
+    });
+    CustomerIO.setDeviceAttributes({
+      device_type: attributes?.device_type,
+      language: attributes?.language,
     });
     CustomerIO.identify({userId, traits: attributes});
   };

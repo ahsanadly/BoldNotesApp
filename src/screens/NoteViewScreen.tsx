@@ -29,6 +29,8 @@ import AudioPlayer from '../components/AudioPlayer';
 import ShareNoteModal from '../components/ShareNoteModal';
 import {useShareNote} from '../hooks/useShareNote';
 import * as Sentry from '@sentry/react-native';
+import InAppReview from 'react-native-in-app-review';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -61,6 +63,28 @@ export default function NoteViewScreen() {
     downloadAudio,
     shareURL,
   } = useShareNote();
+
+  const promptReviewIfEligible = async () => {
+    const alreadyPrompted = await AsyncStorage.getItem('reviewPrompted');
+    if (alreadyPrompted === 'true') return;
+    if (InAppReview.isAvailable()) {
+      try {
+        await InAppReview.RequestInAppReview();
+        await AsyncStorage.setItem('reviewPrompted', 'true');
+      } catch (error) {
+        console.warn('Review prompt error', error);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const reviewTimer = setTimeout(() => {
+      promptReviewIfEligible();
+    }, 5000);
+    return () => {
+      clearTimeout(reviewTimer);
+    };
+  }, []);
 
   useEffect(() => {
     // Track note view
