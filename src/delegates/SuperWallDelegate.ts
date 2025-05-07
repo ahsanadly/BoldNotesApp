@@ -24,7 +24,7 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
   }
 
   handleSuperwallEvent(event: SuperwallEventInfo): void {
-    // console.log('🚀 ~ MySuperwallDelegate ~ event:', event);
+    console.log('🚀 ~ MySuperwallDelegate ~ event:', event);
   }
   handleCustomPaywallAction(action: string): void {
     // console.log('🚀 ~ MySuperwallDelegate ~ action:', action);
