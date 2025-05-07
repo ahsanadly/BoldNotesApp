@@ -15,6 +15,7 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
@@ -40,6 +41,7 @@ import {useSubscription} from '../hooks/useSubscription';
 import * as Sentry from '@sentry/react-native';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
+import Checkmark from '../assets/Icons/CheckSuccess.png';
 
 const Settings = () => {
   const dispatch = useDispatch();
@@ -70,6 +72,10 @@ const Settings = () => {
   } = useSubscription();
   const {trackEvent} = useMarketingServiceHooks();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
+  const [successMessage, setSuccessMessage] = useState(
+    'Your Name Changed Successfully',
+  );
 
   const handleLogout = () => {
     Alert.alert(
@@ -149,7 +155,15 @@ const Settings = () => {
 
       dispatch(updateUser({name: newName}));
       setIsNameModalVisible(false);
-      Alert.alert('Success', 'Name updated successfully!');
+
+      // Show success modal instead of Alert
+      setSuccessMessage('Your Name Changed Successfully');
+      setIsSuccessModalVisible(true);
+
+      // Auto-hide after 2 seconds
+      setTimeout(() => {
+        setIsSuccessModalVisible(false);
+      }, 2000);
 
       // Update user name in Sentry
       Sentry.setUser({
@@ -762,6 +776,27 @@ const Settings = () => {
         isModalVisible={isNotesLanguageModalVisible}
         onCloseModal={() => setIsNotesLanguageModalVisible(false)}
       />
+
+      {/* Success Modal */}
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={isSuccessModalVisible}
+        onRequestClose={() => setIsSuccessModalVisible(false)}>
+        <View style={styles.successModalOverlay}>
+          <View style={styles.successModalContainer}>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => setIsSuccessModalVisible(false)}>
+              <Icon name="close" size={24} color="#000" />
+            </TouchableOpacity>
+            <View style={{alignItems: 'center', gap: 20}}>
+              <Image source={Checkmark} style={{width: 138, height: 148}} />
+              <Text style={styles.successModalText}>{successMessage}</Text>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 };
@@ -956,6 +991,63 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: FONTS.MANROPE.REGULAR,
     marginBottom: 20,
+  },
+
+  // Success Modal Styles
+  successModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  successModalContainer: {
+    width: '80%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 50,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+    position: 'relative',
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 1,
+  },
+  successIconContainer: {
+    marginVertical: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  successCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#4CAF50',
+    alignItems: 'center',
+    justifyContent: 'center',
+    // Add animated dots around the circle
+    shadowColor: '#4CAF50',
+    shadowOffset: {
+      width: 0,
+      height: 0,
+    },
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
+  },
+  successModalText: {
+    fontSize: 24,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    color: '#757575',
+    textAlign: 'center',
   },
 });
 
