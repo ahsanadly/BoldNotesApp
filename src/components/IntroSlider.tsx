@@ -71,7 +71,7 @@ const IntroSlider = () => {
   const [carouselReady, setCarouselReady] = useState(false);
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const dispatch = useDispatch();
-  const {initializeCustomerIO, identifyUser} = useMarketingServiceHooks();
+  const {identifyUser} = useMarketingServiceHooks();
   const carouselRef = useRef(null);
 
   useEffect(() => {
@@ -109,9 +109,9 @@ const IntroSlider = () => {
     };
   }, []);
 
-  useEffect(() => {
-    initializeCustomerIO();
-  }, [initializeCustomerIO]);
+  // useEffect(() => {
+  //   initializeCustomerIO();
+  // }, [initializeCustomerIO]);
 
   const handleGoogleSignIn = async () => {
     try {
@@ -223,7 +223,7 @@ const IntroSlider = () => {
             identifyUser(user.id, {
               email: user.email,
               name: user.user_metadata?.name,
-              accountType: 'google',
+              accountType: 'apple',
               signup_date: user.created_at,
               last_login: user.last_sign_in_at,
               device_type: Platform.OS,

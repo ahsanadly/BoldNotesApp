@@ -113,9 +113,9 @@ export default function SignupScreen({navigation}: Props) {
       setVerificationSent(true);
 
       // Navigate to login after 3 seconds
-      setTimeout(() => {
-        setVerificationSent(false);
-      }, 5000);
+      // setTimeout(() => {
+      //   setVerificationSent(false);
+      // }, 5000);
     } catch (error: any) {
       console.error('Signup error:', error);
 
@@ -168,25 +168,29 @@ export default function SignupScreen({navigation}: Props) {
           <Text style={styles.title}>
             {verificationSent ? 'Verify Your Email' : 'Create Account'}
           </Text>
-          {verificationSent && (
+          {!verificationSent && (
             <Text style={styles.subtitle}>
               Sign up to start recording and summarizing your notes
             </Text>
           )}
 
           {verificationSent ? (
-            <View style={styles.verificationContainer}>
-              <Text style={styles.verificationTitle}>{email}</Text>
-              <Text style={styles.verificationText}>
-                Please check your inbox and verify your account.
-              </Text>
-              <Text style={styles.redirectText}>
+            <>
+              <View style={styles.verificationContainer}>
+                <Text style={styles.verificationTitle}>{email}</Text>
+                <Text style={styles.verificationText}>
+                  Please check your inbox and verify your account.
+                </Text>
+                {/* <Text style={styles.redirectText}>
                 Redirecting to login in a moment...
-              </Text>
-              <TouchableOpacity onPress={() => navigation.replace('Login')}>
+              </Text> */}
+              </View>
+              <TouchableOpacity
+                style={{marginTop: 20}}
+                onPress={() => navigation.replace('Login')}>
                 <Text style={styles.emailHighlight}>Return to Sign In</Text>
               </TouchableOpacity>
-            </View>
+            </>
           ) : (
             <>
               <View style={styles.inputContainer}>
@@ -373,6 +377,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: theme.colors.primary,
     fontFamily: 'Manrope',
+    textAlign: 'center',
   },
   redirectText: {
     fontSize: 14,

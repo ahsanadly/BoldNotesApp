@@ -1,7 +1,10 @@
 import {store} from '../store';
 import Superwall from '@superwall/react-native-superwall';
 import {LogLevel, SuperwallDelegate} from '@superwall/react-native-superwall';
-import {identifyUserSuperwall} from '../lib/useMarketingServiceHooks';
+import {
+  identifyUserPackage,
+  identifyUserSuperwall,
+} from '../lib/useMarketingServiceHooks';
 import {setSubscriptionStatus} from '../store/slices/subscriptionSlice';
 import {SuperwallEventInfo} from '@superwall/react-native-superwall/lib/typescript/src/public/SuperwallEventInfo';
 import {CustomerIO} from 'customerio-reactnative';
@@ -10,11 +13,22 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
   async subscriptionStatusDidChange(): Promise<void> {
     const status = (await Superwall.shared.getSubscriptionStatus()).status;
     if (store.getState().auth.user.id) {
-      identifyUserSuperwall(store.getState().auth.user.id, {
-        plan: status === 'ACTIVE' ? 'premium' : 'free',
-        subscription_status: status,
-        subscription_type: 'superwall',
-      });
+      if (status === 'ACTIVE') {
+        identifyUserSuperwall(store.getState().auth.user.id, {
+          plan: status === 'ACTIVE' ? 'premium' : 'free',
+          subscription_status: status,
+          subscription_type: 'superwall',
+        });
+      } else {
+        identifyUserSuperwall(store.getState().auth.user.id, {
+          plan: 'free',
+          subscription_status: status,
+          subscription_type: 'superwall',
+          plan_id: 'NONE',
+          subscription_id: 'NONE',
+          subscription_period: 'NONE',
+        });
+      }
     }
     store.dispatch(
       setSubscriptionStatus({
@@ -26,20 +40,18 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
 
   handleSuperwallEvent(event: SuperwallEventInfo): void {
     const user = store.getState().auth.user;
-    // CustomerIO.track(event.event.type, {
-    //   user_id: user?.id,
-    // });
-    console.log('**********', event);
     if (event.event.type === 'subscriptionStart') {
-      console.log('**********', event);
-      CustomerIO.track('subscription_start', {
-        user_id: user?.id,
-      });
-      CustomerIO.setProfileAttributes({
+      if (!user?.id) {
+        console.warn('Cannot track subscription_start: No user ID available');
+        return;
+      }
+      identifyUserPackage(store.getState().auth.user.id, {
         plan_id:
           event.event.product?.period +
           '_' +
-          event.event.product?.price +
+          (event.event.product?.price
+            ? Math.floor(parseFloat(event.event.product.price)).toString()
+            : '') +
           '_' +
           'a',
         subscription_id: event.event.product?.productIdentifier,
@@ -47,24 +59,12 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
       });
     }
   }
-  handleCustomPaywallAction(action: string): void {
-    // console.log(
-    //   '🚀 ~ SuperWallDelegateMain ~ handleCustomPaywallAction ~ action:',
-    //   action,
-    // );
-  }
+  handleCustomPaywallAction(action: string): void {}
   willPresentPaywall(): void {}
   didPresentPaywall(): void {}
   willDismissPaywall(): void {}
   didDismissPaywall(): void {}
-  handleLog(level: LogLevel, message: string): void {
-    // console.log('🚀 ~ MySuperwallDelegate ~ level:', level);
-    // console.log('🚀 ~ MySuperwallDelegate ~ message:', message);
-  }
-  paywallWillOpenURL(url: URL): void {
-    // console.log('🚀 ~ MySuperwallDelegate ~ url:', url);
-  }
-  paywallWillOpenDeepLink(deepLink: URL): void {
-    // console.log('🚀 ~ MySuperwallDelegate ~ deepLink:', deepLink);
-  }
+  handleLog(level: LogLevel, message: string): void {}
+  paywallWillOpenURL(url: URL): void {}
+  paywallWillOpenDeepLink(deepLink: URL): void {}
 }

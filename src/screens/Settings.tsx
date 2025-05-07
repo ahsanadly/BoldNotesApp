@@ -527,11 +527,12 @@ const Settings = () => {
             iconName="email-outline"
             label="Email"
             value={email}
-            onPress={() =>
-              Alert.alert(
-                'Accounts linked with Google or Apple cannot change their email!',
-              )
-            }
+            disabled={true}
+            // onPress={() =>
+            //   Alert.alert(
+            //     'Accounts linked with Google or Apple cannot change their email!',
+            //   )
+            // }
           />
         </View>
 

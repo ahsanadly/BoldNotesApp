@@ -48,6 +48,12 @@ import {
 } from './src/lib/useMarketingServiceHooks';
 import messaging from '@react-native-firebase/messaging';
 import firebase from '@react-native-firebase/app';
+import {
+  CioLogLevel,
+  CioRegion,
+  CustomerIO,
+  CioConfig,
+} from 'customerio-reactnative';
 
 // Initialize Firebase if it hasn't been initialized yet
 // const firebaseConfig = {
@@ -243,11 +249,22 @@ export default Sentry.wrap(function App() {
     const status = (await Superwall.shared.getSubscriptionStatus()).status;
     const user = store.getState().auth.user;
     if (user?.id) {
-      identifyUserSuperwall(user.id, {
-        plan: status === 'ACTIVE' ? 'premium' : 'free',
-        subscription_status: status,
-        subscription_type: 'superwall',
-      });
+      if (status === 'ACTIVE') {
+        identifyUserSuperwall(user.id, {
+          plan: status === 'ACTIVE' ? 'premium' : 'free',
+          subscription_status: status,
+          subscription_type: 'superwall',
+        });
+      } else {
+        identifyUserSuperwall(user.id, {
+          plan: 'free',
+          subscription_status: status,
+          subscription_type: 'superwall',
+          plan_id: 'NONE',
+          subscription_id: 'NONE',
+          subscription_period: 'NONE',
+        });
+      }
     }
   };
   useEffect(() => {
@@ -259,6 +276,15 @@ export default Sentry.wrap(function App() {
       apiKey: SUPERWALL_API_KEY,
       options: options,
     });
+    const config: CioConfig = {
+      region: CioRegion.US, // Specify your region (US or EU)
+      logLevel: CioLogLevel.None, // Set to DEBUG during development
+      cdpApiKey: '9314520d771aad3d3c58',
+      inApp: {
+        siteId: 'b90d8d0f7a6ebdb4f122',
+      },
+    };
+    CustomerIO.initialize(config);
     Superwall.shared.setDelegate(delegate);
     updateUserPlan();
   }, []);

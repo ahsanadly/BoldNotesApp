@@ -22,6 +22,7 @@ interface SettingItemProps {
   image?: ImageSourcePropType;
   onPress?: () => void;
   rightContent?: React.ReactNode;
+  disabled?: boolean;
 }
 
 const SettingItem = ({
@@ -35,9 +36,11 @@ const SettingItem = ({
   iconContainerStyle,
   onPress,
   rightContent,
+  disabled,
 }: SettingItemProps) => {
   return (
     <TouchableOpacity
+      disabled={disabled}
       style={[styles.settingItem, containerStyle]}
       onPress={onPress}>
       <View style={styles.settingItemLeft}>
