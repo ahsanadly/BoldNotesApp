@@ -51,7 +51,8 @@ const FloatingActionButtons = ({
     try {
       setIsRecordingLoading(true);
       await refreshSubscription();
-      if (isSubscribed) {
+      const status = (await Superwall.shared.getSubscriptionStatus()).status;
+      if (status === 'ACTIVE') {
         navigation.navigate('Recording' as never);
         return;
       }

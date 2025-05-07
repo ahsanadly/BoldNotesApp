@@ -230,7 +230,7 @@ export default function NotesListScreen() {
                   noteId,
                 },
               });
-              await fetchNotes();
+              // await fetchNotes();
             }
           },
         },
@@ -397,7 +397,7 @@ export default function NotesListScreen() {
   useEffect(() => {
     fetchNotes();
     fetchTotalRecordingsCount();
-  }, [user, fetchNotes, fetchTotalRecordingsCount, notes.length]);
+  }, [user, fetchNotes, fetchTotalRecordingsCount]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);

@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {View, Text, StyleSheet, TouchableOpacity, Animated} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
@@ -20,6 +20,7 @@ const AudioPlayer = ({
   currentPosition,
   isPlaying,
   onPlayPause,
+  onSeek,
 }: AudioPlayerProps) => {
   // Create fixed waveform heights using useRef to prevent regeneration on each render
   const waveformHeights = React.useRef(
@@ -60,6 +61,29 @@ const AudioPlayer = ({
     return `${formattedMinutes}:${formattedSeconds}`;
   };
 
+  // Add state to track waveform width
+  const [waveformWidth, setWaveformWidth] = useState(0);
+
+  // Handle seeking when user taps on the waveform
+  const handleSeek = (event: any) => {
+    if (!onSeek || waveformWidth === 0) return;
+
+    // Get the touch position from the native event
+    const touchX = event.nativeEvent.locationX;
+
+    // Calculate the tap position relative to the waveform width
+    const seekPosition = touchX / waveformWidth;
+
+    // Ensure the position is between 0 and 1
+    const clampedPosition = Math.max(0, Math.min(1, seekPosition));
+
+    // Calculate the new position in seconds
+    const newPosition = clampedPosition * duration;
+
+    // Call the onSeek callback with the new position
+    onSeek(newPosition);
+  };
+
   return (
     <View style={styles.audioPlayerWrapper}>
       <View style={styles.audioPlayerContainer}>
@@ -67,9 +91,19 @@ const AudioPlayer = ({
           <Text style={styles.currentTimeText}>
             {formatDuration(currentPosition)}
           </Text>
-          <View style={styles.waveform}>
+          <TouchableOpacity
+            style={styles.waveform}
+            onPress={handleSeek}
+            activeOpacity={0.7}
+            onLayout={event => {
+              // Store the width of the waveform container
+              setWaveformWidth(event.nativeEvent.layout.width);
+            }}>
             {waveformHeights.map((height, i) => {
-              const barPosition = i / 15;
+              // Calculate bar position as a percentage of total bars
+              const barPosition = i / (waveformHeights.length - 1);
+
+              // Adjust the interpolation to ensure all bars fill up by the end
               const opacity = progressAnim.interpolate({
                 inputRange: [Math.max(0, barPosition - 0.05), barPosition],
                 outputRange: [0.3, 1],
@@ -89,7 +123,7 @@ const AudioPlayer = ({
                 />
               );
             })}
-          </View>
+          </TouchableOpacity>
           <TouchableOpacity onPress={onPlayPause} style={styles.playButton}>
             <Icon
               name={isPlaying ? 'pause' : 'play'}
