@@ -6,16 +6,21 @@ import RNBootSplash
 import FBSDKCoreKit
 import AVFoundation
 import MediaPlayer
+import Firebase
+import UserNotifications
+
+
 
 @main
-class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager {
+class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager, UNUserNotificationCenterDelegate {
   weak var authorizationFlowManagerDelegate: RNAppAuthAuthorizationFlowManagerDelegate?
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil
   ) -> Bool {
-    // ✅ Facebook SDK init
+    FirebaseApp.configure() // ✅ Add this
+    UNUserNotificationCenter.current().delegate = self
     ApplicationDelegate.shared.application(
       application,
       didFinishLaunchingWithOptions: launchOptions
@@ -29,6 +34,10 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager {
     self.initialProps = [:]
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    print("📦 APNs device token received")
   }
 
   override func applicationDidBecomeActive(_ application: UIApplication) {

@@ -40,6 +40,10 @@ export const identifyUserSuperwall = (
   CustomerIO.identify({userId, traits: attributes});
 };
 
+export const identifyUserFirebase = async (token: string) => {
+  CustomerIO.registerDeviceToken(token);
+};
+
 export function useMarketingServiceHooks() {
   const posthog = usePostHog();
   const initializeCustomerIO = () => {
@@ -89,9 +93,14 @@ export function useMarketingServiceHooks() {
     AppEventsLogger.logEvent(name, properties);
   };
 
+  const registerDeviceToken = (token: string) => {
+    CustomerIO.registerDeviceToken(token);
+  };
+
   return {
     initializeCustomerIO,
     identifyUser,
     trackEvent,
+    registerDeviceToken,
   };
 }

@@ -6,6 +6,7 @@ require Pod::Executable.execute_command('node', ['-p',
   )', __dir__]).strip
 
 platform :ios, min_ios_version_supported
+use_frameworks! :linkage => :static
 prepare_react_native_project!
 
 linkage = ENV['USE_FRAMEWORKS']
@@ -16,6 +17,14 @@ end
 
 target 'BoldNotes' do
   config = use_native_modules!
+
+
+ # ✅ Firebase with modular headers only for problematic pods
+  # pod 'Firebase/Core', :modular_headers => true
+  # pod 'Firebase/Messaging', :modular_headers => true
+  # pod 'GoogleUtilities', :modular_headers => true
+  pod 'FirebaseAnalytics'
+  pod 'FirebaseMessaging'
 
   use_react_native!(
     :path => config[:reactNativePath],

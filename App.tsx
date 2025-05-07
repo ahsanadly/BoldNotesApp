@@ -42,7 +42,31 @@ import {
 import RecordingScreen from './src/screens/RecordingScreen';
 import FileUploadScreen from './src/screens/FileUploadScreen';
 import NewPasswordScreen from './src/screens/NewPassword';
-import {identifyUserSuperwall} from './src/lib/useMarketingServiceHooks';
+import {
+  identifyUserSuperwall,
+  identifyUserFirebase,
+} from './src/lib/useMarketingServiceHooks';
+import messaging from '@react-native-firebase/messaging';
+import firebase from '@react-native-firebase/app';
+
+// Initialize Firebase if it hasn't been initialized yet
+// const firebaseConfig = {
+//   apiKey: 'AIzaSyCQNxblWVQ5cvY0K8QK3pzatOiw6-PA_KI',
+//   projectId: 'boldnotes-34b16',
+//   storageBucket: 'boldnotes-34b16.firebasestorage.app',
+//   messagingSenderId: '994740121388',
+//   appId: '1:994740121388:ios:93cdc3470e7f98b7468689',
+// };
+
+// // Check if Firebase is already initialized
+// console.log('🚀 ~ firebase.apps.length:', firebase.apps.length);
+// if (!firebase.apps.length) {
+//   console.log('🚀 ~ firebase.apps.length:', firebase.apps.length);
+//   firebase.initializeApp(firebaseConfig);
+// } else {
+//   firebase.app(); // If already initialized, use the existing app
+// }
+
 // Only initialize Sentry in production
 if (__DEV__) {
   // Skip Sentry initialization in development
@@ -238,7 +262,6 @@ export default Sentry.wrap(function App() {
     Superwall.shared.setDelegate(delegate);
     updateUserPlan();
   }, []);
-
   useEffect(() => {
     const parseFragment = (fragment: string) => {
       return Object.fromEntries(

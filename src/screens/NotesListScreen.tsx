@@ -43,12 +43,15 @@ import FloatingActionButtons from '../components/FloatingActionButtons';
 import {
   useMarketingServiceHooks,
   identifyUserSuperwall,
+  identifyUserFirebase,
 } from '../lib/useMarketingServiceHooks';
 import RNFS from 'react-native-fs';
 import {decode} from 'base64-arraybuffer';
 import {generateSummary} from '../utils/generateGeminiSummary';
 import {transcribeText} from '../utils/transcriptionGenerator';
 import {addNote} from '../store/slices/notesSlice';
+import messaging from '@react-native-firebase/messaging';
+import {CustomerIO} from 'customerio-reactnative';
 
 const EmptyState = () => {
   return (
@@ -122,6 +125,91 @@ export default function NotesListScreen() {
       level: 'info',
     });
   }, [posthog]);
+
+  const checkForPushNotifications = async () => {
+    console.log('********* HELLO ******');
+    var options = {ios: {sound: true, badge: true}};
+    CustomerIO.pushMessaging
+      .showPromptForPushNotifications(options)
+      .then(async status => {
+        console.log('🚀 ~ checkForPushNotifications ~ status:', status);
+        switch (status) {
+          case 'GRANTED':
+            const fcmToken = await messaging().getToken();
+            CustomerIO.registerDeviceToken(fcmToken);
+            let token =
+              await CustomerIO.pushMessaging.getRegisteredDeviceToken();
+            console.log('🚀 ~ checkForPushNotifications ~ token:', token);
+
+            break;
+          case 'Denied':
+            // App is not authorized to receive push notifications
+            // You might need to explain users why your app needs permission to receive push notifications
+            break;
+          case 'NotDetermined':
+            // Push permission status is not determined (Only for iOS)
+            break;
+        }
+      })
+      .catch(error => {
+        // Failed to show push permission prompt
+        console.log(error);
+      });
+    // try {
+    // Check current permission status
+    //   const authStatus = await messaging().requestPermission();
+    //   const enabled =
+    //     authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
+    //     authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+
+    //   if (enabled) {
+    //     console.log('Push notification permission granted');
+    //     // Get FCM token
+    //     const token = await messaging().getToken();
+    //     console.log('FCM Token:', token);
+    //     // identifyUserFirebase(token);
+    //     CustomerIO.identify({userId: user.id});
+    //     CustomerIO.registerDeviceToken(token).catch(err => {
+    //       console.log('❌ Failed to register with Customer.io:', err);
+    //     });
+
+    //     // TODO: Send this token to your backend server
+    //     // Store the token in your database linked to the user
+
+    //     // Set up foreground message handler
+    //     const unsubscribe = messaging().onMessage(async remoteMessage => {
+    //       console.log('Foreground message received:', remoteMessage);
+    //       // Handle the notification while app is in foreground
+    //       // You could show a custom in-app notification here
+    //     });
+
+    //     return unsubscribe;
+    //   } else {
+    //     console.log('Push notification permission denied');
+    //   }
+    // } catch (error) {
+    //   console.error('Error requesting notification permission:', error);
+    //   Sentry.captureException(error);
+    // }
+  };
+
+  useEffect(() => {
+    // Set up background/quit state message handler
+    messaging().setBackgroundMessageHandler(async remoteMessage => {
+      console.log('Background message received:', remoteMessage);
+      // Handle background notifications here
+    });
+
+    // Request permission and set up foreground handler
+    const unsubscribe = checkForPushNotifications();
+
+    return () => {
+      // Clean up the subscription when the component unmounts
+      if (unsubscribe) {
+        unsubscribe.then(fn => fn && fn());
+      }
+    };
+  }, []);
 
   const deleteNote = async (noteId: string) => {
     Alert.alert(
