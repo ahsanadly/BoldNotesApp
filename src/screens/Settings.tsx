@@ -69,6 +69,7 @@ const Settings = () => {
     refresh: refreshSubscription,
   } = useSubscription();
   const {trackEvent} = useMarketingServiceHooks();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleLogout = () => {
     Alert.alert(
@@ -83,6 +84,7 @@ const Settings = () => {
           text: 'Logout',
           style: 'destructive',
           onPress: async () => {
+            setIsLoggingOut(true);
             try {
               Sentry.addBreadcrumb({
                 category: 'auth',
@@ -90,6 +92,10 @@ const Settings = () => {
                 level: 'info',
               });
               await supabase.auth.signOut();
+              await supabase.auth.setSession({
+                access_token: '',
+                refresh_token: '',
+              });
               Sentry.setUser(null);
               AppEventsLogger.setUserID(null);
               dispatch(logout());
@@ -108,6 +114,8 @@ const Settings = () => {
                 'Logout Error',
                 'There was an issue logging out. Please try again.',
               );
+            } finally {
+              setIsLoggingOut(false);
             }
           },
         },
@@ -568,15 +576,18 @@ const Settings = () => {
 
           <SettingItem
             iconName="exit-to-app"
-            label="Sign Out"
+            label={isLoggingOut ? 'Signing out...' : 'Sign Out'}
             labelColor="#FF3B30"
             // image={Logout}
             iconColor="#FF3B30"
             iconContainerStyle={styles.signOutIconContainer}
-            onPress={() => {
-              handleLogout();
-              AppEventsLogger.setUserID(null);
-            }}
+            disabled={isLoggingOut}
+            rightContent={
+              isLoggingOut ? (
+                <ActivityIndicator size="small" color="#FF3B30" />
+              ) : null
+            }
+            onPress={handleLogout}
           />
 
           <SettingItem

@@ -21,6 +21,7 @@ interface SettingItemProps {
   iconContainerStyle?: object;
   image?: ImageSourcePropType;
   onPress?: () => void;
+  rightContent?: React.ReactNode;
 }
 
 const SettingItem = ({
@@ -33,6 +34,7 @@ const SettingItem = ({
   containerStyle,
   iconContainerStyle,
   onPress,
+  rightContent,
 }: SettingItemProps) => {
   return (
     <TouchableOpacity
@@ -48,10 +50,14 @@ const SettingItem = ({
         </View>
         <Text style={[styles.settingLabel, {color: labelColor}]}>{label}</Text>
       </View>
-      <View style={styles.settingItemRight}>
-        {value && <Text style={styles.settingValue}>{value}</Text>}
-        <Image source={ChevronRightIcon} style={styles.chevronRightIcon} />
-      </View>
+      {rightContent ? (
+        rightContent
+      ) : (
+        <View style={styles.settingItemRight}>
+          {value && <Text style={styles.settingValue}>{value}</Text>}
+          <Image source={ChevronRightIcon} style={styles.chevronRightIcon} />
+        </View>
+      )}
     </TouchableOpacity>
   );
 };

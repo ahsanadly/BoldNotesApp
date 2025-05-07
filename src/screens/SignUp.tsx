@@ -18,6 +18,8 @@ import {supabase} from '../lib/supabase';
 import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
+import * as RNLocalize from 'react-native-localize';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -52,8 +54,10 @@ export default function SignupScreen({navigation}: Props) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
+  const [verificationSent, setVerificationSent] = useState(false);
   const dispatch = useDispatch();
   const posthog = usePostHog();
+  const {identifyUser} = useMarketingServiceHooks();
 
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
@@ -94,38 +98,26 @@ export default function SignupScreen({navigation}: Props) {
           email: email.toLowerCase(),
         },
       });
-
       posthog.capture('signup_attempt', {
         email: email.toLowerCase(),
       });
-
       const {data, error} = await supabase.auth.signUp({
         email,
         password,
       });
 
+      console.log('🚀 ~ handleSignup ~ data:', data);
       if (error) {
         throw error;
       }
 
-      if (data.user) {
-        // Set user identity in Sentry
-        Sentry.setUser({
-          id: data.user.id,
-          email: data.user.email,
-        });
+      // Show verification message
+      setVerificationSent(true);
 
-        dispatch(
-          setUser({
-            email: data.user.email,
-            id: data.user.id,
-          }),
-        );
-
-        posthog.capture('signup_success', {
-          userId: data.user.id,
-        });
-      }
+      // Navigate to login after 3 seconds
+      setTimeout(() => {
+        navigation.replace('Login' as never);
+      }, 3000);
     } catch (error: any) {
       console.error('Signup error:', error);
 
@@ -180,59 +172,81 @@ export default function SignupScreen({navigation}: Props) {
             Sign up to start recording and summarizing your notes
           </Text>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={[styles.input, errors.email && styles.inputError]}
-              placeholder="Enter your email"
-              value={email}
-              onChangeText={handleEmailChange}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              placeholderTextColor="#DDD"
-            />
-            {errors.email && (
-              <Text style={styles.errorText}>{errors.email}</Text>
-            )}
-          </View>
+          {verificationSent ? (
+            <View style={styles.verificationContainer}>
+              <Text style={styles.verificationTitle}>
+                Verification Email Sent!
+              </Text>
+              <Text style={styles.verificationText}>
+                We've sent a verification email to{' '}
+                <Text style={styles.emailHighlight}>{email}</Text>. Please check
+                your inbox and verify your account.
+              </Text>
+              <Text style={styles.redirectText}>
+                Redirecting to login in a moment...
+              </Text>
+              <ActivityIndicator
+                color={theme.colors.primary}
+                style={styles.redirectLoader}
+              />
+            </View>
+          ) : (
+            <>
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Email</Text>
+                <TextInput
+                  style={[styles.input, errors.email && styles.inputError]}
+                  placeholder="Enter your email"
+                  value={email}
+                  onChangeText={handleEmailChange}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  placeholderTextColor="#DDD"
+                />
+                {errors.email && (
+                  <Text style={styles.errorText}>{errors.email}</Text>
+                )}
+              </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={[styles.input, errors.password && styles.inputError]}
-              placeholder="Enter your password"
-              value={password}
-              onChangeText={handlePasswordChange}
-              secureTextEntry
-              placeholderTextColor="#DDD"
-            />
-            {errors.password && (
-              <Text style={styles.errorText}>{errors.password}</Text>
-            )}
-          </View>
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Password</Text>
+                <TextInput
+                  style={[styles.input, errors.password && styles.inputError]}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChangeText={handlePasswordChange}
+                  secureTextEntry
+                  placeholderTextColor="#DDD"
+                />
+                {errors.password && (
+                  <Text style={styles.errorText}>{errors.password}</Text>
+                )}
+              </View>
 
-          {errors.general && (
-            <Text style={styles.generalError}>{errors.general}</Text>
+              {errors.general && (
+                <Text style={styles.generalError}>{errors.general}</Text>
+              )}
+
+              <TouchableOpacity
+                style={[styles.button, loading && styles.buttonDisabled]}
+                onPress={handleSignup}
+                disabled={loading}>
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.buttonText}>Sign Up</Text>
+                )}
+              </TouchableOpacity>
+
+              <View style={styles.loginContainer}>
+                <Text style={styles.loginText}>Already have an account?</Text>
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('Login' as never)}>
+                  <Text style={styles.loginLink}>Login</Text>
+                </TouchableOpacity>
+              </View>
+            </>
           )}
-
-          <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
-            onPress={handleSignup}
-            disabled={loading}>
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.buttonText}>Sign Up</Text>
-            )}
-          </TouchableOpacity>
-
-          <View style={styles.loginContainer}>
-            <Text style={styles.loginText}>Already have an account?</Text>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Login' as never)}>
-              <Text style={styles.loginLink}>Login</Text>
-            </TouchableOpacity>
-          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -333,5 +347,43 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: {
     opacity: 0.7,
+  },
+  verificationContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    marginVertical: 20,
+    backgroundColor: '#f0f9ff',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#cce5ff',
+  },
+  verificationTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: theme.colors.primary,
+    marginBottom: 15,
+    fontFamily: 'Manrope',
+  },
+  verificationText: {
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 15,
+    lineHeight: 24,
+    fontFamily: 'Manrope',
+  },
+  emailHighlight: {
+    fontWeight: 'bold',
+    color: theme.colors.primary,
+    fontFamily: 'Manrope',
+  },
+  redirectText: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 10,
+    fontFamily: 'Manrope',
+  },
+  redirectLoader: {
+    marginTop: 10,
   },
 });

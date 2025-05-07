@@ -7,6 +7,7 @@ import {identifyUserStandalone} from './useMarketingServiceHooks';
 import Superwall from '@superwall/react-native-superwall';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 import * as RNLocalize from 'react-native-localize';
+import * as Sentry from '@sentry/react-native';
 const LOOPS_API_KEY = 'ab2eb47b91049737e6a50ccccb5ae399';
 const supabaseUrl = 'https://hwdfktdtqtoketbohsuz.supabase.co';
 const supabaseAnonKey =
@@ -43,6 +44,7 @@ export const checkAuthStatus = async () => {
 };
 
 const addUserToLoops = async (email: string, userId: string) => {
+  console.log('🚀 ~ addUserToLoops ~ email:', email);
   try {
     const response = await axios.post(
       'https://app.loops.so/api/v1/contacts/create',
@@ -119,6 +121,8 @@ const identifyUserSuperWall = async (userId: string) => {
 };
 
 supabase.auth.onAuthStateChange(async (event, session) => {
+  console.log('Auth state changed:', event, session?.user?.id);
+
   if (event === 'SIGNED_IN' && session?.user) {
     try {
       await addUserToLoops(session.user.email!, session.user.id);
@@ -130,7 +134,7 @@ supabase.auth.onAuthStateChange(async (event, session) => {
       identifyUserStandalone(session.user.id, {
         email: session.user.email,
         name: session.user.user_metadata?.name,
-        accountType: 'google',
+        // accountType: 'google',
         signup_date: session.user.created_at,
         last_login: session.user.last_sign_in_at,
         device_type: Platform.OS,
@@ -139,6 +143,17 @@ supabase.auth.onAuthStateChange(async (event, session) => {
       });
     } catch (error) {
       console.log('Failed to add user to Loops.so:', error);
+    }
+  } else if (event === 'SIGNED_OUT') {
+    try {
+      await supabase.auth.signOut();
+      await supabase.auth.setSession({
+        access_token: '',
+        refresh_token: '',
+      });
+      console.log('User signed out, identities reset');
+    } catch (error) {
+      console.log('Error resetting user identities on sign out:', error);
     }
   }
 });

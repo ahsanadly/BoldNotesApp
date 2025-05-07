@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import {useDispatch} from 'react-redux';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -14,6 +15,8 @@ import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
+import * as RNLocalize from 'react-native-localize';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 // import Icon from 'react-native-vector-icons/MaterialCommunityIcons';  // Commented as not needed right now
 
 type Props = {
@@ -32,6 +35,7 @@ export default function LoginScreen({navigation}: Props) {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const dispatch = useDispatch();
+  const {identifyUser} = useMarketingServiceHooks();
 
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
@@ -83,18 +87,33 @@ export default function LoginScreen({navigation}: Props) {
       }
 
       if (data.user) {
-        // Set user identity in Sentry
+        const user = data.user;
+        const locales = RNLocalize.getLocales();
+        const language = locales[0]?.languageTag;
+        const country = RNLocalize.getCountry();
+
+        identifyUser(user.id, {
+          email: user.email,
+          name: user.user_metadata?.name,
+          accountType: 'password',
+          signup_date: user.created_at,
+          last_login: user.last_sign_in_at,
+          device_type: Platform.OS,
+          location: country,
+          language: language,
+        });
+
         Sentry.setUser({
-          id: data.user.id,
-          email: data.user.email,
-          username: data.user.user_metadata.name,
+          id: user.id,
+          email: user.email,
+          username: user.user_metadata?.name,
         });
 
         dispatch(
           setUser({
-            email: data.user.email,
-            id: data.user.id,
-            name: data.user.user_metadata.name,
+            email: user.email,
+            id: user.id,
+            name: user.user_metadata?.name,
           }),
         );
       }

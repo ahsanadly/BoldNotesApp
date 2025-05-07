@@ -66,6 +66,7 @@ export function useMarketingServiceHooks() {
       email: attributes?.email,
       name: attributes?.name,
     });
+
     posthog.identify(userId, {
       email: attributes?.email,
       name: attributes?.name,
