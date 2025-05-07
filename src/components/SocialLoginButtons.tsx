@@ -74,6 +74,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     gap: 20,
+    marginBottom: 30,
   },
   googleButton: {
     flexDirection: 'row',
