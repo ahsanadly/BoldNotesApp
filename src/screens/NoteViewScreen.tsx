@@ -32,6 +32,7 @@ import * as Sentry from '@sentry/react-native';
 import InAppReview from 'react-native-in-app-review';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {formatMarkdownHeadings} from '../utils/generateGeminiSummary';
+import {useFeatureFlag} from 'posthog-react-native';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -64,16 +65,18 @@ export default function NoteViewScreen() {
     downloadAudio,
     shareURL,
   } = useShareNote();
-
+  const showRatingModal = useFeatureFlag('user-rating-modal-enabled');
   const promptReviewIfEligible = async () => {
-    const alreadyPrompted = await AsyncStorage.getItem('reviewPrompted');
-    if (alreadyPrompted === 'true') return;
-    if (InAppReview.isAvailable()) {
-      try {
-        await InAppReview.RequestInAppReview();
-        await AsyncStorage.setItem('reviewPrompted', 'true');
-      } catch (error) {
-        console.warn('Review prompt error', error);
+    if (showRatingModal) {
+      const alreadyPrompted = await AsyncStorage.getItem('reviewPrompted');
+      if (alreadyPrompted === 'true') return;
+      if (InAppReview.isAvailable()) {
+        try {
+          await InAppReview.RequestInAppReview();
+          await AsyncStorage.setItem('reviewPrompted', 'true');
+        } catch (error) {
+          console.warn('Review prompt error', error);
+        }
       }
     }
   };

@@ -29,6 +29,7 @@ import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import * as Sentry from '@sentry/react-native';
 import {authorize} from 'react-native-app-auth';
 import * as RNLocalize from 'react-native-localize';
+import {useFeatureFlag} from 'posthog-react-native';
 
 const sliderData = [
   {
@@ -326,6 +327,7 @@ const IntroSlider = () => {
     );
   };
 
+  const showSignUp = useFeatureFlag('basic-email-authentication');
   return (
     <View
       style={styles.container}
@@ -375,6 +377,7 @@ const IntroSlider = () => {
         onApplePress={handleAppleSignIn}
         onSignUpPress={handleSignUp}
         loading={loading}
+        showSignUp={showSignUp}
       />
     </View>
   );

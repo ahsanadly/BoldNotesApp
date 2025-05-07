@@ -17,6 +17,7 @@ interface SocialLoginButtonsProps {
   onApplePress: () => void;
   onSignUpPress: () => void;
   loading: boolean;
+  showSignUp?: boolean;
 }
 
 const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
@@ -24,6 +25,7 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
   onApplePress,
   onSignUpPress,
   loading,
+  showSignUp = true,
 }) => {
   return (
     <View style={styles.container}>
@@ -50,15 +52,17 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
           </Text>
         </TouchableOpacity>
       )}
-      <View style={styles.signUpContainer}>
-        <Text style={styles.accountText}>Don't have an Account? </Text>
-        <TouchableOpacity
-          onPress={onSignUpPress}
-          disabled={loading}
-          activeOpacity={0.8}>
-          <Text style={styles.signUpText}>Sign Up</Text>
-        </TouchableOpacity>
-      </View>
+      {showSignUp && (
+        <View style={styles.signUpContainer}>
+          <Text style={styles.accountText}>Don't have an Account? </Text>
+          <TouchableOpacity
+            onPress={onSignUpPress}
+            disabled={loading}
+            activeOpacity={0.8}>
+            <Text style={styles.signUpText}>Sign Up</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 };
