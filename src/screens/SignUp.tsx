@@ -55,9 +55,7 @@ export default function SignupScreen({navigation}: Props) {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [verificationSent, setVerificationSent] = useState(false);
-  const dispatch = useDispatch();
   const posthog = usePostHog();
-  const {identifyUser} = useMarketingServiceHooks();
 
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
@@ -116,8 +114,8 @@ export default function SignupScreen({navigation}: Props) {
 
       // Navigate to login after 3 seconds
       setTimeout(() => {
-        navigation.replace('Login' as never);
-      }, 3000);
+        setVerificationSent(false);
+      }, 5000);
     } catch (error: any) {
       console.error('Signup error:', error);
 
@@ -167,28 +165,27 @@ export default function SignupScreen({navigation}: Props) {
       <AuthHeader showBackButton={true} />
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.formContainer}>
-          <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>
-            Sign up to start recording and summarizing your notes
+          <Text style={styles.title}>
+            {verificationSent ? 'Verify Your Email' : 'Create Account'}
           </Text>
+          {verificationSent && (
+            <Text style={styles.subtitle}>
+              Sign up to start recording and summarizing your notes
+            </Text>
+          )}
 
           {verificationSent ? (
             <View style={styles.verificationContainer}>
-              <Text style={styles.verificationTitle}>
-                Verification Email Sent!
-              </Text>
+              <Text style={styles.verificationTitle}>{email}</Text>
               <Text style={styles.verificationText}>
-                We've sent a verification email to{' '}
-                <Text style={styles.emailHighlight}>{email}</Text>. Please check
-                your inbox and verify your account.
+                Please check your inbox and verify your account.
               </Text>
               <Text style={styles.redirectText}>
                 Redirecting to login in a moment...
               </Text>
-              <ActivityIndicator
-                color={theme.colors.primary}
-                style={styles.redirectLoader}
-              />
+              <TouchableOpacity onPress={() => navigation.replace('Login')}>
+                <Text style={styles.emailHighlight}>Return to Sign In</Text>
+              </TouchableOpacity>
             </View>
           ) : (
             <>

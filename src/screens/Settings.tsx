@@ -163,7 +163,7 @@ const Settings = () => {
       // Auto-hide after 2 seconds
       setTimeout(() => {
         setIsSuccessModalVisible(false);
-      }, 2000);
+      }, 3000);
 
       // Update user name in Sentry
       Sentry.setUser({
@@ -778,25 +778,27 @@ const Settings = () => {
       />
 
       {/* Success Modal */}
-      <Modal
-        animationType="fade"
-        transparent={true}
-        visible={isSuccessModalVisible}
-        onRequestClose={() => setIsSuccessModalVisible(false)}>
-        <View style={styles.successModalOverlay}>
-          <View style={styles.successModalContainer}>
-            <TouchableOpacity
-              style={styles.closeButton}
-              onPress={() => setIsSuccessModalVisible(false)}>
-              <Icon name="close" size={24} color="#000" />
-            </TouchableOpacity>
-            <View style={{alignItems: 'center', gap: 20}}>
-              <Image source={Checkmark} style={{width: 138, height: 148}} />
-              <Text style={styles.successModalText}>{successMessage}</Text>
+      {isSuccessModalVisible && (
+        <Modal
+          animationType="fade"
+          transparent={true}
+          visible={isSuccessModalVisible}
+          onRequestClose={() => setIsSuccessModalVisible(false)}>
+          <View style={styles.successModalOverlay}>
+            <View style={styles.successModalContainer}>
+              <TouchableOpacity
+                style={styles.closeButton}
+                onPress={() => setIsSuccessModalVisible(false)}>
+                <Icon name="close" size={24} color="#000" />
+              </TouchableOpacity>
+              <View style={{alignItems: 'center', gap: 20}}>
+                <Image source={Checkmark} style={{width: 138, height: 148}} />
+                <Text style={styles.successModalText}>{successMessage}</Text>
+              </View>
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      )}
     </Screen>
   );
 };
@@ -1020,7 +1022,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 10,
     right: 10,
-    zIndex: 1,
+    zIndex: 10,
   },
   successIconContainer: {
     marginVertical: 20,
