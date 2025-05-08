@@ -40,25 +40,6 @@ export const identifyUserSuperwall = (
   CustomerIO.identify({userId, traits: attributes});
 };
 
-// export const identifyUserPackage = (
-//   userId: string,
-//   attributes?: Record<string, any>,
-// ) => {
-//   const config: CioConfig = {
-//     region: CioRegion.US, // Specify your region (US or EU)
-//     logLevel: CioLogLevel.None, // Set to DEBUG during development
-//     cdpApiKey: '9314520d771aad3d3c58',
-//     inApp: {
-//       siteId: 'b90d8d0f7a6ebdb4f122',
-//     },
-//   };
-//   CustomerIO.initialize(config);
-//   console.log(attributes, 'attributes');
-//   console.log(userId, 'userId');
-//   CustomerIO.setProfileAttributes(attributes as any);
-//   CustomerIO.identify({userId, traits: attributes});
-// };
-
 export const identifyUserPackage = async (
   userId: string,
   attributes?: Record<string, any>,

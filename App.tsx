@@ -49,6 +49,7 @@ import {
   CioConfig,
 } from 'customerio-reactnative';
 import appsFlyer from 'react-native-appsflyer';
+import {useSubscription} from './src/hooks/useSubscription';
 
 appsFlyer.initSdk(
   {
@@ -148,7 +149,7 @@ function RootNavigator() {
   const isAuthenticated = useSelector(
     (state: RootState) => state.auth.isAuthenticated,
   );
-
+  const {refresh: refreshSubscription} = useSubscription();
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -189,6 +190,7 @@ function RootNavigator() {
 
     init().finally(async () => {
       try {
+        await refreshSubscription();
         await BootSplash.hide({fade: true});
         console.log('BootSplash has been hidden successfully');
       } catch (error) {

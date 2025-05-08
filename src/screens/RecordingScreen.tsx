@@ -49,8 +49,9 @@ import Header from '../components/Header';
 import {generateSummary} from '../utils/generateGeminiSummary';
 import {transcribeText} from '../utils/transcriptionGenerator';
 import * as Sentry from '@sentry/react-native';
-import {incrementNoteCount} from '../lib/notes.counthelper';
+import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
 import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
+import {CustomerIO} from 'customerio-reactnative';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -496,7 +497,16 @@ export default function RecordingScreen({
                     transcript: finalTranscript,
                   }),
                 );
-
+                const noteCount = await checkNoteCount(session?.user.id);
+                await CustomerIO.identify({
+                  userId: session?.user.id,
+                  traits: {
+                    recording_count: noteCount ? noteCount + 1 : '',
+                  },
+                });
+                posthog.identify(session?.user.id, {
+                  recording_count: noteCount ? noteCount + 1 : '',
+                });
                 await incrementNoteCount(session?.user.id);
                 setProcessingProgress(95);
 
