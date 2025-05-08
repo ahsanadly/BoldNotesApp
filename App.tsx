@@ -4,7 +4,6 @@ import {
   LinkingOptions,
   DefaultTheme,
   Theme,
-  useNavigation,
 } from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {Provider, useSelector} from 'react-redux';
@@ -42,38 +41,32 @@ import {
 import RecordingScreen from './src/screens/RecordingScreen';
 import FileUploadScreen from './src/screens/FileUploadScreen';
 import NewPasswordScreen from './src/screens/NewPassword';
-import {
-  identifyUserSuperwall,
-  identifyUserFirebase,
-} from './src/lib/useMarketingServiceHooks';
-import messaging from '@react-native-firebase/messaging';
-import firebase from '@react-native-firebase/app';
+import {identifyUserSuperwall} from './src/lib/useMarketingServiceHooks';
 import {
   CioLogLevel,
   CioRegion,
   CustomerIO,
   CioConfig,
 } from 'customerio-reactnative';
+import appsFlyer from 'react-native-appsflyer';
 
-// Initialize Firebase if it hasn't been initialized yet
-// const firebaseConfig = {
-//   apiKey: 'AIzaSyCQNxblWVQ5cvY0K8QK3pzatOiw6-PA_KI',
-//   projectId: 'boldnotes-34b16',
-//   storageBucket: 'boldnotes-34b16.firebasestorage.app',
-//   messagingSenderId: '994740121388',
-//   appId: '1:994740121388:ios:93cdc3470e7f98b7468689',
-// };
+appsFlyer.initSdk(
+  {
+    devKey: 'gs9GewvKtNTtcGcz758dUc',
+    isDebug: false,
+    appId: '6744335974',
+    onInstallConversionDataListener: true,
+    onDeepLinkListener: true,
+    timeToWaitForATTUserAuthorization: 10, // iOS 14.5+ only
+  },
+  result => {
+    console.log('AppsFlyer SDK initialized:', result);
+  },
+  error => {
+    console.error('AppsFlyer SDK initialization error:', error);
+  },
+);
 
-// // Check if Firebase is already initialized
-// console.log('🚀 ~ firebase.apps.length:', firebase.apps.length);
-// if (!firebase.apps.length) {
-//   console.log('🚀 ~ firebase.apps.length:', firebase.apps.length);
-//   firebase.initializeApp(firebaseConfig);
-// } else {
-//   firebase.app(); // If already initialized, use the existing app
-// }
-
-// Only initialize Sentry in production
 if (__DEV__) {
   // Skip Sentry initialization in development
   console.log('Sentry disabled in development mode');
@@ -103,22 +96,6 @@ function AuthStack() {
 
 const linking: LinkingOptions<any> = {
   prefixes: ['com.boldnotes.app://', 'https://boldnotes.com'],
-  // config: {
-  //   screens: {
-  //     Auth: {
-  //       screens: {
-  //         Login: 'login',
-  //         Signup: 'signup',
-  //         ForgotPassword: 'reset-password',
-  //         NewPassword: 'reset-password/new-password',
-  //       },
-  //     },
-  //     NewPassword: 'verify',
-  //     NotesList: 'notes',
-  //     Recording: 'recording',
-  //     NoteView: 'note',
-  //   },
-  // },
   config: {
     screens: {
       Auth: {
@@ -288,6 +265,7 @@ export default Sentry.wrap(function App() {
     Superwall.shared.setDelegate(delegate);
     updateUserPlan();
   }, []);
+
   useEffect(() => {
     const parseFragment = (fragment: string) => {
       return Object.fromEntries(
@@ -346,6 +324,24 @@ export default Sentry.wrap(function App() {
     });
 
     return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = appsFlyer.onDeepLink(res => {
+      console.log('🚀 ~ useEffect ~ res:', res.data);
+      if (res.deepLinkStatus === 'FOUND') {
+        const screen = res.data.deep_link_value;
+        const params = res.data.click_event;
+        navigationRef.current?.navigate(screen, params);
+      } else {
+        console.warn('No deep link found:', res);
+      }
+    });
+
+    return () => {
+      // Clean up the listener when the component unmounts
+      unsubscribe && unsubscribe();
+    };
   }, []);
 
   return (

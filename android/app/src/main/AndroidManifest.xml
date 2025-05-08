@@ -55,6 +55,7 @@
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="boldnotes" />
+        <data android:scheme="https" android:host="boldnotes.onelink.me" />
       </intent-filter>
     </activity>
 
