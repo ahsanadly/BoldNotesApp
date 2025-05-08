@@ -1,6 +1,6 @@
 {
   "name": "BoldNotes",
-  "version": "1.5.37",
+  "version": "1.5.38",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
