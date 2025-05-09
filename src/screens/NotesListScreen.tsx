@@ -43,7 +43,6 @@ import FloatingActionButtons from '../components/FloatingActionButtons';
 import {
   useMarketingServiceHooks,
   identifyUserSuperwall,
-  identifyUserFirebase,
 } from '../lib/useMarketingServiceHooks';
 import RNFS from 'react-native-fs';
 import {decode} from 'base64-arraybuffer';
@@ -52,18 +51,6 @@ import {transcribeText} from '../utils/transcriptionGenerator';
 import {addNote} from '../store/slices/notesSlice';
 import messaging from '@react-native-firebase/messaging';
 import {CustomerIO} from 'customerio-reactnative';
-
-const EmptyState = () => {
-  return (
-    <View style={styles.emptyState}>
-      <Image source={NoRecordings} style={styles.noRecordingIcon} />
-      <Text style={styles.emptyStateTitle}>No recordings , files Yet</Text>
-      <Text style={styles.emptyStateText}>
-        Start recording your first session
-      </Text>
-    </View>
-  );
-};
 
 export default function NotesListScreen() {
   const navigation = useNavigation();
@@ -94,9 +81,6 @@ export default function NotesListScreen() {
   const {trackEvent} = useMarketingServiceHooks();
   const localNotes = useSelector((state: RootState) => state.localNotes.notes);
   const [resyncingNoteId, setResyncingNoteId] = useState<string | null>(null);
-  const [downloadingAudioId, setDownloadingAudioId] = useState<string | null>(
-    null,
-  );
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
@@ -244,35 +228,10 @@ export default function NotesListScreen() {
           transcript={item.text.substring(0, 50) + '...'}
           onPress={() => {
             handleResyncNote(item);
-            // Alert.alert(
-            //   'Unsaved Note',
-            //   'This note was not saved to the cloud. What would you like to do?',
-            //   [
-            //     {
-            //       text: 'Sync Now',
-            //       onPress: () => handleResyncNote(item),
-            //     },
-            //     {
-            //       text: 'Delete Note',
-            //       style: 'destructive',
-            //       onPress: () => deleteLocalNote(item.id),
-            //     },
-            //     {
-            //       text: 'Download Audio Only',
-            //       onPress: () => downloadAudioOnly(item),
-            //     },
-            //     {
-            //       text: 'Cancel',
-            //       style: 'cancel',
-            //     },
-            //   ],
-            // );
           }}
           onShare={() => {}} // Empty function as we don't need share for local notes
           onDelete={() => deleteLocalNote(item.id)}
-          isLoading={
-            resyncingNoteId === item.id || downloadingAudioId === item.id
-          }
+          isLoading={resyncingNoteId === item.id}
         />
       );
     }
@@ -302,38 +261,16 @@ export default function NotesListScreen() {
   const fetchNotes = useCallback(async () => {
     try {
       setIsLoading(true);
-
-      // Track notes fetch attempt
-      // Sentry.addBreadcrumb({
-      //   category: 'notes',
-      //   message: 'Fetching notes',
-      //   level: 'info',
-      //   data: {userId: user?.id},
-      // });
-
       const {data, error} = await supabase
         .from('notes')
         .select('*')
         .eq('user_id', user?.id)
         .order('created_at', {ascending: false});
-
       if (error) {
         throw error;
       }
-
       if (data) {
         dispatch(setNotes(data));
-
-        // Track successful notes fetch
-        // Sentry.addBreadcrumb({
-        //   category: 'notes',
-        //   message: 'Notes fetched successfully',
-        //   level: 'info',
-        //   data: {
-        //     userId: user?.id,
-        //     noteCount: data.length,
-        //   },
-        // });
       }
     } catch (error) {
       console.error('Error fetching notes:', error);
@@ -346,7 +283,6 @@ export default function NotesListScreen() {
           userId: user?.id,
         },
       });
-      // You might want to add error handling UI here
     } finally {
       setIsLoading(false);
     }
@@ -626,76 +562,10 @@ export default function NotesListScreen() {
     );
   };
 
-  const downloadAudioOnly = async (localNote: any) => {
-    try {
-      setDownloadingAudioId(localNote.id);
-
-      // Check if audio file exists
-      const audioExists = await RNFS.exists(localNote.audio_path);
-      if (!audioExists) {
-        throw new Error('Audio file not found');
-      }
-
-      // Define destination path in Downloads folder
-      const downloadPath = Platform.select({
-        ios: `${RNFS.DocumentDirectoryPath}/Downloads`,
-        android: `${RNFS.DownloadDirectoryPath}`,
-      });
-
-      // Create Downloads directory if it doesn't exist (iOS only)
-      if (Platform.OS === 'ios') {
-        const dirExists = await RNFS.exists(downloadPath);
-        if (!dirExists) {
-          await RNFS.mkdir(downloadPath);
-        }
-      }
-
-      // Generate a filename with timestamp
-      const timestamp = moment().format('YYYYMMDD_HHmmss');
-      const destPath = `${downloadPath}/recording_${timestamp}.m4a`;
-
-      // Copy the file
-      await RNFS.copyFile(localNote.audio_path, destPath);
-
-      posthog.capture('local_note_audio_downloaded', {
-        note_id: localNote.id,
-      });
-
-      Alert.alert(
-        'Download Complete',
-        Platform.OS === 'ios'
-          ? 'Audio saved to app Documents/Downloads folder'
-          : 'Audio saved to your Downloads folder',
-        [{text: 'OK'}],
-      );
-    } catch (error) {
-      console.error('Error downloading audio:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'notes-list',
-          action: 'download-local-audio',
-        },
-        extra: {
-          noteId: localNote.id,
-        },
-      });
-
-      Alert.alert(
-        'Download Failed',
-        'Failed to download the audio file. Please try again.',
-        [{text: 'OK'}],
-      );
-    } finally {
-      setDownloadingAudioId(null);
-    }
-  };
-
-  // Add this computed value to check if we have any notes (local or cloud)
   const hasAnyNotes = useMemo(() => {
     return filteredNotes.length > 0 || localNotes.length > 0;
   }, [filteredNotes.length, localNotes.length]);
 
-  // Create a custom EmptyState component that checks for local notes
   const EmptyStateComponent = () => {
     // Only show empty state if there are no notes at all (local or cloud)
     if (localNotes.length > 0) {
@@ -716,9 +586,6 @@ export default function NotesListScreen() {
   return (
     <Screen style={styles.container}>
       <View style={styles.header}>
-        {/* <TouchableOpacity onPress={openDrawer} style={styles.menuButton}>
-          <Icon name="menu" size={30} color="#000" />
-        </TouchableOpacity> */}
         {isSubscribed || loadingRecording ? (
           <Text style={styles.headerTitle}>Boldnotes</Text>
         ) : (

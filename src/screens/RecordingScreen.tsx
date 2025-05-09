@@ -11,6 +11,7 @@ import {
   Image,
   ScrollView,
   TextInput,
+  AppState,
 } from 'react-native';
 import Voice from '@react-native-voice/voice';
 import AudioRecorderPlayer, {
@@ -92,8 +93,9 @@ export default function RecordingScreen({
   const {email, name} = useSelector((state: RootState) => state.auth.user);
   const scrollViewRef = React.useRef<ScrollView>(null);
   const [paused, setPaused] = useState(false);
+  const language = useSelector((state: RootState) => state.settings.language);
+  const isPausedRef = React.useRef(false);
 
-  // Update the initial state to clearly mark only the first step as current
   const [processingSteps, setProcessingSteps] = useState([
     {label: 'Processing Your Recording', completed: false, current: true},
     {label: 'Creating Transcript', completed: false, current: false},
@@ -101,18 +103,14 @@ export default function RecordingScreen({
     {label: 'Saving Notes', completed: false, current: false},
   ]);
 
-  // Modify the updateProcessingStep function to be more explicit
   const updateProcessingStep = (stepIndex: number) => {
     setProcessingSteps(prevSteps => {
       return prevSteps.map((step, index) => {
         if (index < stepIndex) {
-          // Previous steps are completed
           return {...step, completed: true, current: false};
         } else if (index === stepIndex) {
-          // Current step is active but not completed
           return {...step, completed: false, current: true};
         } else {
-          // Future steps are neither completed nor current
           return {...step, completed: false, current: false};
         }
       });
@@ -127,49 +125,11 @@ export default function RecordingScreen({
     }
   }, [savedTranscript]);
 
-  useEffect(() => {
-    if (recording && !paused) {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(animation, {
-            toValue: 1.3,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(animation, {
-            toValue: 1,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-        ]),
-      ).start();
-    } else {
-      Animated.timing(animation, {
-        toValue: 1,
-        duration: 200,
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [recording, paused, animation]);
-
-  // Add this console log to see when recording state changes
-  useEffect(() => {
-    console.log('Recording state changed:', recording);
-  }, [recording]);
-
-  // Get language from Redux
-  const language = useSelector((state: RootState) => state.settings.language);
-
-  // At the beginning of the component, add a ref to track paused state
-  const isPausedRef = React.useRef(false);
-
-  // Update the setPaused function to also update the ref
   const handlePauseStateChange = (newPausedState: boolean) => {
     setPaused(newPausedState);
     isPausedRef.current = newPausedState;
   };
 
-  // In the useEffect where you set up Voice.onSpeechResults
   useEffect(() => {
     if (!recording) return;
 
@@ -234,8 +194,6 @@ export default function RecordingScreen({
   };
 
   const handleRecord = async () => {
-    // const hasPermission = await requestPermissions();
-    // if (!hasPermission) return;
     if (!recording) {
       setRecording(true);
       setIsProcessing(false);
@@ -246,7 +204,6 @@ export default function RecordingScreen({
       });
 
       try {
-        // Set audio quality options for compression
         const audioOptions: AudioSet = {
           AVEncoderAudioQualityKeyIOS: AVEncoderAudioQualityIOSType.min,
           AVNumberOfChannelsKeyIOS: 1,
@@ -273,8 +230,6 @@ export default function RecordingScreen({
       }
     } else {
       setRecording(false);
-
-      // Check if there's any speech content in either the current transcript or the segments array
       if (
         transcriptArray.length === 0 &&
         (!savedTranscript || savedTranscript.trim() === '')
@@ -286,24 +241,17 @@ export default function RecordingScreen({
         dispatch(clearTranscript());
         return;
       }
-
-      // If we have current transcript but haven't paused yet, add it to segments
       if (savedTranscript && savedTranscript.trim() !== '') {
         dispatch(addTranscriptSegment(savedTranscript));
       }
-
-      // Reset processing steps to initial state
       setProcessingSteps([
         {label: 'Processing Your Recording', completed: false, current: true},
         {label: 'Creating Transcript', completed: false, current: false},
         {label: 'Creating Summary', completed: false, current: false},
         {label: 'Saving Notes', completed: false, current: false},
       ]);
-
       setIsProcessing(true);
       setProcessingProgress(10);
-
-      // Local variables to store data for potential local saving
       let localAudioPath = '';
       let localTranscript = savedTranscript;
       let localSummary = '';
@@ -314,15 +262,11 @@ export default function RecordingScreen({
       try {
         audioRecorderPlayer.removeRecordBackListener();
         const result = await audioRecorderPlayer.stopRecorder();
-        localAudioPath = result; // Save the local audio path
-
+        localAudioPath = result;
         await stopSpeechToText();
         setProcessingProgress(25);
-
         const fileName = `${user?.id}/${noteId}.m4a`;
         setProcessingProgress(40);
-
-        // Initialize publicURL as undefined
         let audioPublicUrl;
         try {
           const session = await checkAuthStatus();
@@ -342,11 +286,9 @@ export default function RecordingScreen({
           }
           setProcessingProgress(50);
 
-          // Try to upload the audio file
           try {
             const audioData = await RNFS.readFile(result, 'base64');
 
-            // Log file size before upload for debugging
             const fileStats = await RNFS.stat(result);
             console.log(
               'Audio file size before upload:',
@@ -387,7 +329,6 @@ export default function RecordingScreen({
                 size_kb: fileStats.size / 1024,
                 duration_seconds: recordingDuration,
               });
-              // Only get the URL if upload was successful
               const {data: publicURL} = supabase.storage
                 .from('audio-recordings')
                 .getPublicUrl(fileName);
@@ -414,7 +355,6 @@ export default function RecordingScreen({
             throw uploadError; // Throw to trigger local saving
           }
 
-          // After upload is complete, move to transcript step
           setProcessingProgress(65);
           updateProcessingStep(1);
 
@@ -432,7 +372,7 @@ export default function RecordingScreen({
                   speaker: item.speaker,
                 };
               });
-              localTranscriptionData = finalTranscript; // Save for local storage
+              localTranscriptionData = finalTranscript;
             }
             const transcriptText = finalTranscript
               .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
@@ -446,8 +386,8 @@ export default function RecordingScreen({
                 transcriptText,
                 notesLanguage,
               );
-              localSummary = summary?.markdown || ''; // Save for local storage
-              localTitle = customTitle || summary?.heading || 'Untitled Note'; // Save for local storage
+              localSummary = summary?.markdown || '';
+              localTitle = customTitle || summary?.heading || 'Untitled Note';
 
               setProcessingProgress(85);
               updateProcessingStep(3);
@@ -715,6 +655,13 @@ export default function RecordingScreen({
     }
   };
 
+  const [appState, setAppState] = useState(AppState.currentState);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', setAppState);
+    return () => sub.remove();
+  }, []);
+
   return (
     <>
       {isProcessing ? (
@@ -736,10 +683,11 @@ export default function RecordingScreen({
           {/* <TouchableOpacity style={styles.testButton} onPress={testLocalSaving}>
             <Text style={styles.testButtonText}>Test Local Save</Text>
           </TouchableOpacity> */}
-
-          <View style={styles.rippleContainer}>
-            <Ripple isActive={recording && !paused} />
-          </View>
+          {appState === 'active' && (
+            <View style={styles.rippleContainer}>
+              <Ripple isActive={recording && !paused} />
+            </View>
+          )}
 
           {/* Transcription Card - now with fixed height and centered */}
           <View style={styles.transcriptionCardContainer}>

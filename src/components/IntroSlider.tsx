@@ -29,7 +29,7 @@ import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import * as Sentry from '@sentry/react-native';
 import {authorize} from 'react-native-app-auth';
 import * as RNLocalize from 'react-native-localize';
-import {useFeatureFlag} from 'posthog-react-native';
+import {useFeatureFlag, usePostHog} from 'posthog-react-native';
 
 const sliderData = [
   {
@@ -73,6 +73,7 @@ const IntroSlider = () => {
   const dispatch = useDispatch();
   const {identifyUser} = useMarketingServiceHooks();
   const carouselRef = useRef(null);
+  const posthog = usePostHog();
 
   useEffect(() => {
     // Set a flag to indicate the component is mounted
@@ -116,6 +117,9 @@ const IntroSlider = () => {
   const handleGoogleSignIn = async () => {
     try {
       setLoading(true);
+      posthog.capture('auth_started', {
+        provider: 'google',
+      });
       const authState = await authorize(config);
       const {idToken} = authState;
       const {data, error} = await supabase.auth.signInWithIdToken({
@@ -137,6 +141,11 @@ const IntroSlider = () => {
         const locales = RNLocalize.getLocales();
         const language = locales[0]?.languageTag;
         const country = RNLocalize.getCountry();
+        posthog.capture('auth_completed', {
+          provider: 'google',
+          email: user.email,
+          signup_date: user.created_at,
+        });
 
         identifyUser(user.id, {
           email: user.email,
@@ -176,7 +185,9 @@ const IntroSlider = () => {
   const handleAppleSignIn = async () => {
     try {
       setLoading(true);
-
+      posthog.capture('auth_started', {
+        provider: 'apple',
+      });
       // Track Apple sign-in attempt
       Sentry.addBreadcrumb({
         category: 'auth',
@@ -219,6 +230,12 @@ const IntroSlider = () => {
             const locales = RNLocalize.getLocales();
             const language = locales[0]?.languageTag;
             const country = RNLocalize.getCountry();
+
+            posthog.capture('auth_completed', {
+              provider: 'apple',
+              email: user.email,
+              signup_date: user.created_at,
+            });
 
             identifyUser(user.id, {
               email: user.email,

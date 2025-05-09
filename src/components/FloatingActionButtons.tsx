@@ -23,6 +23,7 @@ import {sendNoteEmailWithLoops} from '../lib/supabase';
 import {useSelector} from 'react-redux';
 import {RootState} from '../store';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
+import {usePostHog} from 'posthog-react-native';
 
 const FloatingActionButtons = ({
   navigation,
@@ -42,12 +43,16 @@ const FloatingActionButtons = ({
   const [isRecordingLoading, setIsRecordingLoading] = useState(false);
   const [isUploadLoading, setIsUploadLoading] = useState(false);
   const {trackEvent} = useMarketingServiceHooks();
+  const posthog = usePostHog();
 
   const handleRecordingPress = async () => {
     if (isRecordingLoading) {
       return;
     }
     AppEventsLogger.logEvent('RecordingStarted');
+    posthog.capture('recording_started', {
+      user_id: user?.id,
+    });
     try {
       setIsRecordingLoading(true);
       await refreshSubscription();
