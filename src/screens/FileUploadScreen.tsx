@@ -84,10 +84,6 @@ export default function FileUploadScreen() {
     });
   };
 
-  useEffect(() => {
-    posthog.capture('page_view', {page: 'File Upload Screen'});
-  }, [posthog]);
-
   const handleSelectFile = async () => {
     try {
       const result = await DocumentPicker.pick({
@@ -209,11 +205,6 @@ export default function FileUploadScreen() {
           'KB',
         );
 
-        posthog.capture('audio_file_size', {
-          size_kb: fileStats.size / 1024,
-          file_name: selectedFile.name,
-        });
-
         setProcessingProgress(50);
         setProcessingMessage('Uploading to server...');
 
@@ -246,11 +237,19 @@ export default function FileUploadScreen() {
           });
           throw storageError;
         }
+        posthog.capture('audio_file_size', {
+          size_kb: fileStats.size / 1024,
+          file_name: selectedFile.name,
+        });
 
         // Get the public URL if upload was successful
         const {data: publicURL} = supabase.storage
           .from('audio-recordings')
           .getPublicUrl(fileName);
+
+        posthog.capture('audio_upload_success', {
+          url: publicURL.publicUrl,
+        });
 
         audioPublicUrl = publicURL.publicUrl;
 

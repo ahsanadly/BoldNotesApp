@@ -116,16 +116,6 @@ export default function NotesListScreen() {
     updateUserPlan();
   }, [user]);
 
-  useEffect(() => {
-    posthog.capture('page_view', {page: 'Notes Screen'});
-    // Add a breadcrumb for navigation tracking
-    Sentry.addBreadcrumb({
-      category: 'navigation',
-      message: 'Viewed Notes List Screen',
-      level: 'info',
-    });
-  }, [posthog]);
-
   const checkForPushNotifications = async () => {
     var options = {ios: {sound: true, badge: true}};
     CustomerIO.pushMessaging

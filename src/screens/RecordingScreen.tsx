@@ -72,10 +72,6 @@ export default function RecordingScreen({
   const posthog = usePostHog();
 
   useEffect(() => {
-    posthog.capture('page_view', {page: 'Recording Screen'});
-  }, [posthog]);
-
-  useEffect(() => {
     const timer = setTimeout(() => {
       handleRecord();
     }, 500);
@@ -357,10 +353,6 @@ export default function RecordingScreen({
               fileStats.size / 1024,
               'KB',
             );
-            posthog.capture('audio_file_size', {
-              size_kb: fileStats.size / 1024,
-              duration_seconds: recordingDuration,
-            });
 
             const {error: storageError}: any = await supabase.storage
               .from('audio-recordings')
@@ -391,11 +383,17 @@ export default function RecordingScreen({
               });
               throw storageError; // Throw to trigger local saving
             } else {
+              posthog.capture('audio_file_size', {
+                size_kb: fileStats.size / 1024,
+                duration_seconds: recordingDuration,
+              });
               // Only get the URL if upload was successful
               const {data: publicURL} = supabase.storage
                 .from('audio-recordings')
                 .getPublicUrl(fileName);
-
+              posthog.capture('audio_upload_success', {
+                url: publicURL.publicUrl,
+              });
               audioPublicUrl = publicURL.publicUrl;
             }
           } catch (uploadError: any) {
