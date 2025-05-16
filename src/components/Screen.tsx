@@ -2,6 +2,7 @@ import React from 'react';
 import {View, StyleSheet, StatusBar, ViewProps} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 // import RevenueCatUI from 'react-native-purchases-ui';
+import Toast from 'react-native-toast-message';
 
 interface ScreenProps extends ViewProps {
   children: React.ReactNode;

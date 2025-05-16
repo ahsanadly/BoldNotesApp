@@ -14,8 +14,8 @@ PODS:
   - boost (1.84.0)
   - BVLinearGradient (2.8.3):
     - React-Core
-  - customerio-reactnative (4.2.6):
-    - customerio-reactnative/nopush (= 4.2.6)
+  - customerio-reactnative (4.2.7):
+    - customerio-reactnative/nopush (= 4.2.7)
     - CustomerIO/DataPipelines (= 3.8.1)
     - CustomerIO/MessagingInApp (= 3.8.1)
     - DoubleConversion
@@ -38,7 +38,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - customerio-reactnative/nopush (4.2.6):
+  - customerio-reactnative/nopush (4.2.7):
     - CustomerIO/DataPipelines (= 3.8.1)
     - CustomerIO/MessagingInApp (= 3.8.1)
     - CustomerIO/MessagingPush (= 3.8.1)
@@ -96,6 +96,11 @@ PODS:
     - FBSDKCoreKit (= 18.0.0)
   - FBSDKShareKit (18.0.0):
     - FBSDKCoreKit (= 18.0.0)
+  - Firebase/Analytics (11.12.0):
+    - Firebase/Core
+  - Firebase/Core (11.12.0):
+    - Firebase/CoreOnly
+    - FirebaseAnalytics (~> 11.12.0)
   - Firebase/CoreOnly (11.12.0):
     - FirebaseCore (~> 11.12.0)
   - Firebase/Messaging (11.12.0):
@@ -143,6 +148,8 @@ PODS:
     - nanopb (~> 3.30910.0)
   - fmt (11.0.2)
   - glog (0.3.5)
+  - Google-Mobile-Ads-SDK (12.3.0):
+    - GoogleUserMessagingPlatform (>= 1.1)
   - GoogleAppMeasurement (11.12.0):
     - GoogleAppMeasurement/AdIdSupport (= 11.12.0)
     - GoogleUtilities/AppDelegateSwizzler (~> 8.0)
@@ -166,6 +173,7 @@ PODS:
   - GoogleDataTransport (10.1.0):
     - nanopb (~> 3.30910.0)
     - PromisesObjC (~> 2.4)
+  - GoogleUserMessagingPlatform (2.7.0)
   - GoogleUtilities/AppDelegateSwizzler (8.1.0):
     - GoogleUtilities/Environment
     - GoogleUtilities/Logger
@@ -203,11 +211,11 @@ PODS:
   - nanopb/decode (3.30910.0)
   - nanopb/encode (3.30910.0)
   - PromisesObjC (2.4.0)
-  - PurchasesHybridCommon (13.29.1):
-    - RevenueCat (= 5.22.2)
-  - PurchasesHybridCommonUI (13.29.1):
-    - PurchasesHybridCommon (= 13.29.1)
-    - RevenueCatUI (= 5.22.2)
+  - PurchasesHybridCommon (13.31.0):
+    - RevenueCat (= 5.23.0)
+  - PurchasesHybridCommonUI (13.31.0):
+    - PurchasesHybridCommon (= 13.31.0)
+    - RevenueCatUI (= 5.23.0)
   - RCT-Folly (2024.11.18.00):
     - boost
     - DoubleConversion
@@ -1884,14 +1892,14 @@ PODS:
     - React-logger (= 0.78.1)
     - React-perflogger (= 0.78.1)
     - React-utils (= 0.78.1)
-  - RevenueCat (5.22.2)
-  - RevenueCatUI (5.22.2):
-    - RevenueCat (= 5.22.2)
+  - RevenueCat (5.23.0)
+  - RevenueCatUI (5.23.0):
+    - RevenueCat (= 5.23.0)
   - RNAppleAuthentication (2.4.1):
     - React-Core
   - RNAudioRecorderPlayer (3.6.12):
     - React-Core
-  - RNBootSplash (6.3.7):
+  - RNBootSplash (6.3.8):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1935,10 +1943,14 @@ PODS:
     - Yoga
   - RNDeviceInfo (14.0.4):
     - React-Core
-  - RNFBApp (22.1.0):
+  - RNFBAnalytics (22.2.0):
+    - Firebase/Analytics (= 11.12.0)
+    - React-Core
+    - RNFBApp
+  - RNFBApp (22.2.0):
     - Firebase/CoreOnly (= 11.12.0)
     - React-Core
-  - RNFBMessaging (22.1.0):
+  - RNFBMessaging (22.2.0):
     - Firebase/Messaging (= 11.12.0)
     - FirebaseCoreExtension
     - React-Core
@@ -1956,6 +1968,29 @@ PODS:
     - React-debug
     - React-Fabric
     - React-FabricComponents
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - Yoga
+  - RNGoogleMobileAds (15.2.0):
+    - DoubleConversion
+    - glog
+    - Google-Mobile-Ads-SDK (= 12.3.0)
+    - GoogleUserMessagingPlatform (= 2.7.0)
+    - hermes-engine
+    - RCT-Folly (= 2024.11.18.00)
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-debug
+    - React-Fabric
     - React-featureflags
     - React-graphics
     - React-ImageManager
@@ -1988,8 +2023,8 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNPaywalls (8.9.6):
-    - PurchasesHybridCommonUI (= 13.29.1)
+  - RNPaywalls (8.10.0):
+    - PurchasesHybridCommonUI (= 13.31.0)
     - React-Core
   - RNPermissions (5.4.0):
     - DoubleConversion
@@ -2012,8 +2047,8 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNPurchases (8.9.6):
-    - PurchasesHybridCommon (= 13.29.1)
+  - RNPurchases (8.10.0):
+    - PurchasesHybridCommon (= 13.31.0)
     - React-Core
   - RNReanimated (3.17.5):
     - DoubleConversion
@@ -2179,7 +2214,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNSentry (6.13.1):
+  - RNSentry (6.14.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2200,14 +2235,14 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - Sentry/HybridSDK (= 8.49.2)
+    - Sentry/HybridSDK (= 8.50.2)
     - Yoga
   - RNSound (0.11.2):
     - React-Core
     - RNSound/Core (= 0.11.2)
   - RNSound/Core (0.11.2):
     - React-Core
-  - RNSVG (15.11.2):
+  - RNSVG (15.12.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2227,9 +2262,9 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNSVG/common (= 15.11.2)
+    - RNSVG/common (= 15.12.0)
     - Yoga
-  - RNSVG/common (15.11.2):
+  - RNSVG/common (15.12.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2271,11 +2306,11 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - Sentry/HybridSDK (8.49.2)
+  - Sentry/HybridSDK (8.50.2)
   - SocketRocket (0.7.1)
   - Sovran (1.1.2)
   - Superscript (0.2.4)
-  - superwall-react-native (2.0.14):
+  - superwall-react-native (2.1.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2295,9 +2330,9 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - SuperwallKit (= 4.3.5)
+    - SuperwallKit (= 4.3.9)
     - Yoga
-  - SuperwallKit (4.3.5):
+  - SuperwallKit (4.3.9):
     - Superscript (= 0.2.4)
   - Yoga (0.0.0)
 
@@ -2388,10 +2423,12 @@ DEPENDENCIES:
   - RNBootSplash (from `../node_modules/react-native-bootsplash`)
   - "RNCAsyncStorage (from `../node_modules/@react-native-async-storage/async-storage`)"
   - RNDeviceInfo (from `../node_modules/react-native-device-info`)
+  - "RNFBAnalytics (from `../node_modules/@react-native-firebase/analytics`)"
   - "RNFBApp (from `../node_modules/@react-native-firebase/app`)"
   - "RNFBMessaging (from `../node_modules/@react-native-firebase/messaging`)"
   - RNFS (from `../node_modules/react-native-fs`)
   - RNGestureHandler (from `../node_modules/react-native-gesture-handler`)
+  - RNGoogleMobileAds (from `../node_modules/react-native-google-mobile-ads`)
   - RNLocalize (from `../node_modules/react-native-localize`)
   - RNPaywalls (from `../node_modules/react-native-purchases-ui`)
   - RNPermissions (from `../node_modules/react-native-permissions`)
@@ -2429,8 +2466,10 @@ SPEC REPOS:
     - FirebaseCoreInternal
     - FirebaseInstallations
     - FirebaseMessaging
+    - Google-Mobile-Ads-SDK
     - GoogleAppMeasurement
     - GoogleDataTransport
+    - GoogleUserMessagingPlatform
     - GoogleUtilities
     - JSONSafeEncoding
     - nanopb
@@ -2611,6 +2650,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@react-native-async-storage/async-storage"
   RNDeviceInfo:
     :path: "../node_modules/react-native-device-info"
+  RNFBAnalytics:
+    :path: "../node_modules/@react-native-firebase/analytics"
   RNFBApp:
     :path: "../node_modules/@react-native-firebase/app"
   RNFBMessaging:
@@ -2619,6 +2660,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-fs"
   RNGestureHandler:
     :path: "../node_modules/react-native-gesture-handler"
+  RNGoogleMobileAds:
+    :path: "../node_modules/react-native-google-mobile-ads"
   RNLocalize:
     :path: "../node_modules/react-native-localize"
   RNPaywalls:
@@ -2651,7 +2694,7 @@ SPEC CHECKSUMS:
   boost: 7e761d76ca2ce687f7cc98e698152abd03a18f90
   BVLinearGradient: 880f91a7854faff2df62518f0281afb1c60d49a3
   CustomerIO: 442b51c7969fcfde8c8c5de9c81fa1a6cfbf251e
-  customerio-reactnative: fdf7c93769f63e6cd8ccd1e18d3fa9481f8bd149
+  customerio-reactnative: 29afcb372e63e51335126cc3929a178b61fe1d51
   CustomerIOCommon: 53d7b9d363e82555d445d9ecf7938e5ed792ec6f
   CustomerIODataPipelines: ea81fb2a6e17c1f34620226e27ef2556cb070459
   CustomerIOMessagingInApp: 73190d2207c717b4574383c024451a817519dc72
@@ -2675,15 +2718,17 @@ SPEC CHECKSUMS:
   FirebaseMessaging: 3a5de79d8dce82b70815123c05dfb8825111f15d
   fmt: a40bb5bd0294ea969aaaba240a927bd33d878cdd
   glog: eb93e2f488219332457c3c4eafd2738ddc7e80b8
+  Google-Mobile-Ads-SDK: 01b1b77e0bdba8b4027ae62e9bd52e5a95d930aa
   GoogleAppMeasurement: 6ee0ee888bb1db802c49049001adb4013d7fe41b
   GoogleDataTransport: aae35b7ea0c09004c3797d53c8c41f66f219d6a7
+  GoogleUserMessagingPlatform: a8b56893477f67212fbc8411c139e61d463349f5
   GoogleUtilities: 00c88b9a86066ef77f0da2fab05f65d7768ed8e1
   hermes-engine: f493b0a600aed5dc06532141603688a30a5b2f61
   JSONSafeEncoding: 54722ebc4fe1482e3e60a8450e1287481e32dd8b
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
-  PurchasesHybridCommon: 1728ff834821ecfc85e987a565d51eda36213958
-  PurchasesHybridCommonUI: 1541272f8adcb7d809f7178cecced3eafd6f5fc8
+  PurchasesHybridCommon: f694edb3e77b863b6dd92b1097d2558182d11f77
+  PurchasesHybridCommonUI: bb30412198867b207ed50402f9d6d5af0e9d618a
   RCT-Folly: 36fe2295e44b10d831836cc0d1daec5f8abcf809
   RCTDeprecation: 082fbc90409015eac1366795a0b90f8b5cb28efe
   RCTRequired: ca966f4da75b62ce3ea8c538d82cb5ecbb06f12a
@@ -2752,33 +2797,35 @@ SPEC CHECKSUMS:
   ReactAppDependencyProvider: 8a4769a6193da471cb229cf46e71cd11cd9a4acd
   ReactCodegen: 684a73edf1b470489d78a9be498a442d7ce55112
   ReactCommon: 646c9fb7fd3db3f1c4fdef21c045363cbd15aa2d
-  RevenueCat: 234d2361e453ce1282cee7e18449d01aba45ebbf
-  RevenueCatUI: 24f46287ce3185fc9816f0128c09342ab1c76d66
+  RevenueCat: a4db48f41c10fcdd6fd1ef455875e091b32bf70d
+  RevenueCatUI: 667b706e2138014a2d62572630cd9363dcf366a2
   RNAppleAuthentication: b2d8b5ccba86b5b1e55a1a2e858f7ac6d8a21816
   RNAudioRecorderPlayer: 224c7de87722938aedce04000d09baa633148f5b
-  RNBootSplash: 386d66d72f761533d37524dad8a22688a09c81d1
+  RNBootSplash: 16d46de0bf373129daea3a906993c2c7d022f5e6
   RNCAsyncStorage: 320c8b9217695928a64d8ae993653425c8605368
   RNDeviceInfo: feea80a690d2bde1fe51461cf548039258bd03f2
-  RNFBApp: 042c5fd387792dca0d9d99756af0c8a400fdd859
-  RNFBMessaging: aeff28b1c83310081ba65a43edad2c68418074e9
+  RNFBAnalytics: d08502529331aa10068b0a8d67500782753b192b
+  RNFBApp: fa5825b36d8362ce9b993cac8bf070d116848640
+  RNFBMessaging: 32a107c0463048f1c03df06ab235bf56e976299a
   RNFS: 4ac0f0ea233904cb798630b3c077808c06931688
   RNGestureHandler: 3ca128bc8b8f15f04ba00dbbd05b90df34404b05
+  RNGoogleMobileAds: 1702b0b3540edc74fa2732a9f0f72524b476a476
   RNLocalize: 530c85d94ac53e0ce316f6fdf5d47545a687fca9
-  RNPaywalls: 41f95a74d0d66e5d534cf7429f9316fa64ad9ee6
+  RNPaywalls: 5bcf3549a6ba5027b562e8e3c777db136c631f0f
   RNPermissions: 6503568f2099791dd84a6e7ef8c7b4583327238a
-  RNPurchases: 7a84b8dbbbc2fe8fce7d3c04971f0ba1e4bbbe12
+  RNPurchases: 0817e37411db801f6bf5992eb107d83f55c1595f
   RNReanimated: 66c4a3320d73cdec5f8f24d215c475a1d59643ae
   RNScreens: ef58b1f3077f7ee62b58f958536ee5ccb52d96b5
-  RNSentry: ead00a4375cdcbb9bea54909569a29e2f474c166
+  RNSentry: 1c96221be75e10c837d0ca8d58fb8524725bad23
   RNSound: 6c156f925295bdc83e8e422e7d8b38d33bc71852
-  RNSVG: 05776cf3f0d52d3f8e7ebee34b2189da7b8638ff
+  RNSVG: 5d7992749922ef29078dcadcbac0d3546dc0a31d
   RNVectorIcons: f3e9354fca73876447d183d4b18955e52cd3695c
-  Sentry: 47021097466aa130802420d485a34da445963d99
+  Sentry: d95f5f3b32d01324b3e27d3c52747005302cc026
   SocketRocket: d4aabe649be1e368d1318fdf28a022d714d65748
   Sovran: 117d186f9e9cd47a231ee48dace5cd064a4b8ec8
   Superscript: ede1cf73124c02ba1e120fbe5e15d3c4b12020a0
-  superwall-react-native: 289c500f46d04b0282254564a7d89ce27280efa8
-  SuperwallKit: 0eff567688c292e43c72ce670b9e14d0f6a9eb66
+  superwall-react-native: d77e8bb6c4cf9e69e7ae0224c5cc6e562366a818
+  SuperwallKit: 72923abd17d29b50c9534b15ed1b52e74ea5faea
   Yoga: 464c847c822847c88560af530ca15273b8e45261
 
 PODFILE CHECKSUM: 98468839bf9d3dea1855064c35df4dd9b937ead1

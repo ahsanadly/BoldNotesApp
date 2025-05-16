@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import React, {useEffect, useState, useMemo, useCallback} from 'react';
 import {
   View,
@@ -15,12 +16,9 @@ import {
 import {useNavigation} from '@react-navigation/native';
 import {useSelector, useDispatch} from 'react-redux';
 import {theme} from '../constants/THEME';
-import {RootState, store} from '../store';
+import {RootState} from '../store';
 import {Note, setNotes, setTotalNotes} from '../store/slices/notesSlice';
-import {
-  removeLocalNote,
-  updateLocalNote,
-} from '../store/slices/localNotesSlice';
+import {removeLocalNote} from '../store/slices/localNotesSlice';
 import {checkAuthStatus, supabase} from '../lib/supabase';
 import moment from 'moment';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -30,7 +28,6 @@ import SettingsIcon from '../assets/Icons/Setting.png';
 import SearchIcon from '../assets/Icons/Search.png';
 import NoRecordings from '../assets/Placeholders/NoRecordings.png';
 import Screen from '../components/Screen';
-import Chip from '../components/Chip';
 import SwipeableNoteCard from '../components/NoteCard';
 import {useShareNote} from '../hooks/useShareNote';
 import ShareNoteModal from '../components/ShareNoteModal';
@@ -50,7 +47,42 @@ import {generateSummary} from '../utils/generateGeminiSummary';
 import {transcribeText} from '../utils/transcriptionGenerator';
 import {addNote} from '../store/slices/notesSlice';
 import messaging from '@react-native-firebase/messaging';
+import analytics from '@react-native-firebase/analytics';
 import {CustomerIO} from 'customerio-reactnative';
+import {setFolders} from '../store/slices/foldersSlice';
+import SwipeableFolderCard from '../components/SwipeableFolderCard';
+
+const EmptyStateComponent = ({
+  activeView,
+  localNotes,
+}: {
+  activeView: 'all' | 'folders';
+  localNotes: Note[];
+}) => {
+  if (localNotes.length > 0) {
+    return null;
+  }
+
+  return (
+    <View style={styles.emptyState}>
+      {activeView === 'all' ? (
+        <Image source={NoRecordings} style={styles.noRecordingIcon} />
+      ) : (
+        <Icon name="bookmark" size={101} color={theme.colors.primary} />
+      )}
+      <Text style={styles.emptyStateTitle}>
+        {activeView === 'all'
+          ? 'No recordings yet'
+          : 'Create collections to organize your recordings'}
+      </Text>
+      {activeView === 'all' && (
+        <Text style={styles.emptyStateText}>
+          Tap the button below to start recording
+        </Text>
+      )}
+    </View>
+  );
+};
 
 export default function NotesListScreen() {
   const navigation = useNavigation();
@@ -84,8 +116,39 @@ export default function NotesListScreen() {
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
+  const [activeView, setActiveView] = useState<'all' | 'folders'>('all');
+  const folders = useSelector((state: RootState) => state.folders.folders);
 
-  const updateUserPlan = async () => {
+  const fetchFolders = useCallback(async () => {
+    try {
+      // Fetch folders and note counts
+      const {data, error} = await supabase
+        .from('folders')
+        .select('*, folder_notes(count)')
+        .eq('user_id', user?.id)
+        .order('created_at', {ascending: false});
+
+      if (error) {
+        throw error;
+      }
+      if (data) {
+        // Map note count to each folder
+        const foldersWithCount = data.map(folder => ({
+          ...folder,
+          noteCount: folder.folder_notes[0]?.count || 0,
+        }));
+        dispatch(setFolders(foldersWithCount));
+      }
+    } catch (error) {
+      console.error('Error fetching folders:', error);
+    }
+  }, [user, dispatch]);
+
+  useEffect(() => {
+    fetchFolders();
+  }, [fetchFolders]);
+
+  const updateUserPlan = useCallback(async () => {
     const status = (await Superwall.shared.getSubscriptionStatus()).status;
     if (user?.id) {
       identifyUserSuperwall(user.id, {
@@ -94,11 +157,11 @@ export default function NotesListScreen() {
         subscription_type: 'superwall',
       });
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     updateUserPlan();
-  }, [user]);
+  }, [user, updateUserPlan]);
 
   const checkForPushNotifications = async () => {
     var options = {ios: {sound: true, badge: true}};
@@ -132,6 +195,7 @@ export default function NotesListScreen() {
   };
 
   useEffect(() => {
+    analytics().logEvent('app_opened');
     messaging().setBackgroundMessageHandler(async remoteMessage => {
       console.log('Background message received:', remoteMessage);
       // Handle background notifications here
@@ -236,6 +300,7 @@ export default function NotesListScreen() {
       );
     }
 
+    // This is a note, not a folder!
     return (
       <SwipeableNoteCard
         title={item.title}
@@ -243,7 +308,6 @@ export default function NotesListScreen() {
         // @ts-ignore
         onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
         onShare={() => {
-          // Update to use our new share functionality
           openShareModal({
             id: item.id,
             summary: item.text,
@@ -251,9 +315,7 @@ export default function NotesListScreen() {
             title: item.title,
           });
         }}
-        onDelete={() => {
-          deleteNote(item.id);
-        }}
+        onDelete={() => deleteNote(item.id)}
       />
     );
   };
@@ -290,7 +352,9 @@ export default function NotesListScreen() {
 
   const fetchTotalRecordingsCount = useCallback(async () => {
     try {
-      if (!user?.id) return;
+      if (!user?.id) {
+        return;
+      }
       setLoadingRecording(true);
       Sentry.addBreadcrumb({
         category: 'user',
@@ -566,20 +630,21 @@ export default function NotesListScreen() {
     return filteredNotes.length > 0 || localNotes.length > 0;
   }, [filteredNotes.length, localNotes.length]);
 
-  const EmptyStateComponent = () => {
-    // Only show empty state if there are no notes at all (local or cloud)
-    if (localNotes.length > 0) {
-      return null;
-    }
-
-    return (
-      <View style={styles.emptyState}>
-        <Image source={NoRecordings} style={styles.noRecordingIcon} />
-        <Text style={styles.emptyStateTitle}>No recordings yet</Text>
-        <Text style={styles.emptyStateText}>
-          Tap the button below to start recording
-        </Text>
-      </View>
+  const handleDeleteFolder = async (folderId: string) => {
+    Alert.alert(
+      'Delete Folder',
+      'Are you sure you want to delete this folder? All folder associations will be removed, but notes will remain.',
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await supabase.from('folders').delete().eq('id', folderId);
+            fetchFolders();
+          },
+        },
+      ],
     );
   };
 
@@ -593,7 +658,7 @@ export default function NotesListScreen() {
             style={styles.recordingBadge}
             onPress={async () => {
               try {
-                trackEvent('initiate_checkout', {
+                trackEvent('subscription_viewed', {
                   totalRecordingsCreated,
                   user_id: user?.id,
                 });
@@ -626,22 +691,6 @@ export default function NotesListScreen() {
           onPress={() => navigation.navigate('Settings' as never)}>
           <Image source={SettingsIcon} style={styles.settingsIcon} />
         </TouchableOpacity>
-        {/* <View style={styles.buttonContainer}>
-          {notes.length > 0 && (
-            <TouchableOpacity onPress={toggleSearch}>
-              <Icon
-                name={isSearchVisible ? 'close' : 'magnify'}
-                size={24}
-                color={theme.colors.primary}
-              />
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            style={styles.newButton}
-            onPress={() => navigation.navigate('Recording')}>
-            <Icon name="plus" size={24} color="white" />
-          </TouchableOpacity>
-        </View> */}
       </View>
 
       <View style={styles.searchWrapper}>
@@ -664,11 +713,53 @@ export default function NotesListScreen() {
         </View>
       </View>
 
-      {/* Only show welcome message if we have any notes */}
       {hasAnyNotes && (
         <View style={styles.topContainer}>
           <Text style={styles.welcomeText}>Welcome to Boldnotes</Text>
-          <Chip label="All Notes" count={filteredNotes.length} />
+          <View style={styles.viewSelector}>
+            <TouchableOpacity
+              style={[
+                styles.viewOption,
+                activeView === 'all' && styles.activeView,
+              ]}
+              onPress={() => setActiveView('all')}>
+              <Text
+                style={[
+                  styles.viewOptionText,
+                  activeView === 'all' && styles.activeViewText,
+                ]}>
+                All Notes
+              </Text>
+              <Text
+                style={[
+                  styles.countText,
+                  activeView === 'all' && styles.activeCountText,
+                ]}>
+                {filteredNotes.length}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.viewOption,
+                activeView === 'folders' && styles.activeView,
+              ]}
+              onPress={() => setActiveView('folders')}>
+              <Text
+                style={[
+                  styles.viewOptionText,
+                  activeView === 'folders' && styles.activeViewText,
+                ]}>
+                Collections
+              </Text>
+              <Text
+                style={[
+                  styles.countText,
+                  activeView === 'folders' && styles.activeCountText,
+                ]}>
+                {folders.length}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
 
@@ -678,19 +769,52 @@ export default function NotesListScreen() {
         </View>
       ) : (
         <FlatList
-          data={[
-            ...localNotes.map(note => ({...note, isLocal: true})),
-            ...filteredNotes,
-          ]}
-          renderItem={({item}) => renderItem({item, isLocalNote: item.isLocal})}
-          keyExtractor={item => (item.isLocal ? `local-${item.id}` : item.id)}
+          // @ts-ignore
+          data={
+            activeView === 'all'
+              ? [
+                  ...localNotes.map(note => ({...note, isLocal: true})),
+                  ...filteredNotes,
+                ]
+              : folders
+          }
+          renderItem={({item}) =>
+            activeView === 'all' ? (
+              // @ts-ignore
+              renderItem({item, isLocalNote: item.isLocal})
+            ) : (
+              <SwipeableFolderCard
+                folder={item}
+                onPress={() =>
+                  // @ts-ignore
+                  navigation.navigate('FolderScreen', {folderId: item.id})
+                }
+                onDelete={handleDeleteFolder}
+              />
+            )
+          }
+          keyExtractor={item =>
+            activeView === 'all'
+              ? // @ts-ignore
+                item.isLocal
+                ? `local-${item.id}`
+                : item.id
+              : item.id
+          }
           scrollEnabled={hasAnyNotes}
           contentContainerStyle={[
             styles.listContainer,
-            !hasAnyNotes && styles.emptyListContainer,
-            {paddingBottom: 130},
+            styles.contentBottomPadding,
+            // (!hasAnyNotes ||
+            // (activeView === 'folders' && folders.length === 0)) &&
+            // styles.emptyListContainer,
           ]}
-          ListEmptyComponent={<EmptyStateComponent />}
+          ListEmptyComponent={
+            <EmptyStateComponent
+              activeView={activeView}
+              localNotes={localNotes}
+            />
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -850,11 +974,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 10,
+    paddingHorizontal: 20,
+    textAlign: 'center',
+    marginTop: 150,
   },
   emptyStateTitle: {
     fontSize: 16,
     fontFamily: FONTS.MANROPE.BOLD,
     color: '#212636',
+    textAlign: 'center',
   },
   emptyStateText: {
     fontFamily: FONTS.MANROPE.REGULAR,
@@ -1050,5 +1178,68 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.MEDIUM,
     fontSize: 12,
     color: '#FFFFFF',
+  },
+  folderItem: {
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  folderIcon: {
+    marginRight: 10,
+  },
+  folderInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  folderName: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#212636',
+  },
+  folderDate: {
+    fontSize: 12,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#71717A',
+  },
+  viewSelector: {
+    flexDirection: 'row',
+    marginTop: 10,
+    gap: 10,
+  },
+  viewOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: '#f0f0f0',
+    gap: 8,
+  },
+  activeView: {
+    backgroundColor: theme.colors.primary,
+  },
+  viewOptionText: {
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#666',
+  },
+  activeViewText: {
+    color: '#fff',
+  },
+  countText: {
+    fontSize: 12,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: 'inherit',
+    backgroundColor: 'rgba(0,0,0,0.1)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  activeCountText: {
+    color: '#fff',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  contentBottomPadding: {
+    paddingBottom: 130,
   },
 });

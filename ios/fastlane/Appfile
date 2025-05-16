@@ -1,4 +1,4 @@
-app_identifier("com.boldnotes.app") # The bundle identifier of your app
+app_identifier("com.boldnotes.ai") # The bundle identifier of your app
 apple_id("ahsan.ihsan@outlook.com") # Your Apple Developer Portal username
 
 itc_team_id("126979069") # App Store Connect Team ID

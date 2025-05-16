@@ -7,7 +7,12 @@ import {
 } from '../lib/useMarketingServiceHooks';
 import {setSubscriptionStatus} from '../store/slices/subscriptionSlice';
 import {SuperwallEventInfo} from '@superwall/react-native-superwall/lib/typescript/src/public/SuperwallEventInfo';
-import {CustomerIO} from 'customerio-reactnative';
+import PostHog from 'posthog-react-native';
+import {POSTHOG_API_KEY, POSTHOG_HOST} from '../constants/API_KEYS';
+
+export const posthog = new PostHog(POSTHOG_API_KEY, {
+  host: POSTHOG_HOST,
+});
 
 export class SuperWallDelegateMain extends SuperwallDelegate {
   async subscriptionStatusDidChange(): Promise<void> {
@@ -45,7 +50,7 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
         console.warn('Cannot track subscription_start: No user ID available');
         return;
       }
-      identifyUserPackage(store.getState().auth.user.id, {
+      const subscriptiondata = {
         plan_id:
           event.event.product?.period +
           '_' +
@@ -56,7 +61,10 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
           'a',
         subscription_id: event.event.product?.productIdentifier,
         subscription_period: event.event.product?.period,
-      });
+      };
+      posthog.identify(user.id);
+      posthog.capture('subscription_purchased', subscriptiondata);
+      identifyUserPackage(store.getState().auth.user.id, subscriptiondata);
     }
   }
   handleCustomPaywallAction(action: string): void {}

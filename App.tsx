@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import React, {useEffect} from 'react';
 import {
   NavigationContainer,
@@ -50,6 +51,9 @@ import {
 } from 'customerio-reactnative';
 import appsFlyer from 'react-native-appsflyer';
 import {useSubscription} from './src/hooks/useSubscription';
+import FolderScreen from './src/screens/FolderScreen';
+import Toast from 'react-native-toast-message';
+import {Settings as FacebookSettings} from 'react-native-fbsdk-next';
 
 appsFlyer.initSdk(
   {
@@ -139,6 +143,7 @@ function MainStack() {
       <Stack.Screen name="NotesList" component={NotesListScreen} />
       <Stack.Screen name="Recording" component={RecordingScreen} />
       <Stack.Screen name="FileUpload" component={FileUploadScreen} />
+      <Stack.Screen name="FolderScreen" component={FolderScreen} />
       <Stack.Screen name="NoteView" component={NoteViewScreen} />
       <Stack.Screen name="Settings" component={Settings} />
     </Stack.Navigator>
@@ -190,6 +195,7 @@ function RootNavigator() {
 
     init().finally(async () => {
       try {
+        FacebookSettings.initializeSDK();
         await refreshSubscription();
         await BootSplash.hide({fade: true});
         console.log('BootSplash has been hidden successfully');
@@ -246,6 +252,7 @@ export default Sentry.wrap(function App() {
       }
     }
   };
+
   useEffect(() => {
     const delegate = new SuperWallDelegateMain();
     const options = new SuperwallOptions();
@@ -280,40 +287,59 @@ export default Sentry.wrap(function App() {
 
     const handleInitialDeepLink = async () => {
       const url = await Linking.getInitialURL();
-      if (url && url.includes('type=recovery')) {
-        const urlObject = new URL(url);
-        const fragmentParams = parseFragment(urlObject.hash);
-        const access_token = fragmentParams['access_token'];
-        const refresh_token = fragmentParams['refresh_token'];
-        navigationRef.current?.navigate('Auth', {
-          screen: 'NewPassword',
-          params: {
-            access_token,
-            refresh_token,
-          },
-        });
-      }
+      if (url) {
+        // Handle signup verification
+        if (url.includes('type=signup')) {
+          navigationRef.current?.navigate('Auth', {
+            screen: 'Login',
+          });
+          return;
+        }
 
-      if (
-        url &&
-        url.includes('error=access_denied') &&
-        url.includes('otp_expired')
-      ) {
-        Alert.alert(
-          'Link Expired',
-          'Your password reset link has expired. Please request a new one.',
-        );
+        // Handle password recovery
+        if (url.includes('type=recovery')) {
+          const urlObject = new URL(url);
+          const fragmentParams = parseFragment(urlObject.hash);
+          const access_token = fragmentParams.access_token;
+          const refresh_token = fragmentParams.refresh_token;
+          navigationRef.current?.navigate('Auth', {
+            screen: 'NewPassword',
+            params: {
+              access_token,
+              refresh_token,
+            },
+          });
+        }
+
+        if (
+          url.includes('error=access_denied') &&
+          url.includes('otp_expired')
+        ) {
+          Alert.alert(
+            'Link Expired',
+            'Your password reset link has expired. Please request a new one.',
+          );
+        }
       }
     };
 
     handleInitialDeepLink();
 
     const sub = Linking.addEventListener('url', ({url}) => {
+      // Handle signup verification
+      if (url.includes('type=signup')) {
+        navigationRef.current?.navigate('Auth', {
+          screen: 'Login',
+        });
+        return;
+      }
+
+      // Handle password recovery
       if (url.includes('type=recovery')) {
         const urlObject = new URL(url);
         const fragmentParams = parseFragment(urlObject.hash);
-        const access_token = fragmentParams['access_token'];
-        const refresh_token = fragmentParams['refresh_token'];
+        const access_token = fragmentParams.access_token;
+        const refresh_token = fragmentParams.refresh_token;
 
         navigationRef.current?.navigate('Auth', {
           screen: 'NewPassword',
@@ -330,7 +356,6 @@ export default Sentry.wrap(function App() {
 
   useEffect(() => {
     const unsubscribe = appsFlyer.onDeepLink(res => {
-      console.log('🚀 ~ useEffect ~ res:', res.data);
       if (res.deepLinkStatus === 'FOUND') {
         const screen = res.data.deep_link_value;
         const params = res.data.click_event;
@@ -369,6 +394,7 @@ export default Sentry.wrap(function App() {
               apiKey={POSTHOG_API_KEY}
               options={{host: POSTHOG_HOST}}>
               <RootNavigator />
+              <Toast />
             </PostHogProvider>
           </NavigationContainer>
         </PersistGate>

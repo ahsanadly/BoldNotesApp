@@ -205,12 +205,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF3B30',
   },
   deleteAction: {
-    flex: 1,
-    backgroundColor: '#FF3B30',
+    width: 75,
+    height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    borderTopRightRadius: 6,
-    borderBottomRightRadius: 6,
+    backgroundColor: '#FF3B30',
+    borderTopRightRadius: 12,
+    borderBottomRightRadius: 12,
   },
   actionIcon: {
     width: 24,

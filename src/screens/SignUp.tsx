@@ -10,16 +10,12 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
-import {useDispatch} from 'react-redux';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {setUser} from '../store/slices/authSlice';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
 import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
-import * as RNLocalize from 'react-native-localize';
-import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -96,22 +92,23 @@ export default function SignupScreen({navigation}: Props) {
           email: email.toLowerCase(),
         },
       });
-      posthog.capture('signup_attempt', {
+      posthog.capture('signup_started', {
         email: email.toLowerCase(),
       });
-      const {data, error} = await supabase.auth.signUp({
+      const {error} = await supabase.auth.signUp({
         email,
         password,
       });
 
-      console.log('🚀 ~ handleSignup ~ data:', data);
       if (error) {
         throw error;
       }
 
       // Show verification message
       setVerificationSent(true);
-
+      posthog.capture('signup_completed', {
+        email: email.toLowerCase(),
+      });
       // Navigate to login after 3 seconds
       // setTimeout(() => {
       //   setVerificationSent(false);
@@ -186,7 +183,7 @@ export default function SignupScreen({navigation}: Props) {
               </Text> */}
               </View>
               <TouchableOpacity
-                style={{marginTop: 20}}
+                style={styles.margin20}
                 onPress={() => navigation.replace('Login')}>
                 <Text style={styles.emailHighlight}>Return to Sign In</Text>
               </TouchableOpacity>
@@ -388,4 +385,5 @@ const styles = StyleSheet.create({
   redirectLoader: {
     marginTop: 10,
   },
+  margin20: {marginTop: 20},
 });

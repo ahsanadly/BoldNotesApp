@@ -484,7 +484,7 @@ const Settings = () => {
                 try {
                   await refreshSubscription();
                   if (!isSubscribed) {
-                    trackEvent('initiate_checkout', {
+                    trackEvent('subscription_viewed', {
                       user_id: user?.id,
                     });
                     await Superwall.shared.register({

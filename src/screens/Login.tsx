@@ -17,6 +17,7 @@ import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
 import * as RNLocalize from 'react-native-localize';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import {usePostHog} from 'posthog-react-native';
 // import Icon from 'react-native-vector-icons/MaterialCommunityIcons';  // Commented as not needed right now
 
 type Props = {
@@ -36,6 +37,7 @@ export default function LoginScreen({navigation}: Props) {
   const [errors, setErrors] = useState<ValidationErrors>({});
   const dispatch = useDispatch();
   const {identifyUser} = useMarketingServiceHooks();
+  const posthog = usePostHog();
 
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
@@ -66,7 +68,9 @@ export default function LoginScreen({navigation}: Props) {
     try {
       setLoading(true);
       setErrors({});
-
+      posthog.capture('auth_started', {
+        provider: 'email',
+      });
       // Track login attempt
       Sentry.addBreadcrumb({
         category: 'auth',
@@ -91,7 +95,11 @@ export default function LoginScreen({navigation}: Props) {
         const locales = RNLocalize.getLocales();
         const language = locales[0]?.languageTag;
         const country = RNLocalize.getCountry();
-
+        posthog.capture('auth_completed', {
+          provider: 'email',
+          email: user.email || '',
+          signup_date: user.created_at,
+        });
         identifyUser(user.id, {
           email: user.email,
           name: user.user_metadata?.name,

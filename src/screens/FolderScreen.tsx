@@ -1,0 +1,196 @@
+import React, {useCallback, useEffect, useState} from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  ActivityIndicator,
+  Alert,
+  StyleSheet,
+} from 'react-native';
+import {
+  useNavigation,
+  useRoute,
+  useFocusEffect,
+} from '@react-navigation/native';
+import Header from '../components/Header';
+import {supabase} from '../lib/supabase';
+import {theme} from '../constants/THEME';
+import {FONTS} from '../constants/fonts';
+import SwipeableNoteCard from '../components/NoteCard';
+import Screen from '../components/Screen';
+import moment from 'moment';
+import {useShareNote} from '../hooks/useShareNote';
+import ShareNoteModal from '../components/ShareNoteModal';
+import {Note} from '../store/slices/notesSlice';
+import {Folder} from '../store/slices/foldersSlice';
+
+export default function FolderScreen() {
+  const navigation = useNavigation();
+  const route = useRoute();
+  const {folderId} = route.params as {folderId: string};
+  const [notes, setNotes] = useState<Note[] | []>([]);
+  const [folder, setFolder] = useState<Folder | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const {
+    isModalVisible,
+    isGeneratingPDF,
+    isShareAudioLoading,
+    isDownloadAudioLoading,
+    currentOptions,
+    openShareModal,
+    closeShareModal,
+    generatePDF,
+    shareAsText,
+    shareAudio,
+    downloadAudio,
+    shareURL,
+  } = useShareNote();
+
+  const fetchFolderAndNotes = useCallback(async () => {
+    setLoading(true);
+    const {data: folderData} = await supabase
+      .from('folders')
+      .select('*')
+      .eq('id', folderId)
+      .single();
+    setFolder(folderData);
+    // Fetch notes in this folder
+    const {data: folderNotes}: any = await supabase
+      .from('folder_notes')
+      .select('note_id, notes(*)')
+      .eq('folder_id', folderId);
+    setNotes(folderNotes?.map((fn: {notes: Note[]}) => fn.notes) || []);
+    setLoading(false);
+  }, [folderId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchFolderAndNotes();
+    }, [fetchFolderAndNotes]),
+  );
+
+  // Remove note from folder (not delete note from DB)
+  const handleRemoveNoteFromFolder = async (noteId: string) => {
+    Alert.alert(
+      'Remove Note',
+      'Are you sure you want to remove this note from the folder?',
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: async () => {
+            await supabase
+              .from('folder_notes')
+              .delete()
+              .eq('folder_id', folderId)
+              .eq('note_id', noteId);
+            fetchFolderAndNotes();
+          },
+        },
+      ],
+    );
+  };
+
+  const renderNote = ({item}: {item: Note}) => (
+    <SwipeableNoteCard
+      title={item.title}
+      date={moment(item.created_at).format('Do MMM, YYYY')}
+      // @ts-ignore
+      onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
+      onShare={() => {
+        openShareModal({
+          id: item.id,
+          summary: item.text,
+          audioUrl: item.audio_url,
+          title: item.title,
+        });
+      }}
+      onDelete={() => handleRemoveNoteFromFolder(item.id)}
+    />
+  );
+
+  return (
+    <Screen>
+      <View style={styles.container}>
+        <Header
+          title={folder?.name || 'Folder'}
+          titleStyle={styles.headerTitle}
+          backIconStyle={styles.headerBackIcon}
+          backButtonStyle={styles.headerBackButton}
+          showBackButton
+          onBackPress={() => navigation.goBack()}
+        />
+
+        {loading ? (
+          <ActivityIndicator
+            size="large"
+            color={theme.colors.primary}
+            style={styles.loadingIndicator}
+          />
+        ) : notes.length === 0 ? (
+          <Text style={styles.emptyText}>No notes in folder</Text>
+        ) : (
+          <FlatList
+            data={notes}
+            renderItem={renderNote}
+            keyExtractor={item => item.id}
+            contentContainerStyle={styles.listContent}
+          />
+        )}
+      </View>
+      <ShareNoteModal
+        isVisible={isModalVisible}
+        onClose={closeShareModal}
+        options={currentOptions}
+        isGeneratingPDF={isGeneratingPDF}
+        isShareAudioLoading={isShareAudioLoading}
+        isDownloadAudioLoading={isDownloadAudioLoading}
+        onGeneratePDF={generatePDF}
+        onShareAsText={shareAsText}
+        onShareAudio={shareAudio}
+        onDownloadAudio={downloadAudio}
+        onShareURL={shareURL}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  loadingIndicator: {
+    marginTop: 40,
+  },
+  emptyText: {
+    textAlign: 'center',
+    marginTop: 40,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    color: '#71717A',
+    fontSize: 16,
+  },
+  listContent: {
+    padding: 16,
+  },
+  headerTitle: {
+    color: '#212636',
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontSize: 18,
+  },
+  headerBackIcon: {
+    tintColor: '#000',
+  },
+  headerBackButton: {
+    backgroundColor: theme.button.text,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+});

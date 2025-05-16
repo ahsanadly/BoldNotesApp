@@ -1,10 +1,9 @@
-import React, {useState, useEffect, useRef} from 'react';
+import React, {useState} from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  Image,
   TextInput,
   Alert,
   ScrollView,
@@ -19,8 +18,6 @@ import {decode} from 'base64-arraybuffer';
 import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import Sound from 'react-native-sound';
-
-import {updateTranscript} from '../store/slices/transcriptSlice';
 import {addNote} from '../store/slices/notesSlice';
 import {checkAuthStatus, supabase} from '../lib/supabase';
 import {generateUUID} from '../utils/idGenerator';
@@ -49,7 +46,6 @@ export default function FileUploadScreen() {
   const [customTitle, setCustomTitle] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
-  const [processingMessage, setProcessingMessage] = useState('');
   const [isAudioLanguageModalVisible, setIsAudioLanguageModalVisible] =
     useState(false);
   const [isSummaryLanguageModalVisible, setIsSummaryLanguageModalVisible] =
@@ -86,7 +82,7 @@ export default function FileUploadScreen() {
 
   const handleSelectFile = async () => {
     try {
-      const result = await DocumentPicker.pick({
+      const result: any = await DocumentPicker.pick({
         type: [DocumentPicker.types.audio],
       });
       const rawUri = result[0].fileCopyUri || result[0].uri;
@@ -98,7 +94,7 @@ export default function FileUploadScreen() {
           'Unable to access selected file — even after decoding.',
         );
       }
-      const extension = getFileExtension(result[0].name);
+      const extension = getFileExtension(result[0].name as string);
       const destPath = `${
         RNFS.CachesDirectoryPath
       }/${generateUUID()}.${extension}`;
@@ -158,12 +154,10 @@ export default function FileUploadScreen() {
 
     setIsProcessing(true);
     setProcessingProgress(10);
-    setProcessingMessage('Preparing your file...');
 
     try {
       const fileUri = selectedFile.fileUri;
       setProcessingProgress(20);
-      setProcessingMessage('Analyzing audio file...');
       let audioDuration = 1;
       try {
         audioDuration = await getAudioDuration(fileUri);
@@ -172,7 +166,6 @@ export default function FileUploadScreen() {
         console.warn('Could not determine audio duration:', error);
       }
       setProcessingProgress(30);
-      setProcessingMessage('Uploading audio file...');
       const fileName = `${user?.id}/${generateUUID()}.${getFileExtension(
         selectedFile.name,
       )}`;
@@ -192,7 +185,6 @@ export default function FileUploadScreen() {
         }
 
         setProcessingProgress(40);
-        setProcessingMessage('Processing audio file...');
 
         // Read the file as base64
         const audioData = await RNFS.readFile(fileUri, 'base64');
@@ -206,9 +198,8 @@ export default function FileUploadScreen() {
         );
 
         setProcessingProgress(50);
-        setProcessingMessage('Uploading to server...');
 
-        const {error: storageError} = await supabase.storage
+        const {error: storageError}: any = await supabase.storage
           .from('audio-recordings')
           .upload(fileName, decode(audioData), {
             contentType: selectedFile.type,
@@ -254,7 +245,6 @@ export default function FileUploadScreen() {
         audioPublicUrl = publicURL.publicUrl;
 
         setProcessingProgress(60);
-        setProcessingMessage('Creating transcript...');
         updateProcessingStep(1); // Move to transcript step
 
         // Transcribe the audio
@@ -282,7 +272,6 @@ export default function FileUploadScreen() {
           .join('\n\n');
 
         setProcessingProgress(75);
-        setProcessingMessage('Generating summary...');
         updateProcessingStep(2); // Move to summary step
 
         // Generate summary
@@ -292,7 +281,6 @@ export default function FileUploadScreen() {
         );
 
         setProcessingProgress(85);
-        setProcessingMessage('Saving your note...');
         updateProcessingStep(3); // Move to saving step
 
         // Save the note to the database
@@ -324,7 +312,6 @@ export default function FileUploadScreen() {
         await incrementNoteCount(session?.user.id);
 
         setProcessingProgress(95);
-        setProcessingMessage('Done');
 
         // Add the note to Redux store
         dispatch(

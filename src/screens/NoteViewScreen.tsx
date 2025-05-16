@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import React, {useState, useEffect} from 'react';
 import {
   View,
@@ -8,8 +9,10 @@ import {
   Platform,
   Alert,
   Image,
+  TextInput,
+  ActivityIndicator,
 } from 'react-native';
-import {useSelector} from 'react-redux';
+import {useSelector, useDispatch} from 'react-redux';
 import {
   useRoute,
   useNavigation,
@@ -33,6 +36,11 @@ import InAppReview from 'react-native-in-app-review';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {formatMarkdownHeadings} from '../utils/generateGeminiSummary';
 import {useFeatureFlag} from 'posthog-react-native';
+import Icon from 'react-native-vector-icons/FontAwesome';
+import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {setFolders} from '../store/slices/foldersSlice';
+import Modal from 'react-native-modal';
+import Toast from 'react-native-toast-message';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -50,6 +58,16 @@ export default function NoteViewScreen() {
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(currentNote?.duration || 0);
   const [activeTab, setActiveTab] = useState('Summary');
+  const [showFolderModal, setShowFolderModal] = useState(false);
+  const folders = useSelector((state: RootState) => state.folders.folders);
+  const user = useSelector((state: RootState) => state.auth.user);
+  const dispatch = useDispatch();
+  const [newFolderName, setNewFolderName] = useState('');
+  const [noteFolderIds, setNoteFolderIds] = useState<string[]>([]);
+  const [isFolderStatusLoading, setIsFolderStatusLoading] = useState(false);
+  const [showCreateFolder, setShowCreateFolder] = useState(
+    folders.length === 0,
+  );
 
   const {
     isModalVisible,
@@ -66,10 +84,13 @@ export default function NoteViewScreen() {
     shareURL,
   } = useShareNote();
   const showRatingModal = useFeatureFlag('user-rating-modal-enabled');
+
   const promptReviewIfEligible = async () => {
     if (showRatingModal) {
       const alreadyPrompted = await AsyncStorage.getItem('reviewPrompted');
-      if (alreadyPrompted === 'true') return;
+      if (alreadyPrompted === 'true') {
+        return;
+      }
       if (InAppReview.isAvailable()) {
         try {
           await InAppReview.RequestInAppReview();
@@ -136,7 +157,6 @@ export default function NoteViewScreen() {
 
   const handlePlayRecording = async () => {
     if (!currentNote?.audio_url) {
-      console.log('No audio path available');
       Sentry.captureMessage('Attempted to play recording with no audio URL', {
         level: 'warning',
         tags: {
@@ -201,6 +221,83 @@ export default function NoteViewScreen() {
       });
     }
   };
+
+  const fetchFolders = async () => {
+    const {data, error} = await supabase
+      .from('folders')
+      .select('*')
+      .eq('user_id', user?.id)
+      .order('created_at', {ascending: false});
+    if (!error && data) {
+      dispatch(setFolders(data));
+    }
+  };
+
+  const fetchNoteFolders = async () => {
+    setIsFolderStatusLoading(true);
+    if (!currentNote?.id) {
+      setIsFolderStatusLoading(false);
+      return;
+    }
+    const {data, error} = await supabase
+      .from('folder_notes')
+      .select('folder_id')
+      .eq('note_id', currentNote.id);
+
+    if (!error && data) {
+      setNoteFolderIds(data.map(item => item.folder_id));
+    }
+    setIsFolderStatusLoading(false);
+  };
+
+  useEffect(() => {
+    fetchNoteFolders();
+    fetchFolders();
+  }, [showFolderModal, currentNote]);
+
+  const handleAddToFolder = async (folderId: string) => {
+    await supabase.from('folder_notes').insert({
+      folder_id: folderId,
+      note_id: currentNote?.id,
+    });
+
+    setShowFolderModal(false);
+    Toast.show({
+      type: 'success',
+      text1: 'Added to folder',
+      position: 'bottom',
+      visibilityTime: 3500,
+    });
+    fetchNoteFolders();
+  };
+
+  const handleCreateFolder = async () => {
+    if (!newFolderName.trim()) {
+      return;
+    }
+    const {data, error} = await supabase
+      .from('folders')
+      .insert({
+        name: newFolderName.trim(),
+        user_id: user?.id,
+      })
+      .select()
+      .single();
+    if (!error && data) {
+      dispatch(setFolders([...folders, data]));
+      setNewFolderName('');
+      // Add note to the new folder
+      await handleAddToFolder(data.id);
+    }
+  };
+
+  useEffect(() => {
+    if (folders.length === 0) {
+      setShowCreateFolder(true);
+    } else {
+      setShowCreateFolder(false);
+    }
+  }, [folders.length]);
 
   if (!currentNote) {
     Sentry.captureMessage('Note not found', {
@@ -397,13 +494,17 @@ export default function NoteViewScreen() {
                 .delete()
                 .eq('id', currentNote.id);
 
-              if (noteError) throw noteError;
+              if (noteError) {
+                throw noteError;
+              }
 
               const {error: storageError} = await supabase.storage
                 .from('recordings')
                 .remove([`${currentNote.id}.m4a`]);
 
-              if (storageError) throw storageError;
+              if (storageError) {
+                throw storageError;
+              }
 
               navigation.goBack();
             } catch (error) {
@@ -460,16 +561,39 @@ export default function NoteViewScreen() {
 
       <View style={styles.noteHeader}>
         <View style={styles.noteHeaderContainer}>
-          <Text style={styles.noteTitle} numberOfLines={2} ellipsizeMode="tail">
-            {currentNote.title}
-          </Text>
-          <Text style={styles.noteDate}>
-            {new Date(currentNote.created_at).toLocaleDateString('en-US', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            })}
-          </Text>
+          <View>
+            <Text
+              style={styles.noteTitle}
+              numberOfLines={2}
+              ellipsizeMode="tail">
+              {currentNote.title}
+            </Text>
+            <Text style={styles.noteDate}>
+              {new Date(currentNote.created_at).toLocaleDateString('en-US', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+            </Text>
+          </View>
+          <TouchableOpacity
+            disabled={isFolderStatusLoading}
+            onPress={() => {
+              setShowFolderModal(true);
+            }}>
+            {isFolderStatusLoading ? (
+              <View style={styles.activityContainer}>
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              </View>
+            ) : (
+              <Icon
+                name={noteFolderIds.length > 0 ? 'bookmark' : 'bookmark-o'}
+                size={24}
+                color={theme.colors.primary}
+                style={styles.bookmarkIcon}
+              />
+            )}
+          </TouchableOpacity>
         </View>
         <View style={styles.durationContainer}>
           <View style={styles.durationInfo}>
@@ -547,6 +671,113 @@ export default function NoteViewScreen() {
         onDownloadAudio={downloadAudio}
         onShareURL={shareURL}
       />
+
+      <Modal
+        isVisible={showFolderModal}
+        onBackdropPress={() => setShowFolderModal(false)}
+        style={styles.folderModal}
+        backdropOpacity={0.3}>
+        <View style={styles.folderModalContainer}>
+          <View style={styles.folderModalHeader}>
+            <Text style={styles.folderModalTitle}>Collections</Text>
+            {folders.length > 0 && !showCreateFolder && (
+              <TouchableOpacity
+                onPress={() => setShowCreateFolder(true)}
+                style={styles.folderModalPlusButton}>
+                <Text style={styles.folderModalCreateFolderText}>
+                  Create Folder
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+          {showCreateFolder && (
+            <View style={styles.createFolderRow}>
+              <TextInput
+                style={styles.createFolderInput}
+                placeholder="New folder name"
+                value={newFolderName}
+                onChangeText={setNewFolderName}
+              />
+              <TouchableOpacity
+                style={styles.createFolderButton}
+                onPress={handleCreateFolder}>
+                <Text style={styles.createFolderButtonText}>Create</Text>
+              </TouchableOpacity>
+              {folders.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => setShowCreateFolder(false)}
+                  style={styles.createFolderCloseButton}>
+                  <Icon name="close" size={18} color="#888" />
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+          <ScrollView style={styles.folderListScroll}>
+            {folders.map(folder => {
+              const isInFolder = noteFolderIds.includes(folder.id);
+              return (
+                <TouchableOpacity
+                  key={folder.id}
+                  style={[
+                    styles.folderListItem,
+                    isInFolder && styles.folderListItemInFolder,
+                  ]}
+                  onPress={() => {
+                    setIsFolderStatusLoading(true);
+                    if (isInFolder) {
+                      supabase
+                        .from('folder_notes')
+                        .delete()
+                        .eq('note_id', currentNote.id)
+                        .eq('folder_id', folder.id)
+                        .then(() => {
+                          fetchNoteFolders();
+                          setIsFolderStatusLoading(false);
+                          Toast.show({
+                            type: 'success',
+                            text1: 'Removed from folder',
+                            position: 'bottom',
+                            visibilityTime: 3500,
+                          });
+                        });
+                    } else {
+                      supabase
+                        .from('folder_notes')
+                        .insert({
+                          folder_id: folder.id,
+                          note_id: currentNote.id,
+                        })
+                        .then(() => {
+                          fetchNoteFolders();
+                          setShowFolderModal(false);
+                          setIsFolderStatusLoading(false);
+                          Toast.show({
+                            type: 'success',
+                            text1: 'Added to folder',
+                            position: 'bottom',
+                            visibilityTime: 3500,
+                          });
+                        });
+                    }
+                  }}>
+                  <MaterialIcon
+                    name="folder"
+                    size={20}
+                    color={theme.colors.primary}
+                    style={styles.folderListIcon}
+                  />
+                  <Text style={styles.folderListName}>{folder.name}</Text>
+                  {isInFolder ? (
+                    <Icon name="check" size={16} color={theme.colors.primary} />
+                  ) : (
+                    <Icon name="plus" size={16} color={theme.colors.primary} />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -562,11 +793,17 @@ const styles = StyleSheet.create({
   deleteButton: {
     padding: 5,
   },
+  bookmarkIcon: {
+    padding: 7,
+  },
   noteHeaderContainer: {
     borderBottomWidth: 0.5,
     borderBottomColor: '#D2D2D2',
     paddingBottom: 10,
     marginBottom: 10,
+    justifyContent: 'space-between',
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   noteHeader: {
     marginLeft: 20,
@@ -871,6 +1108,91 @@ const styles = StyleSheet.create({
   },
   transcriptContentContainer: {
     flex: 1,
+  },
+  folderModal: {
+    justifyContent: 'flex-end',
+    margin: 0,
+  },
+  folderModalContainer: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    maxHeight: '70%',
+    paddingBottom: 40,
+  },
+  folderModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  folderModalTitle: {
+    fontSize: 18,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    flex: 1,
+  },
+  folderModalCreateFolderText: {
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    flex: 1,
+    color: theme.colors.primary,
+  },
+  folderModalPlusButton: {
+    marginLeft: 10,
+    padding: 4,
+  },
+  createFolderRow: {
+    flexDirection: 'row',
+    marginBottom: 16,
+    alignItems: 'center',
+  },
+  createFolderInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#eee',
+    borderRadius: 8,
+    padding: 10,
+    marginRight: 8,
+  },
+  createFolderButton: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  createFolderButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  createFolderCloseButton: {
+    marginLeft: 8,
+    padding: 4,
+  },
+  folderListScroll: {
+    maxHeight: 200,
+  },
+  folderListItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    opacity: 1,
+  },
+  folderListItemInFolder: {
+    opacity: 0.7,
+  },
+  folderListIcon: {
+    marginRight: 12,
+  },
+  folderListName: {
+    fontSize: 16,
+    flex: 1,
+  },
+  activityContainer: {
+    width: 24,
+    height: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
 

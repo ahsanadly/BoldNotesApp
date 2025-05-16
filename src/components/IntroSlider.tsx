@@ -7,8 +7,6 @@ import {
   Dimensions,
   Alert,
   Platform,
-  Linking,
-  NativeModules,
 } from 'react-native';
 import Carousel from 'react-native-reanimated-carousel';
 import FirstImage from '../assets/Intro/Intro1.png';
@@ -54,6 +52,23 @@ const sliderData = [
   },
 ];
 
+const PaginationItem = ({
+  index,
+  activeIndex,
+}: {
+  index: number;
+  activeIndex: number;
+}) => {
+  return (
+    <View
+      style={[
+        styles.paginationDot,
+        index === activeIndex && styles.paginationDotActive,
+      ]}
+    />
+  );
+};
+
 const config = {
   issuer: 'https://accounts.google.com',
   clientId:
@@ -72,7 +87,7 @@ const IntroSlider = () => {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const dispatch = useDispatch();
   const {identifyUser} = useMarketingServiceHooks();
-  const carouselRef = useRef(null);
+  const carouselRef = useRef<any>(null);
   const posthog = usePostHog();
 
   useEffect(() => {
@@ -83,7 +98,7 @@ const IntroSlider = () => {
 
     // Reset the carousel when the component mounts
     if (carouselRef.current) {
-      carouselRef.current.scrollTo({index: 0, animated: false});
+      carouselRef.current?.scrollTo({index: 0, animated: false});
       setActiveIndex(0);
     }
 
@@ -143,7 +158,7 @@ const IntroSlider = () => {
         const country = RNLocalize.getCountry();
         posthog.capture('auth_completed', {
           provider: 'google',
-          email: user.email,
+          email: user.email || '',
           signup_date: user.created_at,
         });
 
@@ -233,7 +248,7 @@ const IntroSlider = () => {
 
             posthog.capture('auth_completed', {
               provider: 'apple',
-              email: user.email,
+              email: user.email || '',
               signup_date: user.created_at,
             });
 
@@ -265,7 +280,7 @@ const IntroSlider = () => {
           }
         }
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Apple sign in error:', error);
       Sentry.captureException(error, {
         tags: {
@@ -311,7 +326,7 @@ const IntroSlider = () => {
     }
   };
 
-  const renderItem = ({item}) => {
+  const renderItem = ({item}: {item: any}) => {
     return (
       <View style={styles.slide}>
         <Image
@@ -330,17 +345,6 @@ const IntroSlider = () => {
           <Text style={styles.description}>{item.description}</Text>
         </View>
       </View>
-    );
-  };
-
-  const PaginationItem = ({index}) => {
-    return (
-      <View
-        style={[
-          styles.paginationDot,
-          index === activeIndex && styles.paginationDotActive,
-        ]}
-      />
     );
   };
 
@@ -371,6 +375,7 @@ const IntroSlider = () => {
           onSnapToItem={index => setActiveIndex(index)}
           style={[styles.carousel, {width: dimensions.width}]}
           enabled={true}
+          // @ts-ignore
           panGestureHandlerProps={{
             activeOffsetX: [-10, 10],
           }}
@@ -385,7 +390,7 @@ const IntroSlider = () => {
 
       <View style={styles.paginationContainer}>
         {sliderData.map((_, index) => (
-          <PaginationItem key={index} index={index} />
+          <PaginationItem key={index} index={index} activeIndex={activeIndex} />
         ))}
       </View>
 

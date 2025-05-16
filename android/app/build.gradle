@@ -87,11 +87,11 @@ android {
 
     namespace "com.boldnotes"
     defaultConfig {
-        applicationId "com.boldnotes.app"
+        applicationId "com.boldnotes.ai"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 85
-        versionName "1.5.42"
+        versionName "1.6.56"
     }
     signingConfigs {
         debug {

@@ -19,9 +19,6 @@ import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
 import React, {useState} from 'react';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
-import {sendNoteEmailWithLoops} from '../lib/supabase';
-import {useSelector} from 'react-redux';
-import {RootState} from '../store';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {usePostHog} from 'posthog-react-native';
 
@@ -51,7 +48,7 @@ const FloatingActionButtons = ({
     }
     AppEventsLogger.logEvent('RecordingStarted');
     posthog.capture('recording_started', {
-      user_id: user?.id,
+      user_id: user?.id || '',
     });
     try {
       setIsRecordingLoading(true);
@@ -65,7 +62,7 @@ const FloatingActionButtons = ({
       if (totalCount < 3) {
         navigation.navigate('Recording' as never);
       } else {
-        trackEvent('initiate_checkout', {
+        trackEvent('subscription_viewed', {
           totalCount,
           user_id: user?.id,
         });
@@ -98,7 +95,9 @@ const FloatingActionButtons = ({
   };
 
   const handleUploadPress = async () => {
-    if (isUploadLoading) return;
+    if (isUploadLoading) {
+      return;
+    }
 
     try {
       setIsUploadLoading(true);
@@ -111,7 +110,7 @@ const FloatingActionButtons = ({
       if (totalCount < 3) {
         navigation.navigate('FileUpload' as never);
       } else {
-        trackEvent('initiate_checkout', {
+        trackEvent('subscription_viewed', {
           user_id: user?.id,
         });
         Superwall.shared

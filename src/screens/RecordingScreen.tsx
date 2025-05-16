@@ -95,6 +95,7 @@ export default function RecordingScreen({
   const [paused, setPaused] = useState(false);
   const language = useSelector((state: RootState) => state.settings.language);
   const isPausedRef = React.useRef(false);
+  const [showTitleInput, setShowTitleInput] = useState(false);
 
   const [processingSteps, setProcessingSteps] = useState([
     {label: 'Processing Your Recording', completed: false, current: true},
@@ -692,14 +693,30 @@ export default function RecordingScreen({
           {/* Transcription Card - now with fixed height and centered */}
           <View style={styles.transcriptionCardContainer}>
             <View style={styles.transcriptionCard}>
-              <TextInput
-                style={styles.headingInput}
-                placeholder="Add a title for your recording..."
-                placeholderTextColor="#999"
-                maxLength={50}
-                value={customTitle}
-                onChangeText={setCustomTitle}
-              />
+              {showTitleInput ? (
+                <TextInput
+                  style={styles.headingInput}
+                  placeholder="Add a title for your recording..."
+                  placeholderTextColor="#999"
+                  maxLength={50}
+                  value={customTitle}
+                  onChangeText={setCustomTitle}
+                  autoFocus={true}
+                  onBlur={() => {
+                    if (!customTitle.trim()) {
+                      setShowTitleInput(false);
+                    }
+                  }}
+                />
+              ) : (
+                <TouchableOpacity
+                  onPress={() => setShowTitleInput(true)}
+                  style={styles.titleButton}>
+                  <Text style={styles.titleButtonText}>
+                    {customTitle || 'Click to add title'}
+                  </Text>
+                </TouchableOpacity>
+              )}
               <View style={styles.divider} />
               <ScrollView
                 ref={scrollViewRef}
@@ -729,23 +746,20 @@ export default function RecordingScreen({
             <Text style={styles.timerText}>
               {formatTime(recordingDuration)}
             </Text>
-            {recording && (
-              <TouchableOpacity
-                style={styles.pausePlayButton}
-                onPress={handlePauseResume}
-                disabled={isProcessing}>
-                <View style={styles.pausePlayButtonInner}>
-                  {paused ? (
-                    <Text style={styles.pausePlayIcon}>▶</Text>
-                  ) : (
-                    <Text style={styles.pausePlayIcon}>❚❚</Text>
-                  )}
-                </View>
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity
+              style={styles.pausePlayButton}
+              onPress={handlePauseResume}
+              disabled={isProcessing}>
+              <View style={styles.pausePlayButtonInner}>
+                {paused ? (
+                  <Text style={styles.pausePlayIcon}>▶</Text>
+                ) : (
+                  <Text style={styles.pausePlayIcon}>❚❚</Text>
+                )}
+              </View>
+            </TouchableOpacity>
           </View>
 
-          {/* Bottom buttons */}
           <View style={styles.bottomContainer}>
             <TouchableOpacity
               style={styles.cancelButton}
@@ -763,56 +777,6 @@ export default function RecordingScreen({
               <Text style={styles.saveButtonText}>Save</Text>
             </TouchableOpacity>
           </View>
-
-          {/* <TabSelector
-            tabs={[
-              {id: 'voice', label: 'Voice'},
-              {id: 'text', label: 'Text'},
-            ]}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-          /> */}
-
-          {/* <View style={styles.contentContainer}>
-            {isProcessing ? (
-              <View style={styles.loaderOverlay}>
-                <ActivityIndicator size="large" color={theme.colors.primary} />
-                <Text style={styles.loaderText}>
-                  Processing and generating summary...
-                </Text>
-              </View>
-            ) : activeTab === 'voice' ? (
-              <View style={styles.emptyStateContainer}>
-                <TouchableOpacity
-                  onPress={handleRecord}
-                  style={styles.recordButton}
-                  disabled={isProcessing}>
-                  <Animated.View
-                    style={[
-                      styles.recordButtonInner,
-                      {
-                        transform: [{scale: animation}],
-                        backgroundColor: buttonBackgroundColor,
-                      },
-                    ]}>
-                    <Icon
-                      name={recording ? 'microphone' : 'microphone-outline'}
-                      size={40}
-                      color="white"
-                    />
-                  </Animated.View>
-                </TouchableOpacity>
-                <Text style={styles.emptyStateText}>
-                  {recording ? 'Recording...' : 'Tap to start recording'}
-                </Text>
-              </View>
-            ) : (
-              <TextInputComponent
-                onSubmit={handleTextSubmit}
-                isProcessing={isProcessing}
-              />
-            )}
-          </View> */}
         </ImageBackground>
       )}
     </>
@@ -1049,6 +1013,17 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 24,
     fontWeight: 'bold',
+  },
+  titleButton: {
+    fontSize: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 15,
+    marginBottom: 8,
+  },
+  titleButtonText: {
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontSize: 18,
+    color: theme.colors.primary,
   },
 });
 
