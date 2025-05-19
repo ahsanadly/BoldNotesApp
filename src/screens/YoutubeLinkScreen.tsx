@@ -30,6 +30,7 @@ import ProcessingLoader from '../components/ProcessingLoader';
 import {FONTS} from '../constants/fonts';
 import LanguageSelector from '../components/LanguageSelector';
 import {theme} from '../constants/THEME';
+import {YOUTUBE_API_KEY} from '../constants/API_KEYS';
 
 export default function YoutubeLinkScreen() {
   const dispatch = useDispatch();
@@ -420,8 +421,7 @@ export default function YoutubeLinkScreen() {
         `https://api.supadata.ai/v1/youtube/transcript?videoId=${videoId}`,
         {
           headers: {
-            'X-API-Key':
-              'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiIsImtpZCI6IjEifQ.eyJpc3MiOiJuYWRsZXMiLCJpYXQiOiIxNzQ3Njg5MjE0IiwicHVycG9zZSI6ImFwaV9hdXRoZW50aWNhdGlvbiIsInN1YiI6ImUxZDJhYzRlZTQ0NDQ4MzJhYjljOWQ2MWU3ZGVjMjQ3In0.r69Otnjxf5nJ9gLc54uG4UVcobyi8lFrWAT9dq1Xoys',
+            'X-API-Key': YOUTUBE_API_KEY,
           },
         },
       );
@@ -523,7 +523,7 @@ export default function YoutubeLinkScreen() {
           created_at: noteData.created_at,
           duration: noteData.duration,
           summary: noteData.summary,
-          transcript: [],
+          transcript: formattedTranscript,
         }),
       );
 
