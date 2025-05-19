@@ -12,8 +12,9 @@ import {
   Alert,
   TextInput,
   Image,
+  Modal,
 } from 'react-native';
-import {useNavigation} from '@react-navigation/native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {useSelector, useDispatch} from 'react-redux';
 import {theme} from '../constants/THEME';
 import {RootState} from '../store';
@@ -51,6 +52,8 @@ import analytics from '@react-native-firebase/analytics';
 import {CustomerIO} from 'customerio-reactnative';
 import {setFolders} from '../store/slices/foldersSlice';
 import SwipeableFolderCard from '../components/SwipeableFolderCard';
+
+type SortOption = 'newest' | 'oldest' | 'az' | 'za';
 
 const EmptyStateComponent = ({
   activeView,
@@ -118,6 +121,8 @@ export default function NotesListScreen() {
   );
   const [activeView, setActiveView] = useState<'all' | 'folders'>('all');
   const folders = useSelector((state: RootState) => state.folders.folders);
+  const [isSortModalVisible, setIsSortModalVisible] = useState(false);
+  const [sortOption, setSortOption] = useState<SortOption>('newest');
 
   const fetchFolders = useCallback(async () => {
     try {
@@ -323,10 +328,11 @@ export default function NotesListScreen() {
   const fetchNotes = useCallback(async () => {
     try {
       setIsLoading(true);
+      const session = await checkAuthStatus();
       const {data, error} = await supabase
         .from('notes')
         .select('*')
-        .eq('user_id', user?.id)
+        .eq('user_id', session?.user.id)
         .order('created_at', {ascending: false});
       if (error) {
         throw error;
@@ -384,10 +390,14 @@ export default function NotesListScreen() {
     }
   }, [user]);
 
+  useFocusEffect(
+    useCallback(() => {
+      fetchTotalRecordingsCount();
+    }, [fetchNotes, fetchTotalRecordingsCount]),
+  );
   useEffect(() => {
     fetchNotes();
-    fetchTotalRecordingsCount();
-  }, [user, fetchNotes, fetchTotalRecordingsCount]);
+  }, [fetchNotes]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -405,6 +415,29 @@ export default function NotesListScreen() {
         note.text.toLowerCase().includes(query),
     );
   }, [notes, searchQuery]);
+
+  const getSortedNotes = useCallback(() => {
+    const notesToSort = [...filteredNotes];
+
+    switch (sortOption) {
+      case 'newest':
+        return notesToSort.sort(
+          (a, b) =>
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+        );
+      case 'oldest':
+        return notesToSort.sort(
+          (a, b) =>
+            new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+        );
+      case 'az':
+        return notesToSort.sort((a, b) => a.title.localeCompare(b.title));
+      case 'za':
+        return notesToSort.sort((a, b) => b.title.localeCompare(a.title));
+      default:
+        return notesToSort;
+    }
+  }, [filteredNotes, sortOption]);
 
   const handleResyncNote = async (localNote: any) => {
     try {
@@ -648,6 +681,51 @@ export default function NotesListScreen() {
     );
   };
 
+  const SortModal = () => (
+    <Modal
+      visible={isSortModalVisible}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setIsSortModalVisible(false)}>
+      <TouchableOpacity
+        style={styles.modalOverlay}
+        activeOpacity={1}
+        onPress={() => setIsSortModalVisible(false)}>
+        <View style={styles.modalContent}>
+          <Text style={styles.modalTitle}>Sort by</Text>
+          {[
+            {label: 'Newest to Oldest', value: 'newest'},
+            {label: 'Oldest to Newest', value: 'oldest'},
+            {label: 'A to Z', value: 'az'},
+            {label: 'Z to A', value: 'za'},
+          ].map(option => (
+            <TouchableOpacity
+              key={option.value}
+              style={[
+                styles.sortOption,
+                sortOption === option.value && styles.activeSortOption,
+              ]}
+              onPress={() => {
+                setSortOption(option.value as SortOption);
+                setIsSortModalVisible(false);
+              }}>
+              <Text
+                style={[
+                  styles.sortOptionText,
+                  sortOption === option.value && styles.activeSortOptionText,
+                ]}>
+                {option.label}
+              </Text>
+              {sortOption === option.value && (
+                <Icon name="check" size={20} color={theme.colors.primary} />
+              )}
+            </TouchableOpacity>
+          ))}
+        </View>
+      </TouchableOpacity>
+    </Modal>
+  );
+
   return (
     <Screen style={styles.container}>
       <View style={styles.header}>
@@ -686,11 +764,18 @@ export default function NotesListScreen() {
             )}
           </TouchableOpacity>
         )}
-        <TouchableOpacity
-          style={styles.settingsIconContainer}
-          onPress={() => navigation.navigate('Settings' as never)}>
-          <Image source={SettingsIcon} style={styles.settingsIcon} />
-        </TouchableOpacity>
+        <View style={styles.headerRight}>
+          <TouchableOpacity
+            style={styles.filterIconContainer}
+            onPress={() => setIsSortModalVisible(true)}>
+            <Icon name="sort" size={24} color={theme.colors.primary} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.settingsIconContainer}
+            onPress={() => navigation.navigate('Settings' as never)}>
+            <Image source={SettingsIcon} style={styles.settingsIcon} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.searchWrapper}>
@@ -769,12 +854,11 @@ export default function NotesListScreen() {
         </View>
       ) : (
         <FlatList
-          // @ts-ignore
           data={
             activeView === 'all'
               ? [
                   ...localNotes.map(note => ({...note, isLocal: true})),
-                  ...filteredNotes,
+                  ...getSortedNotes(),
                 ]
               : folders
           }
@@ -833,7 +917,6 @@ export default function NotesListScreen() {
         notes={notes}
         totalRecordingsCreated={totalRecordingsCreated}
       />
-      {/* Add the ShareNoteModal component */}
       <ShareNoteModal
         isVisible={isModalVisible}
         onClose={closeShareModal}
@@ -847,6 +930,7 @@ export default function NotesListScreen() {
         onDownloadAudio={downloadAudio}
         onShareURL={shareURL}
       />
+      <SortModal />
     </Screen>
   );
 }
@@ -1241,5 +1325,59 @@ const styles = StyleSheet.create({
   },
   contentBottomPadding: {
     paddingBottom: 130,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  filterIconContainer: {
+    backgroundColor: '#FFF',
+    width: 48,
+    height: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#EAECF0',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#FFF',
+    borderRadius: 16,
+    padding: 20,
+    width: '80%',
+    maxWidth: 400,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontFamily: FONTS.MANROPE.BOLD,
+    color: '#212636',
+    marginBottom: 16,
+  },
+  sortOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+  },
+  activeSortOption: {
+    backgroundColor: '#F5F5F5',
+  },
+  sortOptionText: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#212636',
+  },
+  activeSortOptionText: {
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    color: theme.colors.primary,
   },
 });

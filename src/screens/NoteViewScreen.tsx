@@ -11,6 +11,8 @@ import {
   Image,
   TextInput,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Keyboard,
 } from 'react-native';
 import {useSelector, useDispatch} from 'react-redux';
 import {
@@ -68,6 +70,7 @@ export default function NoteViewScreen() {
   const [showCreateFolder, setShowCreateFolder] = useState(
     folders.length === 0,
   );
+  const [showMenu, setShowMenu] = useState(false);
 
   const {
     isModalVisible,
@@ -536,38 +539,23 @@ export default function NoteViewScreen() {
         backButtonStyle={styles.headerBackButton}
         showBackButton
         showRightComponent
-        onRightButtonPress={() => {
-          try {
-            openShareModal({
-              id: currentNote.id,
-              summary: currentNote.summary,
-              audioUrl: currentNote.audio_url,
-              title: currentNote.title,
-            });
-          } catch (error) {
-            console.error('Error opening share modal:', error);
-            Sentry.captureException(error, {
-              tags: {
-                component: 'note-view',
-                action: 'open-share-modal',
-              },
-              extra: {
-                noteId: currentNote.id,
-              },
-            });
-          }
-        }}
+        rightComponent={
+          <TouchableOpacity
+            onPress={() => setShowMenu(true)}
+            style={styles.minu5Margin}>
+            <MaterialIcon
+              name="dots-vertical"
+              size={30}
+              color={theme.colors.primary}
+            />
+          </TouchableOpacity>
+        }
       />
 
       <View style={styles.noteHeader}>
         <View style={styles.noteHeaderContainer}>
-          <View>
-            <Text
-              style={styles.noteTitle}
-              numberOfLines={2}
-              ellipsizeMode="tail">
-              {currentNote.title}
-            </Text>
+          <Text style={styles.noteTitle}>{currentNote.title}</Text>
+          <View style={styles.noteDateContainer}>
             <Text style={styles.noteDate}>
               {new Date(currentNote.created_at).toLocaleDateString('en-US', {
                 day: 'numeric',
@@ -575,7 +563,47 @@ export default function NoteViewScreen() {
                 year: 'numeric',
               })}
             </Text>
+            {duration ? (
+              <View style={styles.durationInfo}>
+                <Image
+                  source={require('../assets/Icons/Clock.png')}
+                  style={styles.clockIcon}
+                />
+                <Text style={styles.durationText}>
+                  {formatDuration(duration)}
+                </Text>
+              </View>
+            ) : undefined}
           </View>
+        </View>
+        <View style={styles.durationContainer}>
+          <TouchableOpacity
+            onPress={() => {
+              try {
+                openShareModal({
+                  id: currentNote.id,
+                  summary: currentNote.summary,
+                  audioUrl: currentNote.audio_url,
+                  title: currentNote.title,
+                });
+              } catch (error) {
+                console.error('Error opening share modal:', error);
+                Sentry.captureException(error, {
+                  tags: {
+                    component: 'note-view',
+                    action: 'open-share-modal',
+                  },
+                  extra: {
+                    noteId: currentNote.id,
+                  },
+                });
+              }
+            }}>
+            <Image
+              source={require('../assets/Icons/Share.png')}
+              style={styles.shareIcon}
+            />
+          </TouchableOpacity>
           <TouchableOpacity
             disabled={isFolderStatusLoading}
             onPress={() => {
@@ -588,50 +616,40 @@ export default function NoteViewScreen() {
             ) : (
               <Icon
                 name={noteFolderIds.length > 0 ? 'bookmark' : 'bookmark-o'}
-                size={24}
+                size={22}
                 color={theme.colors.primary}
                 style={styles.bookmarkIcon}
               />
             )}
           </TouchableOpacity>
         </View>
-        <View style={styles.durationContainer}>
-          <View style={styles.durationInfo}>
-            <Image
-              source={require('../assets/Icons/Clock.png')}
-              style={styles.clockIcon}
-            />
-            <Text style={styles.durationText}>{formatDuration(duration)}</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.deleteButton}
-            onPress={() => handleDelete()}>
-            <Image
-              source={require('../assets/Icons/Bin.png')}
-              style={styles.deleteIcon}
-            />
-          </TouchableOpacity>
-        </View>
       </View>
 
       <View style={styles.tabContainer}>
-        {['Summary', 'Transcript'].map(tab => (
-          <TouchableOpacity
-            key={tab}
-            style={[
-              styles.tabButton,
-              activeTab === tab && styles.activeTabButton,
-            ]}
-            onPress={() => setActiveTab(tab)}>
-            <Text
+        {[
+          'Summary',
+          currentNote.transcript && currentNote.transcript.length > 0
+            ? 'Transcript'
+            : '',
+        ].map(tab =>
+          tab ? (
+            <TouchableOpacity
+              key={tab}
               style={[
-                styles.tabButtonText,
-                activeTab === tab && styles.activeTabButtonText,
-              ]}>
-              {tab}
-            </Text>
-          </TouchableOpacity>
-        ))}
+                styles.tabButton,
+                activeTab === tab && styles.activeTabButton,
+              ]}
+              onPress={() => setActiveTab(tab)}>
+              <Text
+                style={[
+                  styles.tabButtonText,
+                  activeTab === tab && styles.activeTabButtonText,
+                ]}>
+                {tab}
+              </Text>
+            </TouchableOpacity>
+          ) : undefined,
+        )}
       </View>
 
       <View style={styles.contentContainerFixed}>
@@ -646,7 +664,7 @@ export default function NoteViewScreen() {
         </ScrollView>
       </View>
 
-      {duration > 0 && currentNote.audio_url && (
+      {duration > 0 && currentNote.audio_url ? (
         <AudioPlayer
           audioUrl={currentNote?.audio_url}
           duration={duration}
@@ -656,6 +674,8 @@ export default function NoteViewScreen() {
           onPlayPause={handlePlayRecording}
           onSeek={handleSeek}
         />
+      ) : (
+        <View style={styles.placeholderContainer} />
       )}
 
       <ShareNoteModal
@@ -676,7 +696,8 @@ export default function NoteViewScreen() {
         isVisible={showFolderModal}
         onBackdropPress={() => setShowFolderModal(false)}
         style={styles.folderModal}
-        backdropOpacity={0.3}>
+        backdropOpacity={0.3}
+        avoidKeyboard={true}>
         <View style={styles.folderModalContainer}>
           <View style={styles.folderModalHeader}>
             <Text style={styles.folderModalTitle}>Collections</Text>
@@ -697,6 +718,8 @@ export default function NoteViewScreen() {
                 placeholder="New folder name"
                 value={newFolderName}
                 onChangeText={setNewFolderName}
+                returnKeyType="done"
+                onSubmitEditing={handleCreateFolder}
               />
               <TouchableOpacity
                 style={styles.createFolderButton}
@@ -778,6 +801,31 @@ export default function NoteViewScreen() {
           </ScrollView>
         </View>
       </Modal>
+
+      <Modal
+        isVisible={showMenu}
+        onBackdropPress={() => setShowMenu(false)}
+        style={styles.menuModal}
+        backdropOpacity={0.3}>
+        <View style={styles.menuContainer}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => {
+              setShowMenu(false);
+              handleDelete();
+            }}>
+            <Icon
+              name="trash"
+              size={20}
+              color="#FF3B30"
+              style={styles.menuIcon}
+            />
+            <Text style={[styles.menuText, styles.deleteText]}>
+              Delete Note
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -786,6 +834,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f8f8',
+  },
+  placeholderContainer: {
+    height: 30,
   },
   noteTitleContainer: {
     width: '100%',
@@ -801,9 +852,6 @@ const styles = StyleSheet.create({
     borderBottomColor: '#D2D2D2',
     paddingBottom: 10,
     marginBottom: 10,
-    justifyContent: 'space-between',
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   noteHeader: {
     marginLeft: 20,
@@ -823,7 +871,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: FONTS.MANROPE.REGULAR,
     color: '#21263690',
-    marginBottom: 8,
   },
   durationContainer: {
     flexDirection: 'row',
@@ -887,7 +934,11 @@ const styles = StyleSheet.create({
   scrollContent: {
     // paddingBottom: 20,
   },
-
+  noteDateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   audioPlayerWrapper: {
     padding: 16,
     backgroundColor: '#fff',
@@ -1193,6 +1244,38 @@ const styles = StyleSheet.create({
     height: 24,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  menuModal: {
+    justifyContent: 'flex-end',
+    margin: 0,
+  },
+  menuContainer: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 40,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  menuIcon: {
+    marginRight: 12,
+  },
+  menuText: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  deleteText: {
+    color: '#FF3B30',
+  },
+  minu5Margin: {
+    marginRight: -5,
+  },
+  keyboardAvoidView: {
+    flex: 1,
   },
 });
 

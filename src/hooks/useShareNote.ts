@@ -246,15 +246,15 @@ export const useShareNote = () => {
   };
 
   const shareURL = async () => {
-    if (!currentOptions?.audioUrl) {
-      Alert.alert('No Audio', 'This note has no audio recording to share.');
+    if (!currentOptions) {
+      Alert.alert('Not a valid note', 'This note is not valid to share.');
       return;
     }
     const url = `${SHARE_WEBSITE_URL}${currentOptions.id}`;
-    const message = `Hey,\n
-    Here's my bold note for ${currentOptions.title}\n\n
-    Download Bold Notes App\n\n
-    Play Store: ${PLAY_STORE_URL}\n
+    const message = `Hey,
+    Here's my bold note for ${currentOptions.title}
+    Link: ${url}\n
+    Download Bold Notes App
     App Store: ${APP_STORE_URL}`;
 
     await Share.share({

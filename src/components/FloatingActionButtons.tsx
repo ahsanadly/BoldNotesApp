@@ -6,6 +6,8 @@ import {
   StyleSheet,
   Platform,
   ActivityIndicator,
+  Modal,
+  Alert,
 } from 'react-native';
 import {Note} from '../store/slices/notesSlice';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -37,90 +39,58 @@ const FloatingActionButtons = ({
   notes: Note[];
   totalRecordingsCreated: number;
 }) => {
-  const [isRecordingLoading, setIsRecordingLoading] = useState(false);
-  const [isUploadLoading, setIsUploadLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isModalVisible, setIsModalVisible] = useState(false);
   const {trackEvent} = useMarketingServiceHooks();
   const posthog = usePostHog();
 
-  const handleRecordingPress = async () => {
-    if (isRecordingLoading) {
-      return;
-    }
-    AppEventsLogger.logEvent('RecordingStarted');
-    posthog.capture('recording_started', {
-      user_id: user?.id || '',
-    });
-    try {
-      setIsRecordingLoading(true);
-      await refreshSubscription();
-      const status = (await Superwall.shared.getSubscriptionStatus()).status;
-      if (status === 'ACTIVE') {
-        navigation.navigate('Recording' as never);
-        return;
-      }
-      const totalCount = await checkNoteCount(user?.id ?? '');
-      if (totalCount < 3) {
-        navigation.navigate('Recording' as never);
-      } else {
-        trackEvent('subscription_viewed', {
-          totalCount,
-          user_id: user?.id,
-        });
-        Superwall.shared
-          .register({
-            placement: 'RecordNote',
-          })
-          .finally(() => {
-            setIsRecordingLoading(false);
-          });
-        return;
-      }
-    } catch (error) {
-      console.error('Error navigating to recording:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'notes-list',
-          action: 'navigate-to-recording',
-        },
-        extra: {
-          isSubscribed,
-          noteCount: notes.length,
-          totalRecordingsCreated,
-        },
+  const handleNavigation = (type: 'recording' | 'upload' | 'youtube') => {
+    if (type === 'recording') {
+      posthog.capture('recording_pressed', {
+        user_id: user?.id || '',
       });
-    } finally {
-      // This will only execute if we didn't show Superwall
-      setIsRecordingLoading(false);
+      navigation.navigate('Recording' as never);
+    } else if (type === 'upload') {
+      posthog.capture('file_upload_pressed', {
+        user_id: user?.id || '',
+      });
+      navigation.navigate('FileUpload' as never);
+    } else if (type === 'youtube') {
+      posthog.capture('youtube_link_pressed', {
+        user_id: user?.id || '',
+      });
+      navigation.navigate('YoutubeLink' as never);
     }
+    setIsModalVisible(false);
   };
 
-  const handleUploadPress = async () => {
-    if (isUploadLoading) {
+  const handlePressRecording = async (
+    type: 'recording' | 'upload' | 'youtube',
+  ) => {
+    return handleNavigation(type);
+
+    if (isLoading) {
       return;
     }
 
+    setIsModalVisible(false);
     try {
-      setIsUploadLoading(true);
+      setIsLoading(true);
       await refreshSubscription();
       if (isSubscribed) {
-        navigation.navigate('FileUpload' as never);
+        handleNavigation(type);
         return;
       }
       const totalCount = await checkNoteCount(user?.id ?? '');
       if (totalCount < 3) {
-        navigation.navigate('FileUpload' as never);
+        handleNavigation(type);
       } else {
         trackEvent('subscription_viewed', {
           user_id: user?.id,
         });
-        Superwall.shared
-          .register({
-            placement: 'RecordNote',
-          })
-          .finally(() => {
-            setIsUploadLoading(false);
-          });
-        return;
+        await Superwall.shared.register({
+          placement: 'RecordNote',
+        });
       }
     } catch (error) {
       console.error('Error navigating to file upload:', error);
@@ -136,40 +106,72 @@ const FloatingActionButtons = ({
         },
       });
     } finally {
-      // This will only execute if we didn't show Superwall
-      setIsUploadLoading(false);
+      setIsLoading(false);
     }
   };
 
-  return (
-    <View style={styles.floatingButtonsContainer}>
+  const renderModal = () => (
+    <Modal
+      visible={isModalVisible}
+      transparent
+      animationType="slide"
+      onRequestClose={() => setIsModalVisible(false)}>
       <TouchableOpacity
-        style={styles.microphoneIconContainer}
-        disabled={isRecordingLoading}
-        onPress={handleRecordingPress}>
-        <View style={styles.settingsIconContainer}>
-          {isRecordingLoading ? (
-            <ActivityIndicator size="small" color="#34A853" />
-          ) : (
-            <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
-          )}
-        </View>
-        <Text style={styles.microphoneText}>
-          {isRecordingLoading ? 'Loading...' : 'Start Recording'}
-        </Text>
-      </TouchableOpacity>
+        style={styles.modalOverlay}
+        activeOpacity={1}
+        onPress={() => setIsModalVisible(false)}>
+        <View style={styles.modalContent}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>New Recording</Text>
+            <TouchableOpacity
+              onPress={() => setIsModalVisible(false)}
+              style={styles.closeButton}>
+              <Icon name="close" size={24} color="#666" />
+            </TouchableOpacity>
+          </View>
 
+          <TouchableOpacity
+            style={styles.optionButton}
+            onPress={() => handlePressRecording('recording')}>
+            <Icon name="microphone" size={24} color={theme.colors.primary} />
+            <Text style={styles.optionText}>Start Audio Recording</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.optionButton}
+            onPress={() => handlePressRecording('upload')}>
+            <Icon name="file-upload" size={24} color={theme.colors.primary} />
+            <Text style={styles.optionText}>Upload from Files</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.optionButton}
+            onPress={() => handlePressRecording('youtube')}>
+            <Icon name="youtube" size={24} color={theme.colors.primary} />
+            <Text style={styles.optionText}>YouTube Video</Text>
+          </TouchableOpacity>
+        </View>
+      </TouchableOpacity>
+    </Modal>
+  );
+
+  return (
+    <>
       <TouchableOpacity
-        style={styles.uploadIconContainer}
-        disabled={isUploadLoading}
-        onPress={handleUploadPress}>
-        {isUploadLoading ? (
+        style={styles.newRecordingButton}
+        disabled={isLoading}
+        onPress={() => setIsModalVisible(true)}>
+        {isLoading ? (
           <ActivityIndicator size="small" color="#FFFFFF" />
         ) : (
-          <Icon name="file-upload" size={24} color="#FFFFFF" />
+          <>
+            <Icon name="plus" size={24} color="#FFFFFF" />
+            <Text style={styles.newRecordingText}>New Recording</Text>
+          </>
         )}
       </TouchableOpacity>
-    </View>
+      {renderModal()}
+    </>
   );
 };
 
@@ -414,5 +416,68 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 3,
+  },
+  newRecordingButton: {
+    position: 'absolute',
+    bottom: 50,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    borderRadius: 30,
+    alignItems: 'center',
+    gap: 8,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  newRecordingText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontFamily: FONTS.MANROPE.BOLD,
+    color: '#212636',
+  },
+  closeButton: {
+    padding: 4,
+  },
+  optionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    backgroundColor: '#F5F5F5',
+    marginBottom: 12,
+    gap: 12,
+  },
+  optionText: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#212636',
   },
 });

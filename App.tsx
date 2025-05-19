@@ -54,6 +54,7 @@ import {useSubscription} from './src/hooks/useSubscription';
 import FolderScreen from './src/screens/FolderScreen';
 import Toast from 'react-native-toast-message';
 import {Settings as FacebookSettings} from 'react-native-fbsdk-next';
+import YoutubeLinkScreen from './src/screens/YoutubeLinkScreen';
 
 appsFlyer.initSdk(
   {
@@ -144,6 +145,7 @@ function MainStack() {
       <Stack.Screen name="Recording" component={RecordingScreen} />
       <Stack.Screen name="FileUpload" component={FileUploadScreen} />
       <Stack.Screen name="FolderScreen" component={FolderScreen} />
+      <Stack.Screen name="YoutubeLink" component={YoutubeLinkScreen} />
       <Stack.Screen name="NoteView" component={NoteViewScreen} />
       <Stack.Screen name="Settings" component={Settings} />
     </Stack.Navigator>
@@ -165,6 +167,7 @@ function RootNavigator() {
         const {
           data: {subscription},
         } = supabase.auth.onAuthStateChange(async (event, session) => {
+          console.log('🚀 ~ init ~ session:', session);
           if (event === 'SIGNED_IN' && session?.user) {
             // Set user identity in Sentry for better error tracking
             Sentry.setUser({

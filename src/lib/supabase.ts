@@ -31,20 +31,24 @@ AppState.addEventListener('change', state => {
 });
 
 export const checkAuthStatus = async () => {
-  const {
-    data: {session},
-    error,
-  } = await supabase.auth.getSession();
-  console.log('Current session status:', {
-    hasSession: !!session,
-    userId: session?.user?.id,
-    error: error?.message,
-  });
-  return session;
+  try {
+    const {
+      data: {session},
+      error,
+    } = await supabase.auth.getSession();
+    console.log('Current session status:', {
+      hasSession: !!session,
+      userId: session?.user?.id,
+      error: error?.message,
+    });
+    return session;
+  } catch (error) {
+    console.log('Error checking auth status:', error);
+    return null;
+  }
 };
 
 const addUserToLoops = async (email: string, userId: string) => {
-  console.log('🚀 ~ addUserToLoops ~ email:', email);
   try {
     const response = await axios.post(
       'https://app.loops.so/api/v1/contacts/create',

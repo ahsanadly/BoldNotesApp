@@ -137,25 +137,25 @@ const ShareNoteModal: React.FC<ShareNoteModalProps> = ({
                         : 'Download Audio'}
                     </Text>
                   </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.shareOption}
-                    disabled={isDownloadAudioLoading}
-                    onPress={onShareURL}>
-                    <View
-                      style={[
-                        styles.shareIconContainer,
-                        {backgroundColor: '#4CAF50'},
-                      ]}>
-                      {isDownloadAudioLoading ? (
-                        <ActivityIndicator size="small" color="#fff" />
-                      ) : (
-                        <Icon name="share" size={24} color="#fff" />
-                      )}
-                    </View>
-                    <Text style={styles.shareOptionText}>Share URL</Text>
-                  </TouchableOpacity>
                 </>
               )}
+              <TouchableOpacity
+                style={styles.shareOption}
+                disabled={isDownloadAudioLoading}
+                onPress={onShareURL}>
+                <View
+                  style={[
+                    styles.shareIconContainer,
+                    {backgroundColor: '#4CAF50'},
+                  ]}>
+                  {isDownloadAudioLoading ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <Icon name="share" size={24} color="#fff" />
+                  )}
+                </View>
+                <Text style={styles.shareOptionText}>Share URL</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
