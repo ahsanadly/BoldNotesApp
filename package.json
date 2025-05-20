@@ -1,6 +1,6 @@
 {
   "name": "boldnotes",
-  "version": "1.6.63",
+  "version": "1.6.65",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
@@ -13,6 +13,7 @@
   "dependencies": {
     "@invertase/react-native-apple-authentication": "^2.4.1",
     "@react-native-async-storage/async-storage": "^2.1.2",
+    "@react-native-clipboard/clipboard": "^1.16.2",
     "@react-native-community/slider": "^4.5.6",
     "@react-native-documents/picker": "^10.1.2",
     "@react-native-firebase/analytics": "^22.2.0",

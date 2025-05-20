@@ -1,7 +1,7 @@
 import axios from 'axios';
 import {GEMINI_API_KEY} from '../constants/API_KEYS';
 import * as Sentry from '@sentry/react-native';
-const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+export const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
 
 const buildPrompt = (transcript: string, languageCode: string) => `
     Act as an expert AI meeting assistant. Given the following transcript, return a professional and well-structured meeting summary in the following format — translated fully to ${languageCode}:

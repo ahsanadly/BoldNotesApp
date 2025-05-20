@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useState, useEffect} from 'react';
+import React, {useState, useEffect, act} from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,6 @@ import {
   TextInput,
   ActivityIndicator,
   KeyboardAvoidingView,
-  Keyboard,
 } from 'react-native';
 import {useSelector, useDispatch} from 'react-redux';
 import {
@@ -43,6 +42,8 @@ import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {setFolders} from '../store/slices/foldersSlice';
 import Modal from 'react-native-modal';
 import Toast from 'react-native-toast-message';
+import AIChat, {Message} from '../components/AIChat';
+import {askGeminiAboutNote} from '../utils/geminiChat';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -71,6 +72,8 @@ export default function NoteViewScreen() {
     folders.length === 0,
   );
   const [showMenu, setShowMenu] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isChatLoading, setIsChatLoading] = useState(false);
 
   const {
     isModalVisible,
@@ -302,6 +305,58 @@ export default function NoteViewScreen() {
     }
   }, [folders.length]);
 
+  // Show only the welcome message initially
+  useEffect(() => {
+    setMessages([]);
+  }, [currentNote?.id]);
+
+  const handleSendMessage = async (message: string) => {
+    try {
+      // Add user message
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        text: message,
+        sender: 'user',
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, userMessage]);
+      setIsChatLoading(true);
+
+      // Call Gemini with context
+      const aiText = await askGeminiAboutNote({
+        summary: currentNote?.summary,
+        transcript: currentNote?.transcript
+          ? Array.isArray(currentNote.transcript)
+            ? currentNote.transcript
+                .map(
+                  seg => `${seg.speaker ? seg.speaker + ': ' : ''}${seg.text}`,
+                )
+                .join('\n')
+            : currentNote.transcript
+          : currentNote?.text,
+        question: message,
+      });
+
+      const aiMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        text: aiText || "I'm sorry, I couldn't find an answer.",
+        sender: 'ai',
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, aiMessage]);
+      setIsChatLoading(false);
+    } catch (error) {
+      setIsChatLoading(false);
+      const aiMessage: Message = {
+        id: (Date.now() + 2).toString(),
+        text: 'Sorry, something went wrong. Please try again.',
+        sender: 'ai',
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, aiMessage]);
+    }
+  };
+
   if (!currentNote) {
     Sentry.captureMessage('Note not found', {
       level: 'error',
@@ -325,29 +380,67 @@ export default function NoteViewScreen() {
     switch (activeTab) {
       case 'Summary':
         return currentNote.summary ? (
-          // @ts-ignore
-          <Markdown style={markdownStyles}>
-            {formatMarkdownHeadings(currentNote.summary)}
-          </Markdown>
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            nestedScrollEnabled={true}
+            scrollEnabled={true}
+            showsVerticalScrollIndicator={false}
+            bounces={true}>
+            <Markdown style={markdownStyles}>
+              {formatMarkdownHeadings(currentNote.summary)}
+            </Markdown>
+          </ScrollView>
         ) : (
           <Text style={styles.emptyMessage}>No summary available</Text>
         );
       case 'Transcript':
         return currentNote.transcript && currentNote.transcript.length > 0 ? (
-          <View style={styles.transcriptContainer}>
-            {renderTranscriptWithSpeakers(currentNote.transcript)}
-          </View>
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            nestedScrollEnabled={true}
+            scrollEnabled={true}
+            showsVerticalScrollIndicator={false}
+            bounces={true}>
+            <View style={styles.transcriptContainer}>
+              {renderTranscriptWithSpeakers(currentNote.transcript)}
+            </View>
+          </ScrollView>
         ) : currentNote.text ? (
-          <View style={styles.transcriptContainer}>
-            {formatTranscript(currentNote.text)}
-          </View>
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            nestedScrollEnabled={true}
+            scrollEnabled={true}
+            showsVerticalScrollIndicator={false}
+            bounces={true}>
+            <View style={styles.transcriptContainer}>
+              {formatTranscript(currentNote.text)}
+            </View>
+          </ScrollView>
         ) : (
           <Text style={styles.emptyMessage}>No transcript available</Text>
         );
       case 'Chat':
         return (
-          <View style={styles.comingSoonContainer}>
-            <Text style={styles.comingSoonText}>Coming Soon!</Text>
+          <View style={styles.chatContainer}>
+            <AIChat
+              messages={
+                messages.length === 0
+                  ? [
+                      {
+                        id: 'welcome',
+                        text: "I'm your AI assistant. I'll help you analyze and understand your notes better. What would you like to know?",
+                        sender: 'ai',
+                        timestamp: new Date(),
+                      },
+                    ]
+                  : messages
+              }
+              onSendMessage={handleSendMessage}
+              isLoading={isChatLoading}
+            />
           </View>
         );
       default:
@@ -530,303 +623,315 @@ export default function NoteViewScreen() {
   };
 
   return (
-    <Screen style={styles.container}>
-      <Header
-        title="Insights"
-        onBackPress={() => navigation.goBack()}
-        titleStyle={styles.headerTitle}
-        backIconStyle={styles.headerBackIcon}
-        backButtonStyle={styles.headerBackButton}
-        showBackButton
-        showRightComponent
-        rightComponent={
-          <TouchableOpacity
-            onPress={() => setShowMenu(true)}
-            style={styles.minu5Margin}>
-            <MaterialIcon
-              name="dots-vertical"
-              size={30}
-              color={theme.colors.primary}
-            />
-          </TouchableOpacity>
-        }
-      />
-
-      <View style={styles.noteHeader}>
-        <View style={styles.noteHeaderContainer}>
-          <Text style={styles.noteTitle}>{currentNote.title}</Text>
-          <View style={styles.noteDateContainer}>
-            <Text style={styles.noteDate}>
-              {new Date(currentNote.created_at).toLocaleDateString('en-US', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              })}
-            </Text>
-            {duration ? (
-              <View style={styles.durationInfo}>
-                <Image
-                  source={require('../assets/Icons/Clock.png')}
-                  style={styles.clockIcon}
-                />
-                <Text style={styles.durationText}>
-                  {formatDuration(duration)}
-                </Text>
-              </View>
-            ) : undefined}
-          </View>
-        </View>
-        <View style={styles.durationContainer}>
-          <TouchableOpacity
-            onPress={() => {
-              try {
-                openShareModal({
-                  id: currentNote.id,
-                  summary: currentNote.summary,
-                  audioUrl: currentNote.audio_url,
-                  title: currentNote.title,
-                });
-              } catch (error) {
-                console.error('Error opening share modal:', error);
-                Sentry.captureException(error, {
-                  tags: {
-                    component: 'note-view',
-                    action: 'open-share-modal',
-                  },
-                  extra: {
-                    noteId: currentNote.id,
-                  },
-                });
-              }
-            }}>
-            <Image
-              source={require('../assets/Icons/Share.png')}
-              style={styles.shareIcon}
-            />
-          </TouchableOpacity>
-          <TouchableOpacity
-            disabled={isFolderStatusLoading}
-            onPress={() => {
-              setShowFolderModal(true);
-            }}>
-            {isFolderStatusLoading ? (
-              <View style={styles.activityContainer}>
-                <ActivityIndicator size="small" color={theme.colors.primary} />
-              </View>
-            ) : (
-              <Icon
-                name={noteFolderIds.length > 0 ? 'bookmark' : 'bookmark-o'}
-                size={22}
-                color={theme.colors.primary}
-                style={styles.bookmarkIcon}
-              />
-            )}
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <View style={styles.tabContainer}>
-        {[
-          'Summary',
-          currentNote.transcript && currentNote.transcript.length > 0
-            ? 'Transcript'
-            : '',
-        ].map(tab =>
-          tab ? (
+    <KeyboardAvoidingView
+      style={{flex: 1}}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen style={styles.container}>
+        <Header
+          title="Insights"
+          onBackPress={() => navigation.goBack()}
+          titleStyle={styles.headerTitle}
+          backIconStyle={styles.headerBackIcon}
+          backButtonStyle={styles.headerBackButton}
+          showBackButton
+          showRightComponent
+          rightComponent={
             <TouchableOpacity
-              key={tab}
-              style={[
-                styles.tabButton,
-                activeTab === tab && styles.activeTabButton,
-              ]}
-              onPress={() => setActiveTab(tab)}>
-              <Text
-                style={[
-                  styles.tabButtonText,
-                  activeTab === tab && styles.activeTabButtonText,
-                ]}>
-                {tab}
-              </Text>
+              onPress={() => setShowMenu(true)}
+              style={styles.minu5Margin}>
+              <MaterialIcon
+                name="dots-vertical"
+                size={30}
+                color={theme.colors.primary}
+              />
             </TouchableOpacity>
-          ) : undefined,
-        )}
-      </View>
-
-      <View style={styles.contentContainerFixed}>
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          nestedScrollEnabled={true}
-          scrollEnabled={true}
-          showsVerticalScrollIndicator={false}
-          bounces={true}>
-          {renderContent()}
-        </ScrollView>
-      </View>
-
-      {duration > 0 && currentNote.audio_url ? (
-        <AudioPlayer
-          audioUrl={currentNote?.audio_url}
-          duration={duration}
-          currentPosition={currentPosition}
-          isPlaying={isPlaying}
-          audioRecorderPlayer={audioRecorderPlayer}
-          onPlayPause={handlePlayRecording}
-          onSeek={handleSeek}
+          }
         />
-      ) : (
-        <View style={styles.placeholderContainer} />
-      )}
 
-      <ShareNoteModal
-        isVisible={isModalVisible}
-        onClose={closeShareModal}
-        options={currentOptions}
-        isGeneratingPDF={isGeneratingPDF}
-        isShareAudioLoading={isShareAudioLoading}
-        isDownloadAudioLoading={isDownloadAudioLoading}
-        onGeneratePDF={generatePDF}
-        onShareAsText={shareAsText}
-        onShareAudio={shareAudio}
-        onDownloadAudio={downloadAudio}
-        onShareURL={shareURL}
-      />
+        <View style={styles.noteHeader}>
+          <View style={styles.noteHeaderContainer}>
+            <Text style={styles.noteTitle}>{currentNote.title}</Text>
+            <View style={styles.noteDateContainer}>
+              <Text style={styles.noteDate}>
+                {new Date(currentNote.created_at).toLocaleDateString('en-US', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+              </Text>
+              {duration ? (
+                <View style={styles.durationInfo}>
+                  <Image
+                    source={require('../assets/Icons/Clock.png')}
+                    style={styles.clockIcon}
+                  />
+                  <Text style={styles.durationText}>
+                    {formatDuration(duration)}
+                  </Text>
+                </View>
+              ) : undefined}
+            </View>
+          </View>
+          <View style={styles.durationContainer}>
+            <TouchableOpacity
+              onPress={() => {
+                try {
+                  openShareModal({
+                    id: currentNote.id,
+                    summary: currentNote.summary,
+                    audioUrl: currentNote.audio_url,
+                    title: currentNote.title,
+                  });
+                } catch (error) {
+                  console.error('Error opening share modal:', error);
+                  Sentry.captureException(error, {
+                    tags: {
+                      component: 'note-view',
+                      action: 'open-share-modal',
+                    },
+                    extra: {
+                      noteId: currentNote.id,
+                    },
+                  });
+                }
+              }}>
+              <Image
+                source={require('../assets/Icons/Share.png')}
+                style={styles.shareIcon}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              disabled={isFolderStatusLoading}
+              onPress={() => {
+                setShowFolderModal(true);
+              }}>
+              {isFolderStatusLoading ? (
+                <View style={styles.activityContainer}>
+                  <ActivityIndicator
+                    size="small"
+                    color={theme.colors.primary}
+                  />
+                </View>
+              ) : (
+                <Icon
+                  name={noteFolderIds.length > 0 ? 'bookmark' : 'bookmark-o'}
+                  size={22}
+                  color={theme.colors.primary}
+                  style={styles.bookmarkIcon}
+                />
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
 
-      <Modal
-        isVisible={showFolderModal}
-        onBackdropPress={() => setShowFolderModal(false)}
-        style={styles.folderModal}
-        backdropOpacity={0.3}
-        avoidKeyboard={true}>
-        <View style={styles.folderModalContainer}>
-          <View style={styles.folderModalHeader}>
-            <Text style={styles.folderModalTitle}>Collections</Text>
-            {folders.length > 0 && !showCreateFolder && (
+        <View style={styles.tabContainer}>
+          {[
+            'Summary',
+            currentNote.transcript && currentNote.transcript.length > 0
+              ? 'Transcript'
+              : '',
+            'Chat',
+          ].map(tab =>
+            tab ? (
               <TouchableOpacity
-                onPress={() => setShowCreateFolder(true)}
-                style={styles.folderModalPlusButton}>
-                <Text style={styles.folderModalCreateFolderText}>
-                  Create Collection
+                key={tab}
+                style={[
+                  styles.tabButton,
+                  activeTab === tab && styles.activeTabButton,
+                ]}
+                onPress={() => setActiveTab(tab)}>
+                <Text
+                  style={[
+                    styles.tabButtonText,
+                    activeTab === tab && styles.activeTabButtonText,
+                  ]}>
+                  {tab}
                 </Text>
               </TouchableOpacity>
-            )}
-          </View>
-          {showCreateFolder && (
-            <View style={styles.createFolderRow}>
-              <TextInput
-                style={styles.createFolderInput}
-                placeholder="New collection name"
-                value={newFolderName}
-                onChangeText={setNewFolderName}
-                returnKeyType="done"
-                onSubmitEditing={handleCreateFolder}
-              />
-              <TouchableOpacity
-                style={styles.createFolderButton}
-                onPress={handleCreateFolder}>
-                <Text style={styles.createFolderButtonText}>Create</Text>
-              </TouchableOpacity>
-              {folders.length > 0 && (
+            ) : undefined,
+          )}
+        </View>
+
+        <View
+          style={[
+            styles.contentContainerFixed,
+            {marginBottom: activeTab !== 'Chat' ? 16 : 0},
+          ]}>
+          {renderContent()}
+        </View>
+
+        {duration > 0 && currentNote.audio_url && activeTab !== 'Chat' ? (
+          <AudioPlayer
+            audioUrl={currentNote?.audio_url}
+            duration={duration}
+            currentPosition={currentPosition}
+            isPlaying={isPlaying}
+            audioRecorderPlayer={audioRecorderPlayer}
+            onPlayPause={handlePlayRecording}
+            onSeek={handleSeek}
+          />
+        ) : (
+          <View style={styles.placeholderContainer} />
+        )}
+
+        <ShareNoteModal
+          isVisible={isModalVisible}
+          onClose={closeShareModal}
+          options={currentOptions}
+          isGeneratingPDF={isGeneratingPDF}
+          isShareAudioLoading={isShareAudioLoading}
+          isDownloadAudioLoading={isDownloadAudioLoading}
+          onGeneratePDF={generatePDF}
+          onShareAsText={shareAsText}
+          onShareAudio={shareAudio}
+          onDownloadAudio={downloadAudio}
+          onShareURL={shareURL}
+        />
+
+        <Modal
+          isVisible={showFolderModal}
+          onBackdropPress={() => setShowFolderModal(false)}
+          style={styles.folderModal}
+          backdropOpacity={0.3}
+          avoidKeyboard={true}>
+          <View style={styles.folderModalContainer}>
+            <View style={styles.folderModalHeader}>
+              <Text style={styles.folderModalTitle}>Collections</Text>
+              {folders.length > 0 && !showCreateFolder && (
                 <TouchableOpacity
-                  onPress={() => setShowCreateFolder(false)}
-                  style={styles.createFolderCloseButton}>
-                  <Icon name="close" size={18} color="#888" />
+                  onPress={() => setShowCreateFolder(true)}
+                  style={styles.folderModalPlusButton}>
+                  <Text style={styles.folderModalCreateFolderText}>
+                    Create Collection
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>
-          )}
-          <ScrollView style={styles.folderListScroll}>
-            {folders.map(folder => {
-              const isInFolder = noteFolderIds.includes(folder.id);
-              return (
+            {showCreateFolder && (
+              <View style={styles.createFolderRow}>
+                <TextInput
+                  style={styles.createFolderInput}
+                  placeholder="New collection name"
+                  value={newFolderName}
+                  onChangeText={setNewFolderName}
+                  returnKeyType="done"
+                  onSubmitEditing={handleCreateFolder}
+                />
                 <TouchableOpacity
-                  key={folder.id}
-                  style={[
-                    styles.folderListItem,
-                    isInFolder && styles.folderListItemInFolder,
-                  ]}
-                  onPress={() => {
-                    setIsFolderStatusLoading(true);
-                    if (isInFolder) {
-                      supabase
-                        .from('folder_notes')
-                        .delete()
-                        .eq('note_id', currentNote.id)
-                        .eq('folder_id', folder.id)
-                        .then(() => {
-                          fetchNoteFolders();
-                          setIsFolderStatusLoading(false);
-                          Toast.show({
-                            type: 'success',
-                            text1: 'Removed from collection',
-                            position: 'bottom',
-                            visibilityTime: 3500,
-                          });
-                        });
-                    } else {
-                      supabase
-                        .from('folder_notes')
-                        .insert({
-                          folder_id: folder.id,
-                          note_id: currentNote.id,
-                        })
-                        .then(() => {
-                          fetchNoteFolders();
-                          setShowFolderModal(false);
-                          setIsFolderStatusLoading(false);
-                          Toast.show({
-                            type: 'success',
-                            text1: 'Added to collection',
-                            position: 'bottom',
-                            visibilityTime: 3500,
-                          });
-                        });
-                    }
-                  }}>
-                  <MaterialIcon
-                    name="bookmark"
-                    size={20}
-                    color={theme.colors.primary}
-                    style={styles.folderListIcon}
-                  />
-                  <Text style={styles.folderListName}>{folder.name}</Text>
-                  {isInFolder ? (
-                    <Icon name="check" size={16} color={theme.colors.primary} />
-                  ) : (
-                    <Icon name="plus" size={16} color={theme.colors.primary} />
-                  )}
+                  style={styles.createFolderButton}
+                  onPress={handleCreateFolder}>
+                  <Text style={styles.createFolderButtonText}>Create</Text>
                 </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
-      </Modal>
+                {folders.length > 0 && (
+                  <TouchableOpacity
+                    onPress={() => setShowCreateFolder(false)}
+                    style={styles.createFolderCloseButton}>
+                    <Icon name="close" size={18} color="#888" />
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+            <ScrollView style={styles.folderListScroll}>
+              {folders.map(folder => {
+                const isInFolder = noteFolderIds.includes(folder.id);
+                return (
+                  <TouchableOpacity
+                    key={folder.id}
+                    style={[
+                      styles.folderListItem,
+                      isInFolder && styles.folderListItemInFolder,
+                    ]}
+                    onPress={() => {
+                      setIsFolderStatusLoading(true);
+                      if (isInFolder) {
+                        supabase
+                          .from('folder_notes')
+                          .delete()
+                          .eq('note_id', currentNote.id)
+                          .eq('folder_id', folder.id)
+                          .then(() => {
+                            fetchNoteFolders();
+                            setIsFolderStatusLoading(false);
+                            Toast.show({
+                              type: 'success',
+                              text1: 'Removed from collection',
+                              position: 'bottom',
+                              visibilityTime: 3500,
+                            });
+                          });
+                      } else {
+                        supabase
+                          .from('folder_notes')
+                          .insert({
+                            folder_id: folder.id,
+                            note_id: currentNote.id,
+                          })
+                          .then(() => {
+                            fetchNoteFolders();
+                            setShowFolderModal(false);
+                            setIsFolderStatusLoading(false);
+                            Toast.show({
+                              type: 'success',
+                              text1: 'Added to collection',
+                              position: 'bottom',
+                              visibilityTime: 3500,
+                            });
+                          });
+                      }
+                    }}>
+                    <MaterialIcon
+                      name="bookmark"
+                      size={20}
+                      color={theme.colors.primary}
+                      style={styles.folderListIcon}
+                    />
+                    <Text style={styles.folderListName}>{folder.name}</Text>
+                    {isInFolder ? (
+                      <Icon
+                        name="check"
+                        size={16}
+                        color={theme.colors.primary}
+                      />
+                    ) : (
+                      <Icon
+                        name="plus"
+                        size={16}
+                        color={theme.colors.primary}
+                      />
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </Modal>
 
-      <Modal
-        isVisible={showMenu}
-        onBackdropPress={() => setShowMenu(false)}
-        style={styles.menuModal}
-        backdropOpacity={0.3}>
-        <View style={styles.menuContainer}>
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => {
-              setShowMenu(false);
-              handleDelete();
-            }}>
-            <Icon
-              name="trash"
-              size={20}
-              color="#FF3B30"
-              style={styles.menuIcon}
-            />
-            <Text style={[styles.menuText, styles.deleteText]}>
-              Delete Note
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </Modal>
-    </Screen>
+        <Modal
+          isVisible={showMenu}
+          onBackdropPress={() => setShowMenu(false)}
+          style={styles.menuModal}
+          backdropOpacity={0.3}>
+          <View style={styles.menuContainer}>
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => {
+                setShowMenu(false);
+                handleDelete();
+              }}>
+              <Icon
+                name="trash"
+                size={20}
+                color="#FF3B30"
+                style={styles.menuIcon}
+              />
+              <Text style={[styles.menuText, styles.deleteText]}>
+                Delete Note
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </Modal>
+      </Screen>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -913,12 +1018,9 @@ const styles = StyleSheet.create({
   contentContainerFixed: {
     flex: 1,
     marginHorizontal: 20,
-    marginBottom: 16,
-    overflow: 'hidden',
-    height: 100,
-    backgroundColor: '#fff',
     borderRadius: 12,
     padding: 16,
+    backgroundColor: '#fff',
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -1274,8 +1376,9 @@ const styles = StyleSheet.create({
   minu5Margin: {
     marginRight: -5,
   },
-  keyboardAvoidView: {
+  chatContainer: {
     flex: 1,
+    backgroundColor: '#fff',
   },
 });
 
