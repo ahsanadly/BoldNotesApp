@@ -41,7 +41,7 @@ export default function FolderSelectionModal({
       if (error) throw error;
       onClose();
     } catch (error) {
-      console.error('Error adding note to folder:', error);
+      console.error('Error adding note to collection:', error);
     }
   };
 
@@ -63,11 +63,9 @@ export default function FolderSelectionModal({
       dispatch(addFolder(data));
       setNewFolderName('');
       setShowNewFolderInput(false);
-
-      // Add the note to the newly created folder
       await handleAddToFolder(data.id);
     } catch (error) {
-      console.error('Error creating folder:', error);
+      console.error('Error creating collection:', error);
     }
   };
 
@@ -80,7 +78,7 @@ export default function FolderSelectionModal({
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
           <View style={styles.header}>
-            <Text style={styles.title}>Save to Folder</Text>
+            <Text style={styles.title}>Save to Collection</Text>
             <TouchableOpacity onPress={onClose}>
               <Text style={styles.closeButton}>✕</Text>
             </TouchableOpacity>
@@ -90,7 +88,7 @@ export default function FolderSelectionModal({
             <View style={styles.newFolderContainer}>
               <TextInput
                 style={styles.input}
-                placeholder="Enter folder name"
+                placeholder="Enter collection name"
                 value={newFolderName}
                 onChangeText={setNewFolderName}
                 autoFocus
@@ -127,7 +125,7 @@ export default function FolderSelectionModal({
               <TouchableOpacity
                 style={styles.newFolderButton}
                 onPress={() => setShowNewFolderInput(true)}>
-                <Text style={styles.newFolderButtonText}>+ New Folder</Text>
+                <Text style={styles.newFolderButtonText}>+ New Collection</Text>
               </TouchableOpacity>
             </>
           )}

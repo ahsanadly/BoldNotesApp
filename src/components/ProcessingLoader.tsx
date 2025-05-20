@@ -31,6 +31,7 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.content}>
+        <Text style={styles.title}>Bold Notes - AI</Text>
         <View style={styles.progressContainer}>
           <CircularProgress
             value={roundedProgress}
@@ -87,6 +88,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 60,
+  },
+  title: {
+    fontFamily: FONTS.MANROPE.BOLD,
+    fontSize: 25,
+    color: '#fff',
+    marginBottom: 50,
   },
   content: {
     alignItems: 'center',

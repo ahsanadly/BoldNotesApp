@@ -49,7 +49,7 @@ const SwipeableFolderCard = ({
           onPress={onPress}
           activeOpacity={0.7}>
           <MaterialIcon
-            name="folder"
+            name="bookmark"
             size={28}
             color={theme.colors.primary}
             style={styles.folderIcon}

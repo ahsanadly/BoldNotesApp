@@ -22,14 +22,14 @@ import moment from 'moment';
 import {useShareNote} from '../hooks/useShareNote';
 import ShareNoteModal from '../components/ShareNoteModal';
 import {Note} from '../store/slices/notesSlice';
-import {Folder} from '../store/slices/foldersSlice';
+import {Collection} from '../store/slices/foldersSlice';
 
 export default function FolderScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const {folderId} = route.params as {folderId: string};
   const [notes, setNotes] = useState<Note[] | []>([]);
-  const [folder, setFolder] = useState<Folder | null>(null);
+  const [folder, setFolder] = useState<Collection | null>(null);
   const [loading, setLoading] = useState(true);
 
   const {
@@ -115,7 +115,7 @@ export default function FolderScreen() {
     <Screen>
       <View style={styles.container}>
         <Header
-          title={folder?.name || 'Folder'}
+          title={folder?.name || 'Collection'}
           titleStyle={styles.headerTitle}
           backIconStyle={styles.headerBackIcon}
           backButtonStyle={styles.headerBackButton}
@@ -130,7 +130,7 @@ export default function FolderScreen() {
             style={styles.loadingIndicator}
           />
         ) : notes.length === 0 ? (
-          <Text style={styles.emptyText}>No notes in folder</Text>
+          <Text style={styles.emptyText}>No notes in collection</Text>
         ) : (
           <FlatList
             data={notes}

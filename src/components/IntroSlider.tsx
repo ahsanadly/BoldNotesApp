@@ -79,10 +79,13 @@ const config = {
 };
 
 const IntroSlider = () => {
-  const {width: screenWidth} = Dimensions.get('window');
+  const {width: screenWidth, height: screenHeight} = Dimensions.get('window');
   const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [dimensions, setDimensions] = useState({width: screenWidth});
+  const [dimensions, setDimensions] = useState({
+    width: screenWidth,
+    height: screenHeight,
+  });
   const [carouselReady, setCarouselReady] = useState(false);
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const dispatch = useDispatch();
@@ -104,12 +107,18 @@ const IntroSlider = () => {
 
     // Add event listener for dimension changes
     const dimensionsListener = Dimensions.addEventListener('change', () => {
-      setDimensions({width: Dimensions.get('window').width});
+      setDimensions({
+        width: Dimensions.get('window').width,
+        height: Dimensions.get('window').height,
+      });
     });
 
     // Force a layout calculation after component mounts
     const layoutTimer = setTimeout(() => {
-      setDimensions({width: Dimensions.get('window').width});
+      setDimensions({
+        width: Dimensions.get('window').width,
+        height: Dimensions.get('window').height,
+      });
     }, 100);
 
     // Clean up function to clear any timers when component unmounts
@@ -354,13 +363,16 @@ const IntroSlider = () => {
       style={styles.container}
       onLayout={() => {
         // Force update when container layout is calculated
-        setDimensions({width: Dimensions.get('window').width});
+        setDimensions({
+          width: Dimensions.get('window').width,
+          height: Dimensions.get('window').height,
+        });
       }}>
       {carouselReady && (
         <Carousel
           ref={carouselRef}
           width={dimensions.width}
-          height={550}
+          height={dimensions.height * 0.6}
           data={sliderData}
           renderItem={renderItem}
           loop={true}
@@ -425,7 +437,7 @@ const styles = StyleSheet.create({
   },
   image: {
     width: '100%',
-    height: 500,
+    height: '80%',
     marginBottom: 10,
     alignSelf: 'center',
   },

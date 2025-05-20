@@ -665,8 +665,8 @@ export default function NotesListScreen() {
 
   const handleDeleteFolder = async (folderId: string) => {
     Alert.alert(
-      'Delete Folder',
-      'Are you sure you want to delete this folder? All folder associations will be removed, but notes will remain.',
+      'Delete Collection',
+      'Are you sure you want to delete this collection? All collection associations will be removed, but notes will remain.',
       [
         {text: 'Cancel', style: 'cancel'},
         {

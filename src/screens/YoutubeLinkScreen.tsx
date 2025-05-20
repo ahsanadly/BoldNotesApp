@@ -568,7 +568,7 @@ export default function YoutubeLinkScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}>
           <Header
-            title="Youtube Video Notes"
+            title="Youtube Notes"
             titleStyle={styles.headerTitle}
             backIconStyle={styles.headerBackIcon}
             backButtonStyle={styles.headerBackButton}

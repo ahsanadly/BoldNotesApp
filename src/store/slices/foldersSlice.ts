@@ -1,7 +1,7 @@
 // src/store/slices/foldersSlice.ts
 import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 
-export interface Folder {
+export interface Collection {
   id: string;
   user_id: string;
   name: string;
@@ -11,7 +11,7 @@ export interface Folder {
 }
 
 interface FoldersState {
-  folders: Folder[];
+  folders: Collection[];
   selectedFolderId: string | null;
 }
 
@@ -24,10 +24,10 @@ const foldersSlice = createSlice({
   name: 'folders',
   initialState,
   reducers: {
-    setFolders: (state, action: PayloadAction<Folder[]>) => {
+    setFolders: (state, action: PayloadAction<Collection[]>) => {
       state.folders = action.payload;
     },
-    addFolder: (state, action: PayloadAction<Folder>) => {
+    addFolder: (state, action: PayloadAction<Collection>) => {
       state.folders.push(action.payload);
     },
     setSelectedFolder: (state, action: PayloadAction<string | null>) => {

@@ -90,10 +90,10 @@ export default function NoteViewScreen() {
 
   const promptReviewIfEligible = async () => {
     if (showRatingModal) {
-      const alreadyPrompted = await AsyncStorage.getItem('reviewPrompted');
-      if (alreadyPrompted === 'true') {
-        return;
-      }
+      // const alreadyPrompted = await AsyncStorage.getItem('reviewPrompted');
+      // if (alreadyPrompted === 'true') {
+      //   return;
+      // }
       if (InAppReview.isAvailable()) {
         try {
           await InAppReview.RequestInAppReview();
@@ -267,7 +267,7 @@ export default function NoteViewScreen() {
     setShowFolderModal(false);
     Toast.show({
       type: 'success',
-      text1: 'Added to folder',
+      text1: 'Added to collection',
       position: 'bottom',
       visibilityTime: 3500,
     });
@@ -706,7 +706,7 @@ export default function NoteViewScreen() {
                 onPress={() => setShowCreateFolder(true)}
                 style={styles.folderModalPlusButton}>
                 <Text style={styles.folderModalCreateFolderText}>
-                  Create Folder
+                  Create Collection
                 </Text>
               </TouchableOpacity>
             )}
@@ -715,7 +715,7 @@ export default function NoteViewScreen() {
             <View style={styles.createFolderRow}>
               <TextInput
                 style={styles.createFolderInput}
-                placeholder="New folder name"
+                placeholder="New collection name"
                 value={newFolderName}
                 onChangeText={setNewFolderName}
                 returnKeyType="done"
@@ -758,7 +758,7 @@ export default function NoteViewScreen() {
                           setIsFolderStatusLoading(false);
                           Toast.show({
                             type: 'success',
-                            text1: 'Removed from folder',
+                            text1: 'Removed from collection',
                             position: 'bottom',
                             visibilityTime: 3500,
                           });
@@ -776,7 +776,7 @@ export default function NoteViewScreen() {
                           setIsFolderStatusLoading(false);
                           Toast.show({
                             type: 'success',
-                            text1: 'Added to folder',
+                            text1: 'Added to collection',
                             position: 'bottom',
                             visibilityTime: 3500,
                           });
@@ -784,7 +784,7 @@ export default function NoteViewScreen() {
                     }
                   }}>
                   <MaterialIcon
-                    name="folder"
+                    name="bookmark"
                     size={20}
                     color={theme.colors.primary}
                     style={styles.folderListIcon}

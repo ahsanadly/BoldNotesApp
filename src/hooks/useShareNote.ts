@@ -251,11 +251,9 @@ export const useShareNote = () => {
       return;
     }
     const url = `${SHARE_WEBSITE_URL}${currentOptions.id}`;
-    const message = `Hey,
-    Here's my bold note for ${currentOptions.title}
-    Link: ${url}\n
-    Download Bold Notes App
-    App Store: ${APP_STORE_URL}`;
+    const message = `${url}`;
+    // Download Bold Notes App
+    // App Store: ${APP_STORE_URL}
 
     await Share.share({
       url,

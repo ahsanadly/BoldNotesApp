@@ -67,8 +67,6 @@ const FloatingActionButtons = ({
   const handlePressRecording = async (
     type: 'recording' | 'upload' | 'youtube',
   ) => {
-    return handleNavigation(type);
-
     if (isLoading) {
       return;
     }

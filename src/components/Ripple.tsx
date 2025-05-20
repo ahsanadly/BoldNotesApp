@@ -9,7 +9,7 @@ const MAIN_CIRCLE_SIZE = width + 200; // Increased size by adding 100
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    bottom: -height * 0.45, // Moved higher (was 0.6)
+    bottom: -height * 0.4, // Moved higher (was 0.6)
     width: width + 300, // Increased container width
     height: height,
     alignItems: 'center',
@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
     borderRadius: MAIN_CIRCLE_SIZE / 2,
     borderWidth: 3,
     borderColor: theme.colors.primary,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)', // Semi-transparent background
+    backgroundColor: 'hsla(0, 0.00%, 100.00%, 0.10)', // Semi-transparent background
     position: 'absolute',
   },
   ripple: {

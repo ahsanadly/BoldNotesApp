@@ -674,7 +674,7 @@ export default function RecordingScreen({
       ) : (
         <ImageBackground source={RecordingBackground} style={styles.container}>
           <Header
-            title="Recording Started"
+            title="Bold Notes - AI"
             onBackPress={() => handleCancel()}
             disabled={isProcessing}
             showRightComponent={false}
