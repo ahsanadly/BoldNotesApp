@@ -310,7 +310,59 @@ export default function NoteViewScreen() {
     setMessages([]);
   }, [currentNote?.id]);
 
+  const fetchChatMessages = async () => {
+    if (!currentNote?.id) return;
+
+    try {
+      const {data, error} = await supabase
+        .from('chat_messages')
+        .select('*')
+        .eq('note_id', currentNote.id)
+        .order('timestamp', {ascending: true});
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        // Convert the database messages to our Message type
+        const loadedMessages: Message[] = data.map(msg => ({
+          id: msg.id,
+          text: msg.text,
+          sender: msg.sender as 'user' | 'ai',
+          timestamp: new Date(msg.timestamp),
+        }));
+        setMessages(loadedMessages);
+      } else {
+        // Show welcome message if no messages exist
+        setMessages([
+          {
+            id: 'welcome',
+            text: "I'm your AI assistant. I'll help you analyze and understand your notes better. What would you like to know?",
+            sender: 'ai',
+            timestamp: new Date(),
+          },
+        ]);
+      }
+    } catch (error) {
+      console.error('Error loading chat messages:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'load-chat-messages',
+        },
+        extra: {
+          noteId: currentNote.id,
+        },
+      });
+    }
+  };
+
+  useEffect(() => {
+    fetchChatMessages();
+  }, [currentNote?.id]);
+
   const handleSendMessage = async (message: string) => {
+    if (!currentNote?.id || !user?.id) return;
+
     try {
       // Add user message
       const userMessage: Message = {
@@ -319,6 +371,20 @@ export default function NoteViewScreen() {
         sender: 'user',
         timestamp: new Date(),
       };
+
+      // Save user message to Supabase
+      const {error: userMessageError} = await supabase
+        .from('chat_messages')
+        .insert({
+          note_id: currentNote.id,
+          user_id: user.id,
+          text: message,
+          sender: 'user',
+          timestamp: userMessage.timestamp,
+        });
+
+      if (userMessageError) throw userMessageError;
+
       setMessages(prev => [...prev, userMessage]);
       setIsChatLoading(true);
 
@@ -343,17 +409,44 @@ export default function NoteViewScreen() {
         sender: 'ai',
         timestamp: new Date(),
       };
+
+      // Save AI message to Supabase
+      const {error: aiMessageError} = await supabase
+        .from('chat_messages')
+        .insert({
+          note_id: currentNote.id,
+          user_id: user.id,
+          text: aiMessage.text,
+          sender: 'ai',
+          timestamp: aiMessage.timestamp,
+        });
+
+      if (aiMessageError) {
+        throw aiMessageError;
+      }
+
       setMessages(prev => [...prev, aiMessage]);
       setIsChatLoading(false);
     } catch (error) {
+      console.error('Error in chat:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'chat-message',
+        },
+        extra: {
+          noteId: currentNote.id,
+        },
+      });
+
       setIsChatLoading(false);
-      const aiMessage: Message = {
+      const errorMessage: Message = {
         id: (Date.now() + 2).toString(),
         text: 'Sorry, something went wrong. Please try again.',
         sender: 'ai',
         timestamp: new Date(),
       };
-      setMessages(prev => [...prev, aiMessage]);
+      setMessages(prev => [...prev, errorMessage]);
     }
   };
 
@@ -426,18 +519,7 @@ export default function NoteViewScreen() {
         return (
           <View style={styles.chatContainer}>
             <AIChat
-              messages={
-                messages.length === 0
-                  ? [
-                      {
-                        id: 'welcome',
-                        text: "I'm your AI assistant. I'll help you analyze and understand your notes better. What would you like to know?",
-                        sender: 'ai',
-                        timestamp: new Date(),
-                      },
-                    ]
-                  : messages
-              }
+              messages={messages}
               onSendMessage={handleSendMessage}
               isLoading={isChatLoading}
             />
@@ -994,26 +1076,44 @@ const styles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: 'row',
-    paddingHorizontal: 20,
+    padding: 4,
+    marginHorizontal: 20,
     marginBottom: 16,
+    backgroundColor: '#F5F6F8',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tabButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: 'center',
     borderRadius: 20,
-    marginRight: 8,
-    backgroundColor: '#f0f0f0',
+    backgroundColor: 'transparent',
   },
   activeTabButton: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 1},
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
   },
   tabButtonText: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '500',
-    color: '#666',
+    color: '#7A7A7A',
   },
   activeTabButtonText: {
-    color: '#fff',
+    color: '#212636',
+    fontWeight: '700',
   },
   contentContainerFixed: {
     flex: 1,
