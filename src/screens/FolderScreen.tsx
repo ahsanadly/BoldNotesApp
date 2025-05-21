@@ -73,8 +73,8 @@ export default function FolderScreen() {
   // Remove note from folder (not delete note from DB)
   const handleRemoveNoteFromFolder = async (noteId: string) => {
     Alert.alert(
-      'Remove Note',
-      'Are you sure you want to remove this note from the folder?',
+      'Remove from Collection',
+      'This will remove the note from the collection',
       [
         {text: 'Cancel', style: 'cancel'},
         {
