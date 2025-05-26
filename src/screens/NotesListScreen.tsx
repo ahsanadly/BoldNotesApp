@@ -52,6 +52,8 @@ import analytics from '@react-native-firebase/analytics';
 import {CustomerIO} from 'customerio-reactnative';
 import {setFolders} from '../store/slices/foldersSlice';
 import SwipeableFolderCard from '../components/SwipeableFolderCard';
+import {useTranslation} from 'react-i18next';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
 
 type SortOption = 'newest' | 'oldest' | 'az' | 'za';
 
@@ -62,6 +64,7 @@ const EmptyStateComponent = ({
   activeView: 'all' | 'folders';
   localNotes: Note[];
 }) => {
+  const {t} = useTranslation();
   if (localNotes.length > 0) {
     return null;
   }
@@ -75,12 +78,12 @@ const EmptyStateComponent = ({
       )}
       <Text style={styles.emptyStateTitle}>
         {activeView === 'all'
-          ? 'No recordings yet'
-          : 'Create collections to organize your recordings'}
+          ? t('no_recordings_yet')
+          : t('create_collections_to_organize_your_recordings')}
       </Text>
       {activeView === 'all' && (
         <Text style={styles.emptyStateText}>
-          Tap the button below to start recording
+          {t('tap_to_record_description')}
         </Text>
       )}
     </View>
@@ -123,6 +126,7 @@ export default function NotesListScreen() {
   const folders = useSelector((state: RootState) => state.folders.folders);
   const [isSortModalVisible, setIsSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('newest');
+  const {t} = useTranslation();
 
   const fetchFolders = useCallback(async () => {
     try {
@@ -454,6 +458,9 @@ export default function NotesListScreen() {
       posthog.capture('note_resync_attempt', {
         note_id: localNote.id,
       });
+      AppEventsLogger.logEvent('note_resync_attempt', {
+        note_id: localNote.id,
+      });
 
       // Check if user is authenticated
       const session = await checkAuthStatus();
@@ -569,6 +576,10 @@ export default function NotesListScreen() {
         note_id: localNote.id,
         new_note_id: noteData.id,
       });
+      AppEventsLogger.logEvent('note_resync_success', {
+        note_id: localNote.id,
+        new_note_id: noteData.id,
+      });
 
       Alert.alert(
         'Success',
@@ -592,6 +603,10 @@ export default function NotesListScreen() {
       });
 
       posthog.capture('note_resync_failed', {
+        note_id: localNote.id,
+        error: error?.message,
+      });
+      AppEventsLogger.logEvent('note_resync_failed', {
         note_id: localNote.id,
         error: error?.message,
       });
@@ -637,6 +652,9 @@ export default function NotesListScreen() {
               posthog.capture('local_note_deleted', {
                 note_id: noteId,
               });
+              AppEventsLogger.logEvent('local_note_deleted', {
+                note_id: noteId,
+              });
             } catch (error) {
               console.error('Error deleting local note:', error);
               Sentry.captureException(error, {
@@ -664,21 +682,17 @@ export default function NotesListScreen() {
   }, [filteredNotes.length, localNotes.length]);
 
   const handleDeleteFolder = async (folderId: string) => {
-    Alert.alert(
-      'Delete Collection',
-      'Are you sure you want to delete this collection? All collection associations will be removed, but notes will remain.',
-      [
-        {text: 'Cancel', style: 'cancel'},
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            await supabase.from('folders').delete().eq('id', folderId);
-            fetchFolders();
-          },
+    Alert.alert(t('delete_collection'), t('delete_collection_description'), [
+      {text: t('cancel'), style: 'cancel'},
+      {
+        text: t('delete'),
+        style: 'destructive',
+        onPress: async () => {
+          await supabase.from('folders').delete().eq('id', folderId);
+          fetchFolders();
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const SortModal = () => (
@@ -692,12 +706,12 @@ export default function NotesListScreen() {
         activeOpacity={1}
         onPress={() => setIsSortModalVisible(false)}>
         <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>Sort by</Text>
+          <Text style={styles.modalTitle}>{t('sort_by')}</Text>
           {[
-            {label: 'Newest to Oldest', value: 'newest'},
-            {label: 'Oldest to Newest', value: 'oldest'},
-            {label: 'A to Z', value: 'az'},
-            {label: 'Z to A', value: 'za'},
+            {label: t('newest_to_oldest'), value: 'newest'},
+            {label: t('oldest_to_newest'), value: 'oldest'},
+            {label: t('a_to_z'), value: 'az'},
+            {label: t('z_to_a'), value: 'za'},
           ].map(option => (
             <TouchableOpacity
               key={option.value}
@@ -755,11 +769,11 @@ export default function NotesListScreen() {
             }}>
             {totalRecordingsCreated >= 3 ? (
               <Text style={styles.badgeText}>
-                Upgrade to Pro <Icon name="crown" size={16} color="#FFFFFF" />
+                {t('upgrade')} <Icon name="crown" size={16} color="#FFFFFF" />
               </Text>
             ) : (
               <Text style={styles.badgeText}>
-                {`${3 - totalRecordingsCreated} Remaining`}
+                {`${3 - totalRecordingsCreated} ${t('remaining')}`}
               </Text>
             )}
           </TouchableOpacity>
@@ -783,7 +797,7 @@ export default function NotesListScreen() {
           <Image source={SearchIcon} style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search notes"
+            placeholder={t('search_notes')}
             placeholderTextColor="#71717A"
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -800,7 +814,7 @@ export default function NotesListScreen() {
 
       {hasAnyNotes && (
         <View style={styles.topContainer}>
-          <Text style={styles.welcomeText}>Welcome to Boldnotes</Text>
+          <Text style={styles.welcomeText}>{t('welcome')}</Text>
           <View style={styles.viewSelector}>
             <TouchableOpacity
               style={[
@@ -813,7 +827,7 @@ export default function NotesListScreen() {
                   styles.viewOptionText,
                   activeView === 'all' && styles.activeViewText,
                 ]}>
-                All Notes
+                {t('all_notes')}
               </Text>
               <Text
                 style={[
@@ -834,7 +848,7 @@ export default function NotesListScreen() {
                   styles.viewOptionText,
                   activeView === 'folders' && styles.activeViewText,
                 ]}>
-                Collections
+                {t('collections')}
               </Text>
               <Text
                 style={[

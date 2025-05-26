@@ -44,6 +44,7 @@ import Modal from 'react-native-modal';
 import Toast from 'react-native-toast-message';
 import AIChat, {Message} from '../components/AIChat';
 import {askGeminiAboutNote} from '../utils/geminiChat';
+import {useTranslation} from 'react-i18next';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -60,7 +61,7 @@ export default function NoteViewScreen() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(currentNote?.duration || 0);
-  const [activeTab, setActiveTab] = useState('Summary');
+  const [activeTab, setActiveTab] = useState('summary');
   const [showFolderModal, setShowFolderModal] = useState(false);
   const folders = useSelector((state: RootState) => state.folders.folders);
   const user = useSelector((state: RootState) => state.auth.user);
@@ -74,6 +75,7 @@ export default function NoteViewScreen() {
   const [showMenu, setShowMenu] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isChatLoading, setIsChatLoading] = useState(false);
+  const {t} = useTranslation();
 
   const {
     isModalVisible,
@@ -336,7 +338,7 @@ export default function NoteViewScreen() {
         setMessages([
           {
             id: 'welcome',
-            text: "I'm your AI assistant. I'll help you analyze and understand your notes better. What would you like to know?",
+            text: t('ai_assistant_message'),
             sender: 'ai',
             timestamp: new Date(),
           },
@@ -471,7 +473,7 @@ export default function NoteViewScreen() {
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'Summary':
+      case 'summary':
         return currentNote.summary ? (
           <ScrollView
             style={styles.scrollView}
@@ -485,9 +487,9 @@ export default function NoteViewScreen() {
             </Markdown>
           </ScrollView>
         ) : (
-          <Text style={styles.emptyMessage}>No summary available</Text>
+          <Text style={styles.emptyMessage}>{t('no_summary_available')}</Text>
         );
-      case 'Transcript':
+      case 'transcript':
         return currentNote.transcript && currentNote.transcript.length > 0 ? (
           <ScrollView
             style={styles.scrollView}
@@ -513,9 +515,11 @@ export default function NoteViewScreen() {
             </View>
           </ScrollView>
         ) : (
-          <Text style={styles.emptyMessage}>No transcript available</Text>
+          <Text style={styles.emptyMessage}>
+            {t('no_transcript_available')}
+          </Text>
         );
-      case 'Chat':
+      case 'chat':
         return (
           <View style={styles.chatContainer}>
             <AIChat
@@ -643,65 +647,61 @@ export default function NoteViewScreen() {
   };
 
   const handleDelete = () => {
-    Alert.alert(
-      'Delete Note',
-      'Are you sure you want to delete this note? This action cannot be undone.',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              // Track deletion attempt
-              Sentry.addBreadcrumb({
-                category: 'notes',
-                message: 'Note deletion initiated',
-                level: 'info',
-                data: {
-                  noteId: currentNote.id,
-                  noteTitle: currentNote.title,
-                },
-              });
+    Alert.alert(t('delete_note'), t('delete_note_description'), [
+      {
+        text: t('cancel'),
+        style: 'cancel',
+      },
+      {
+        text: t('delete'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            // Track deletion attempt
+            Sentry.addBreadcrumb({
+              category: 'notes',
+              message: 'Note deletion initiated',
+              level: 'info',
+              data: {
+                noteId: currentNote.id,
+                noteTitle: currentNote.title,
+              },
+            });
 
-              const {error: noteError} = await supabase
-                .from('notes')
-                .delete()
-                .eq('id', currentNote.id);
+            const {error: noteError} = await supabase
+              .from('notes')
+              .delete()
+              .eq('id', currentNote.id);
 
-              if (noteError) {
-                throw noteError;
-              }
-
-              const {error: storageError} = await supabase.storage
-                .from('recordings')
-                .remove([`${currentNote.id}.m4a`]);
-
-              if (storageError) {
-                throw storageError;
-              }
-
-              navigation.goBack();
-            } catch (error) {
-              console.error('Error deleting note:', error);
-              Sentry.captureException(error, {
-                tags: {
-                  component: 'note-view',
-                  action: 'delete-note',
-                },
-                extra: {
-                  noteId: currentNote.id,
-                },
-              });
-              Alert.alert('Error', 'Failed to delete note');
+            if (noteError) {
+              throw noteError;
             }
-          },
+
+            const {error: storageError} = await supabase.storage
+              .from('recordings')
+              .remove([`${currentNote.id}.m4a`]);
+
+            if (storageError) {
+              throw storageError;
+            }
+
+            navigation.goBack();
+          } catch (error) {
+            console.error('Error deleting note:', error);
+            Sentry.captureException(error, {
+              tags: {
+                component: 'note-view',
+                action: 'delete-note',
+              },
+              extra: {
+                noteId: currentNote.id,
+              },
+            });
+            Alert.alert('Error', 'Failed to delete note');
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   return (
@@ -710,7 +710,7 @@ export default function NoteViewScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen style={styles.container}>
         <Header
-          title="Insights"
+          title={t('insights')}
           onBackPress={() => navigation.goBack()}
           titleStyle={styles.headerTitle}
           backIconStyle={styles.headerBackIcon}
@@ -808,26 +808,30 @@ export default function NoteViewScreen() {
 
         <View style={styles.tabContainer}>
           {[
-            'Summary',
-            currentNote.transcript && currentNote.transcript.length > 0
-              ? 'Transcript'
-              : '',
-            'Chat',
+            {name: t('summary'), key: 'summary'},
+            {
+              name:
+                currentNote.transcript && currentNote.transcript.length > 0
+                  ? t('transcript')
+                  : '',
+              key: 'transcript',
+            },
+            {name: t('chat'), key: 'chat'},
           ].map(tab =>
             tab ? (
               <TouchableOpacity
-                key={tab}
+                key={tab.key}
                 style={[
                   styles.tabButton,
-                  activeTab === tab && styles.activeTabButton,
+                  activeTab === tab.key && styles.activeTabButton,
                 ]}
-                onPress={() => setActiveTab(tab)}>
+                onPress={() => setActiveTab(tab.key)}>
                 <Text
                   style={[
                     styles.tabButtonText,
-                    activeTab === tab && styles.activeTabButtonText,
+                    activeTab === tab.key && styles.activeTabButtonText,
                   ]}>
-                  {tab}
+                  {tab.name}
                 </Text>
               </TouchableOpacity>
             ) : undefined,
@@ -837,12 +841,12 @@ export default function NoteViewScreen() {
         <View
           style={[
             styles.contentContainerFixed,
-            {marginBottom: activeTab !== 'Chat' ? 16 : 0},
+            {marginBottom: activeTab !== 'chat' ? 16 : 0},
           ]}>
           {renderContent()}
         </View>
 
-        {duration > 0 && currentNote.audio_url && activeTab !== 'Chat' ? (
+        {duration > 0 && currentNote.audio_url && activeTab !== 'chat' ? (
           <AudioPlayer
             audioUrl={currentNote?.audio_url}
             duration={duration}
@@ -878,13 +882,13 @@ export default function NoteViewScreen() {
           avoidKeyboard={true}>
           <View style={styles.folderModalContainer}>
             <View style={styles.folderModalHeader}>
-              <Text style={styles.folderModalTitle}>Collections</Text>
+              <Text style={styles.folderModalTitle}>{t('collections')}</Text>
               {folders.length > 0 && !showCreateFolder && (
                 <TouchableOpacity
                   onPress={() => setShowCreateFolder(true)}
                   style={styles.folderModalPlusButton}>
                   <Text style={styles.folderModalCreateFolderText}>
-                    Create Collection
+                    {t('create_collection')}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -893,7 +897,7 @@ export default function NoteViewScreen() {
               <View style={styles.createFolderRow}>
                 <TextInput
                   style={styles.createFolderInput}
-                  placeholder="New collection name"
+                  placeholder={t('new_collection_name')}
                   value={newFolderName}
                   onChangeText={setNewFolderName}
                   returnKeyType="done"
@@ -902,7 +906,9 @@ export default function NoteViewScreen() {
                 <TouchableOpacity
                   style={styles.createFolderButton}
                   onPress={handleCreateFolder}>
-                  <Text style={styles.createFolderButtonText}>Create</Text>
+                  <Text style={styles.createFolderButtonText}>
+                    {t('create')}
+                  </Text>
                 </TouchableOpacity>
                 {folders.length > 0 && (
                   <TouchableOpacity
@@ -1007,7 +1013,7 @@ export default function NoteViewScreen() {
                 style={styles.menuIcon}
               />
               <Text style={[styles.menuText, styles.deleteText]}>
-                Delete Note
+                {t('delete_note')}
               </Text>
             </TouchableOpacity>
           </View>

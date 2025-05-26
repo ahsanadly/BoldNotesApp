@@ -2,16 +2,13 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Image,
   StyleSheet,
   Platform,
   ActivityIndicator,
   Modal,
-  Alert,
 } from 'react-native';
 import {Note} from '../store/slices/notesSlice';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import MicrophoneIcon from '../assets/Icons/Microphone.png';
 import Superwall from '@superwall/react-native-superwall';
 import * as Sentry from '@sentry/react-native';
 import {checkNoteCount} from '../lib/notes.counthelper';
@@ -23,6 +20,7 @@ import React, {useState} from 'react';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {usePostHog} from 'posthog-react-native';
+import {useTranslation} from 'react-i18next';
 
 const FloatingActionButtons = ({
   navigation,
@@ -43,10 +41,14 @@ const FloatingActionButtons = ({
   const [isModalVisible, setIsModalVisible] = useState(false);
   const {trackEvent} = useMarketingServiceHooks();
   const posthog = usePostHog();
+  const {t} = useTranslation();
 
   const handleNavigation = (type: 'recording' | 'upload' | 'youtube') => {
     if (type === 'recording') {
       posthog.capture('recording_pressed', {
+        user_id: user?.id || '',
+      });
+      AppEventsLogger.logEvent('recording_pressed', {
         user_id: user?.id || '',
       });
       navigation.navigate('Recording' as never);
@@ -54,9 +56,15 @@ const FloatingActionButtons = ({
       posthog.capture('file_upload_pressed', {
         user_id: user?.id || '',
       });
+      AppEventsLogger.logEvent('file_upload_pressed', {
+        user_id: user?.id || '',
+      });
       navigation.navigate('FileUpload' as never);
     } else if (type === 'youtube') {
       posthog.capture('youtube_link_pressed', {
+        user_id: user?.id || '',
+      });
+      AppEventsLogger.logEvent('youtube_link_pressed', {
         user_id: user?.id || '',
       });
       navigation.navigate('YoutubeLink' as never);
@@ -120,7 +128,7 @@ const FloatingActionButtons = ({
         onPress={() => setIsModalVisible(false)}>
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>New Recording</Text>
+            <Text style={styles.modalTitle}>{t('new_recording')}</Text>
             <TouchableOpacity
               onPress={() => setIsModalVisible(false)}
               style={styles.closeButton}>
@@ -132,21 +140,21 @@ const FloatingActionButtons = ({
             style={styles.optionButton}
             onPress={() => handlePressRecording('recording')}>
             <Icon name="microphone" size={24} color={theme.colors.primary} />
-            <Text style={styles.optionText}>Start Audio Recording</Text>
+            <Text style={styles.optionText}>{t('start_audio')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.optionButton}
             onPress={() => handlePressRecording('upload')}>
             <Icon name="file-upload" size={24} color={theme.colors.primary} />
-            <Text style={styles.optionText}>Upload from Files</Text>
+            <Text style={styles.optionText}>{t('upload_from_files')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.optionButton}
             onPress={() => handlePressRecording('youtube')}>
             <Icon name="youtube" size={24} color={theme.colors.primary} />
-            <Text style={styles.optionText}>YouTube Video</Text>
+            <Text style={styles.optionText}>{t('youtube_video')}</Text>
           </TouchableOpacity>
         </View>
       </TouchableOpacity>
@@ -164,7 +172,7 @@ const FloatingActionButtons = ({
         ) : (
           <>
             <Icon name="plus" size={24} color="#FFFFFF" />
-            <Text style={styles.newRecordingText}>New Recording</Text>
+            <Text style={styles.newRecordingText}>{t('new_recording')}</Text>
           </>
         )}
       </TouchableOpacity>

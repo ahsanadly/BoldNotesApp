@@ -28,6 +28,7 @@ import * as Sentry from '@sentry/react-native';
 import {authorize} from 'react-native-app-auth';
 import * as RNLocalize from 'react-native-localize';
 import {useFeatureFlag, usePostHog} from 'posthog-react-native';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
 
 const sliderData = [
   {
@@ -144,6 +145,9 @@ const IntroSlider = () => {
       posthog.capture('auth_started', {
         provider: 'google',
       });
+      AppEventsLogger.logEvent('auth_started', {
+        provider: 'google',
+      });
       const authState = await authorize(config);
       const {idToken} = authState;
       const {data, error} = await supabase.auth.signInWithIdToken({
@@ -166,6 +170,11 @@ const IntroSlider = () => {
         const language = locales[0]?.languageTag;
         const country = RNLocalize.getCountry();
         posthog.capture('auth_completed', {
+          provider: 'google',
+          email: user.email || '',
+          signup_date: user.created_at,
+        });
+        AppEventsLogger.logEvent('auth_completed', {
           provider: 'google',
           email: user.email || '',
           signup_date: user.created_at,
@@ -212,6 +221,9 @@ const IntroSlider = () => {
       posthog.capture('auth_started', {
         provider: 'apple',
       });
+      AppEventsLogger.logEvent('auth_started', {
+        provider: 'apple',
+      });
       // Track Apple sign-in attempt
       Sentry.addBreadcrumb({
         category: 'auth',
@@ -256,6 +268,11 @@ const IntroSlider = () => {
             const country = RNLocalize.getCountry();
 
             posthog.capture('auth_completed', {
+              provider: 'apple',
+              email: user.email || '',
+              signup_date: user.created_at,
+            });
+            AppEventsLogger.logEvent('auth_completed', {
               provider: 'apple',
               email: user.email || '',
               signup_date: user.created_at,

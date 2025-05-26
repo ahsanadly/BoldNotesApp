@@ -15,6 +15,7 @@ import Toast from 'react-native-toast-message';
 import Icon from 'react-native-vector-icons/FontAwesome';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
+import {useTranslation} from 'react-i18next';
 
 export type Message = {
   id: string;
@@ -115,6 +116,8 @@ export default function AIChat({
     );
   };
 
+  const {t} = useTranslation();
+
   return (
     <View style={styles.flexColumnContainer}>
       <ScrollView
@@ -130,7 +133,7 @@ export default function AIChat({
           <View style={[styles.messageContainer, styles.aiMessageContainer]}>
             <View style={[styles.messageBubble, styles.aiMessageBubble]}>
               <Text style={[styles.messageText, styles.aiMessageText]}>
-                Typing...
+                {t('typing')}
               </Text>
             </View>
           </View>
@@ -141,7 +144,7 @@ export default function AIChat({
           style={styles.input}
           value={inputText}
           onChangeText={setInputText}
-          placeholder="Type your message..."
+          placeholder={t('type_your_message')}
           placeholderTextColor="#999"
           multiline={false}
           maxLength={500}

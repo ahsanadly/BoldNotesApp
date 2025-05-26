@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
 import {useNavigation} from '@react-navigation/native';
-import * as DocumentPicker from '@react-native-documents/picker';
 import RNFS from 'react-native-fs';
 import {decode} from 'base64-arraybuffer';
 import {usePostHog} from 'posthog-react-native';
@@ -31,7 +30,8 @@ import {FONTS} from '../constants/fonts';
 import LanguageSelector from '../components/LanguageSelector';
 import {theme} from '../constants/THEME';
 import {YOUTUBE_API_KEY} from '../constants/API_KEYS';
-
+import {AppEventsLogger} from 'react-native-fbsdk-next';
+import {useTranslation} from 'react-i18next';
 export default function YoutubeLinkScreen() {
   const dispatch = useDispatch();
   const navigation = useNavigation();
@@ -41,6 +41,7 @@ export default function YoutubeLinkScreen() {
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
+  const {t} = useTranslation();
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
   const [isAudioLanguageModalVisible, setIsAudioLanguageModalVisible] =
@@ -78,293 +79,6 @@ export default function YoutubeLinkScreen() {
     });
   };
 
-  const handleSelectFile = async () => {
-    try {
-      const result: any = await DocumentPicker.pick({
-        type: [DocumentPicker.types.audio],
-      });
-      const rawUri = result[0].fileCopyUri || result[0].uri;
-      const strippedUri = rawUri.replace('file://', '');
-      const originalUri = decodeURIComponent(strippedUri);
-      const fileExists = await RNFS.exists(originalUri);
-      if (!fileExists) {
-        throw new Error(
-          'Unable to access selected file — even after decoding.',
-        );
-      }
-      const extension = getFileExtension(result[0].name as string);
-      const destPath = `${
-        RNFS.CachesDirectoryPath
-      }/${generateUUID()}.${extension}`;
-      await RNFS.copyFile(originalUri, destPath);
-      handleUpload({
-        ...result[0],
-        fileUri: destPath,
-      });
-      posthog.capture('file_selected', {
-        fileType: result[0].type,
-        fileSize: result[0].size,
-      });
-    } catch (err) {
-      console.error('Document picker error:', err);
-      Alert.alert('File Error', 'Unable to process selected file. Try again.');
-    }
-  };
-
-  const getAudioDuration = (filePath: string): Promise<number> => {
-    return new Promise(resolve => {
-      // Enable playback in silence mode
-      Sound.setCategory('Playback');
-
-      // Create a sound object
-      const sound = new Sound(filePath, '', error => {
-        if (error) {
-          console.error('Failed to load the sound', error);
-          resolve(0); // Return 0 duration on error
-          return;
-        }
-
-        // Get duration in seconds
-        const duration = sound.getDuration();
-
-        // Release the audio player resource
-        sound.release();
-
-        // Resolve with duration in seconds
-        resolve(Math.round(duration));
-      });
-    });
-  };
-
-  const handleUpload = async (selectedFile: any) => {
-    if (!selectedFile) {
-      Alert.alert('No File Selected', 'Please select an audio file to upload.');
-      return;
-    }
-
-    // Reset processing steps to initial state
-    setProcessingSteps([
-      {label: 'Processing Your File', completed: false, current: true},
-      {label: 'Creating Transcript', completed: false, current: false},
-      {label: 'Creating Summary', completed: false, current: false},
-      {label: 'Saving Notes', completed: false, current: false},
-    ]);
-
-    setIsProcessing(true);
-    setProcessingProgress(10);
-
-    try {
-      const fileUri = selectedFile.fileUri;
-      setProcessingProgress(20);
-      let audioDuration = 1;
-      try {
-        audioDuration = await getAudioDuration(fileUri);
-        console.log('Audio duration:', audioDuration, 'seconds');
-      } catch (error) {
-        console.warn('Could not determine audio duration:', error);
-      }
-      setProcessingProgress(30);
-      const fileName = `${user?.id}/${generateUUID()}.${getFileExtension(
-        selectedFile.name,
-      )}`;
-      let audioPublicUrl;
-      try {
-        const session = await checkAuthStatus();
-        if (!session) {
-          console.error('No valid session found');
-          Sentry.captureMessage('No valid session found during file upload', {
-            level: 'error',
-            tags: {
-              component: 'file-upload-screen',
-              action: 'check-auth-status',
-            },
-          });
-          throw new Error('Authentication required');
-        }
-
-        setProcessingProgress(40);
-
-        // Read the file as base64
-        const audioData = await RNFS.readFile(fileUri, 'base64');
-
-        // Log file size before upload for debugging
-        const fileStats = await RNFS.stat(fileUri);
-        console.log(
-          'Audio file size before upload:',
-          fileStats.size / 1024,
-          'KB',
-        );
-
-        setProcessingProgress(50);
-
-        const {error: storageError}: any = await supabase.storage
-          .from('audio-recordings')
-          .upload(fileName, decode(audioData), {
-            contentType: selectedFile.type,
-            cacheControl: '3600',
-            upsert: false,
-          });
-
-        if (storageError) {
-          console.error('Storage error:', storageError);
-          Sentry.captureMessage('Storage upload error', {
-            level: 'error',
-            tags: {
-              component: 'file-upload-screen',
-              action: 'upload-audio',
-            },
-            extra: {
-              error: storageError.message,
-              statusCode: storageError.statusCode,
-              fileSize: fileStats.size,
-            },
-          });
-          posthog.capture('audio_upload_failed', {
-            error: storageError.message,
-            statusCode: storageError.statusCode,
-            fileSize: fileStats.size,
-          });
-          throw storageError;
-        }
-        posthog.capture('audio_file_size', {
-          size_kb: fileStats.size / 1024,
-          file_name: selectedFile.name,
-        });
-
-        // Get the public URL if upload was successful
-        const {data: publicURL} = supabase.storage
-          .from('audio-recordings')
-          .getPublicUrl(fileName);
-
-        posthog.capture('audio_upload_success', {
-          url: publicURL.publicUrl,
-        });
-
-        audioPublicUrl = publicURL.publicUrl;
-
-        setProcessingProgress(60);
-        updateProcessingStep(1); // Move to transcript step
-
-        // Transcribe the audio
-        const transcription = await transcribeText(
-          audioPublicUrl,
-          // selectedAudioLanguage,
-        );
-        let finalTranscript = [];
-
-        if (
-          transcription &&
-          transcription.utterances &&
-          transcription.utterances.length > 0
-        ) {
-          finalTranscript = transcription.utterances.map((item: any) => {
-            return {
-              text: item.text,
-              speaker: item.speaker,
-            };
-          });
-        }
-
-        const transcriptText = finalTranscript
-          .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
-          .join('\n\n');
-
-        setProcessingProgress(75);
-        updateProcessingStep(2); // Move to summary step
-
-        // Generate summary
-        const summary = await generateSummary(
-          transcriptText,
-          selectedSummaryLanguage,
-        );
-
-        setProcessingProgress(85);
-        updateProcessingStep(3); // Move to saving step
-
-        // Save the note to the database
-        const {data: noteData, error: dbError} = await supabase
-          .from('notes')
-          .insert({
-            user_id: session?.user.id,
-            title: summary?.heading,
-            text: transcriptText,
-            summary: summary?.markdown,
-            audio_url: audioPublicUrl,
-            duration: audioDuration,
-            transcript: finalTranscript,
-          })
-          .select()
-          .single();
-
-        if (dbError) {
-          console.error('Database error:', dbError);
-          Sentry.captureException(dbError, {
-            tags: {
-              component: 'file-upload-screen',
-              action: 'save-note',
-            },
-          });
-          throw dbError;
-        }
-
-        await incrementNoteCount(session?.user.id);
-
-        setProcessingProgress(95);
-
-        // Add the note to Redux store
-        dispatch(
-          addNote({
-            id: noteData.id,
-            title: noteData.title,
-            text: noteData.text,
-            audio_url: audioPublicUrl,
-            created_at: noteData.created_at,
-            duration: noteData.duration,
-            summary: noteData.summary,
-            transcript: finalTranscript,
-          }),
-        );
-
-        posthog.capture('note_created_from_upload', {
-          note_id: noteData.id,
-          note_title: noteData.title,
-          has_audio: !!audioPublicUrl,
-        });
-
-        setProcessingProgress(100);
-
-        // Navigate to the note view after a short delay
-        setTimeout(() => {
-          // @ts-ignore
-          navigation.replace('NoteView', {noteId: noteData.id});
-        }, 500);
-      } catch (error) {
-        console.error('Upload process error:', error);
-        Sentry.captureException(error, {
-          tags: {
-            component: 'file-upload-screen',
-            action: 'process-file',
-          },
-        });
-        throw error;
-      }
-    } catch (error) {
-      console.error('Full error:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'file-upload-screen',
-          action: 'upload-file',
-        },
-      });
-      setIsProcessing(false);
-      setProcessingProgress(0);
-      Alert.alert(
-        'Error',
-        'Failed to upload and process file. Please try again.',
-      );
-    }
-  };
-
   const handleAudioLanguageChange = (newLanguage: string) => {
     setSelectedAudioLanguage(newLanguage);
     setIsAudioLanguageModalVisible(false);
@@ -373,39 +87,6 @@ export default function YoutubeLinkScreen() {
   const handleSummaryLanguageChange = (newLanguage: string) => {
     setSelectedSummaryLanguage(newLanguage);
     setIsSummaryLanguageModalVisible(false);
-  };
-
-  // Helper function to get file extension
-  const getFileExtension = (filename: string) => {
-    return filename.split('.').pop()?.toLowerCase() || '';
-  };
-
-  // Helper function to get language name from code
-  const getLanguageName = (languageCode: string) => {
-    const SUPPORTED_LANGUAGES = {
-      'English (US)': 'en-US',
-      'English (UK)': 'en-GB',
-      Spanish: 'es-ES',
-      French: 'fr-FR',
-      German: 'de-DE',
-      Italian: 'it-IT',
-      Portuguese: 'pt-PT',
-      Dutch: 'nl-NL',
-      Hindi: 'hi-IN',
-      Japanese: 'ja-JP',
-      Korean: 'ko-KR',
-      'Chinese (Simplified)': 'zh-CN',
-      Russian: 'ru-RU',
-      Arabic: 'ar-SA',
-    };
-
-    return (
-      Object.keys(SUPPORTED_LANGUAGES).find(
-        key =>
-          SUPPORTED_LANGUAGES[key as keyof typeof SUPPORTED_LANGUAGES] ===
-          languageCode,
-      ) || 'English (US)'
-    );
   };
 
   const extractVideoId = (url: string) => {
@@ -532,6 +213,11 @@ export default function YoutubeLinkScreen() {
         note_title: noteData.title,
         video_id: videoId,
       });
+      AppEventsLogger.logEvent('note_created_from_youtube', {
+        note_id: noteData.id,
+        note_title: noteData.title,
+        video_id: videoId,
+      });
 
       setProcessingProgress(100);
 
@@ -568,7 +254,7 @@ export default function YoutubeLinkScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}>
           <Header
-            title="Youtube Notes"
+            title={t('youtube_notes')}
             titleStyle={styles.headerTitle}
             backIconStyle={styles.headerBackIcon}
             backButtonStyle={styles.headerBackButton}
@@ -578,25 +264,24 @@ export default function YoutubeLinkScreen() {
 
           <ScrollView style={styles.scrollView}>
             <View style={styles.content}>
-              <Text style={styles.description}>
-                Paste a link to a Youtube video
-              </Text>
+              <Text style={styles.description}>{t('paste_a_link')}</Text>
               <TextInput
                 style={styles.titleInput}
-                placeholder="Youtube Link (https://www.youtube.com/watch?v=...)"
+                placeholder={t('paste_a_link_placeholder')}
                 placeholderTextColor="#999"
                 maxLength={100}
                 value={youtubeUrl}
                 onChangeText={setYoutubeUrl}
               />
               <Text style={styles.descriptionFaded}>
-                Youtube Shorts, Live, private and unlisted videos are not
-                supported.
+                {t('youtube_warning')}
               </Text>
               <TouchableOpacity
                 style={styles.fileButton}
                 onPress={handleYoutubeProcess}>
-                <Text style={styles.fileButtonText}>Summarize Video</Text>
+                <Text style={styles.fileButtonText}>
+                  {t('summarize_video')}
+                </Text>
               </TouchableOpacity>
 
               {/* Display selected file */}

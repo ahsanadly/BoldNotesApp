@@ -18,6 +18,8 @@ import AuthHeader from '../components/AuthHeader';
 import * as RNLocalize from 'react-native-localize';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {usePostHog} from 'posthog-react-native';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
+import {useTranslation} from 'react-i18next';
 // import Icon from 'react-native-vector-icons/MaterialCommunityIcons';  // Commented as not needed right now
 
 type Props = {
@@ -38,22 +40,22 @@ export default function LoginScreen({navigation}: Props) {
   const dispatch = useDispatch();
   const {identifyUser} = useMarketingServiceHooks();
   const posthog = usePostHog();
-
+  const {t} = useTranslation();
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
 
     // Email validation
     if (!email) {
-      newErrors.email = 'Email is required';
+      newErrors.email = t('email_is_required');
     } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = 'Please enter a valid email';
+      newErrors.email = t('please_enter_a_valid_email');
     }
 
     // Password validation
     if (!password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = t('password_is_required');
     } else if (password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+      newErrors.password = t('password_must_be_at_least_8_characters');
     }
 
     setErrors(newErrors);
@@ -69,6 +71,9 @@ export default function LoginScreen({navigation}: Props) {
       setLoading(true);
       setErrors({});
       posthog.capture('auth_started', {
+        provider: 'email',
+      });
+      AppEventsLogger.logEvent('auth_started', {
         provider: 'email',
       });
       // Track login attempt
@@ -96,6 +101,11 @@ export default function LoginScreen({navigation}: Props) {
         const language = locales[0]?.languageTag;
         const country = RNLocalize.getCountry();
         posthog.capture('auth_completed', {
+          provider: 'email',
+          email: user.email || '',
+          signup_date: user.created_at,
+        });
+        AppEventsLogger.logEvent('auth_completed', {
           provider: 'email',
           email: user.email || '',
           signup_date: user.created_at,
@@ -137,7 +147,7 @@ export default function LoginScreen({navigation}: Props) {
       });
 
       setErrors({
-        general: error?.message || 'An error occurred during login',
+        general: error?.message || t('an_error_occurred_during_login'),
       });
     } finally {
       setLoading(false);
@@ -164,13 +174,13 @@ export default function LoginScreen({navigation}: Props) {
     <View style={styles.container}>
       <AuthHeader showBackButton={true} />
       <Text style={styles.title}>Bold Notes!</Text>
-      <Text style={styles.subtitle}>Sign in to access your notes</Text>
+      <Text style={styles.subtitle}>{t('sign_in_description')}</Text>
 
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Email</Text>
+        <Text style={styles.label}>{t('email')}</Text>
         <TextInput
           style={[styles.input, errors.email && styles.inputError]}
-          placeholder="Enter your email"
+          placeholder={t('enter_your_email')}
           value={email}
           onChangeText={handleEmailChange}
           keyboardType="email-address"
@@ -182,10 +192,10 @@ export default function LoginScreen({navigation}: Props) {
       </View>
 
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Password</Text>
+        <Text style={styles.label}>{t('password')}</Text>
         <TextInput
           style={[styles.input, errors.password && styles.inputError]}
-          placeholder="Enter your password"
+          placeholder={t('enter_your_password')}
           placeholderTextColor="#DDD"
           value={password}
           onChangeText={handlePasswordChange}
@@ -208,7 +218,7 @@ export default function LoginScreen({navigation}: Props) {
         {loading ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text style={styles.buttonText}>Login</Text>
+          <Text style={styles.buttonText}>{t('login')}</Text>
         )}
       </TouchableOpacity>
 
@@ -216,43 +226,17 @@ export default function LoginScreen({navigation}: Props) {
         style={styles.linkButton}
         onPress={() => navigation.navigate('ForgotPassword')}
         disabled={loading}>
-        <Text style={styles.linkText}>Forgot Password?</Text>
+        <Text style={styles.linkText}>{t('forgot_password')}</Text>
       </TouchableOpacity>
 
       <View style={styles.signupContainer}>
-        <Text style={styles.signupText}>Don't have an account?</Text>
+        <Text style={styles.signupText}>{t('dont_have_an_account')}</Text>
         <TouchableOpacity
           onPress={() => navigation.navigate('Signup')}
           disabled={loading}>
-          <Text style={styles.signupLink}>Sign up</Text>
+          <Text style={styles.signupLink}>{t('sign_up')}</Text>
         </TouchableOpacity>
       </View>
-
-      {/* Commented social login UI
-      <View style={styles.dividerContainer}>
-        <View style={styles.divider} />
-        <Text style={styles.dividerText}>OR</Text>
-        <View style={styles.divider} />
-      </View>
-
-      <TouchableOpacity
-        style={[styles.socialButton, styles.googleButton]}
-        onPress={() => handleSocialLogin('google')}
-        disabled={loading}>
-        <Icon name="google" size={24} color="#000" />
-        <Text style={styles.socialButtonText}>Continue with Google</Text>
-      </TouchableOpacity>
-
-      {Platform.OS === 'ios' && (
-        <TouchableOpacity
-          style={[styles.socialButton, styles.appleButton]}
-          onPress={() => handleSocialLogin('apple')}
-          disabled={loading}>
-          <Icon name="apple" size={24} color="#000" />
-          <Text style={styles.socialButtonText}>Continue with Apple</Text>
-        </TouchableOpacity>
-      )}
-      */}
     </View>
   );
 }

@@ -11,7 +11,7 @@ import {
 import GoogleIcon from '../assets/Icons/Google.png';
 import AppleIcon from '../assets/Icons/Apple.png';
 import {theme} from '../constants/THEME';
-
+import {useTranslation} from 'react-i18next';
 interface SocialLoginButtonsProps {
   onGooglePress: () => void;
   onApplePress: () => void;
@@ -27,6 +27,7 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
   loading,
   showSignUp = true,
 }) => {
+  const {t} = useTranslation();
   return (
     <View style={styles.container}>
       <TouchableOpacity
@@ -36,7 +37,7 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
         disabled={loading}>
         <Image source={GoogleIcon} style={styles.googleIcon} />
         <Text style={styles.googleButtonText}>
-          {loading ? 'Loading...' : 'Sign in with Google'}
+          {loading ? t('loading') : t('sign_in_with_google')}
         </Text>
       </TouchableOpacity>
 
@@ -48,18 +49,18 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
           disabled={loading}>
           <Image source={AppleIcon} style={styles.appleIcon} />
           <Text style={styles.appleButtonText}>
-            {loading ? 'Loading...' : 'Sign in with Apple'}
+            {loading ? t('loading') : t('sign_in_with_apple')}
           </Text>
         </TouchableOpacity>
       )}
       {showSignUp && (
         <View style={styles.signUpContainer}>
-          <Text style={styles.accountText}>Don't have an Account? </Text>
+          <Text style={styles.accountText}>{t('dont_have_an_account')}</Text>
           <TouchableOpacity
             onPress={onSignUpPress}
             disabled={loading}
             activeOpacity={0.8}>
-            <Text style={styles.signUpText}>Sign Up</Text>
+            <Text style={styles.signUpText}>{t('sign_up')}</Text>
           </TouchableOpacity>
         </View>
       )}

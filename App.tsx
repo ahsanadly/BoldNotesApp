@@ -55,6 +55,7 @@ import FolderScreen from './src/screens/FolderScreen';
 import Toast from 'react-native-toast-message';
 import {Settings as FacebookSettings} from 'react-native-fbsdk-next';
 import YoutubeLinkScreen from './src/screens/YoutubeLinkScreen';
+import './src/lib/i18n';
 
 appsFlyer.initSdk(
   {

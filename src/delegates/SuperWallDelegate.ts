@@ -9,6 +9,7 @@ import {setSubscriptionStatus} from '../store/slices/subscriptionSlice';
 import {SuperwallEventInfo} from '@superwall/react-native-superwall/lib/typescript/src/public/SuperwallEventInfo';
 import PostHog from 'posthog-react-native';
 import {POSTHOG_API_KEY, POSTHOG_HOST} from '../constants/API_KEYS';
+import {AppEventsLogger} from 'react-native';
 
 export const posthog = new PostHog(POSTHOG_API_KEY, {
   host: POSTHOG_HOST,
@@ -64,6 +65,7 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
       };
       posthog.identify(user.id);
       posthog.capture('subscription_purchased', subscriptiondata);
+      AppEventsLogger.logEvent('subscription_purchased', subscriptiondata);
       identifyUserPackage(store.getState().auth.user.id, subscriptiondata);
     }
   }

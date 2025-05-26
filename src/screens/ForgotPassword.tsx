@@ -12,6 +12,7 @@ import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
+import {useTranslation} from 'react-i18next';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -26,14 +27,14 @@ export default function ForgotPasswordScreen({navigation}: Props) {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
-
+  const {t} = useTranslation();
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
 
     if (!email) {
-      newErrors.email = 'Email is required';
+      newErrors.email = t('email_is_required');
     } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = 'Please enter a valid email';
+      newErrors.email = t('please_enter_a_valid_email');
     }
 
     setErrors(newErrors);
@@ -69,8 +70,9 @@ export default function ForgotPasswordScreen({navigation}: Props) {
 
       // Show success message
       setErrors({
-        general:
-          'Password reset instructions have been sent to your email address.',
+        general: t(
+          'password_reset_instructions_have_been_sent_to_your_email_address',
+        ),
       });
 
       // Clear form
@@ -92,7 +94,7 @@ export default function ForgotPasswordScreen({navigation}: Props) {
       });
 
       setErrors({
-        general: error?.message || 'An error occurred. Please try again.',
+        general: error?.message || t('an_error_occurred_please_try_again'),
       });
     } finally {
       setLoading(false);
@@ -109,17 +111,14 @@ export default function ForgotPasswordScreen({navigation}: Props) {
   return (
     <View style={styles.container}>
       <AuthHeader showBackButton={true} />
-      <Text style={styles.title}>Reset Password</Text>
-      <Text style={styles.subtitle}>
-        Enter your email address and we'll send you instructions to reset your
-        password.
-      </Text>
+      <Text style={styles.title}>{t('forgot_password')}</Text>
+      <Text style={styles.subtitle}>{t('reset_password_description')}</Text>
 
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Email</Text>
+        <Text style={styles.label}>{t('email')}</Text>
         <TextInput
           style={[styles.input, errors.email && styles.inputError]}
-          placeholder="Enter your email"
+          placeholder={t('enter_your_email')}
           value={email}
           onChangeText={handleEmailChange}
           keyboardType="email-address"
@@ -147,7 +146,7 @@ export default function ForgotPasswordScreen({navigation}: Props) {
         {loading ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text style={styles.buttonText}>Send Reset Instructions</Text>
+          <Text style={styles.buttonText}>{t('send_reset_link')}</Text>
         )}
       </TouchableOpacity>
 
@@ -155,7 +154,7 @@ export default function ForgotPasswordScreen({navigation}: Props) {
         style={styles.linkButton}
         onPress={() => navigation.goBack()}
         disabled={loading}>
-        <Text style={styles.linkText}>Back to Login</Text>
+        <Text style={styles.linkText}>{t('back_to_login')}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -233,6 +232,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     fontFamily: 'Manrope',
+    textAlign: 'center',
   },
   linkButton: {
     marginTop: 20,

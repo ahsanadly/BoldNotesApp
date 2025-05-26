@@ -25,6 +25,7 @@ import {generateSummary} from '../utils/generateGeminiSummary';
 import {transcribeText} from '../utils/transcriptionGenerator';
 import {incrementNoteCount} from '../lib/notes.counthelper';
 import type {RootState} from '../store';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
 
 import Header from '../components/Header';
 import ProcessingLoader from '../components/ProcessingLoader';
@@ -33,6 +34,7 @@ import {FONTS} from '../constants/fonts';
 // Import language selector component
 import LanguageSelector from '../components/LanguageSelector';
 import {theme} from '../constants/THEME';
+import {useTranslation} from 'react-i18next';
 
 export default function FileUploadScreen() {
   const dispatch = useDispatch();
@@ -104,6 +106,10 @@ export default function FileUploadScreen() {
         fileUri: destPath,
       });
       posthog.capture('file_selected', {
+        fileType: result[0].type,
+        fileSize: result[0].size,
+      });
+      AppEventsLogger.logEvent('file_selected', {
         fileType: result[0].type,
         fileSize: result[0].size,
       });
@@ -226,9 +232,18 @@ export default function FileUploadScreen() {
             statusCode: storageError.statusCode,
             fileSize: fileStats.size,
           });
+          AppEventsLogger.logEvent('audio_upload_failed', {
+            error: storageError.message,
+            statusCode: storageError.statusCode,
+            fileSize: fileStats.size,
+          });
           throw storageError;
         }
         posthog.capture('audio_file_size', {
+          size_kb: fileStats.size / 1024,
+          file_name: selectedFile.name,
+        });
+        AppEventsLogger.logEvent('audio_file_size', {
           size_kb: fileStats.size / 1024,
           file_name: selectedFile.name,
         });
@@ -239,6 +254,9 @@ export default function FileUploadScreen() {
           .getPublicUrl(fileName);
 
         posthog.capture('audio_upload_success', {
+          url: publicURL.publicUrl,
+        });
+        AppEventsLogger.logEvent('audio_upload_success', {
           url: publicURL.publicUrl,
         });
 
@@ -332,6 +350,11 @@ export default function FileUploadScreen() {
           note_title: noteData.title,
           has_audio: !!audioPublicUrl,
         });
+        AppEventsLogger.logEvent('note_created_from_upload', {
+          note_id: noteData.id,
+          note_title: noteData.title,
+          has_audio: !!audioPublicUrl,
+        });
 
         setProcessingProgress(100);
 
@@ -410,6 +433,8 @@ export default function FileUploadScreen() {
     );
   };
 
+  const {t} = useTranslation();
+
   return (
     <>
       {isProcessing ? (
@@ -424,7 +449,7 @@ export default function FileUploadScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}>
           <Header
-            title="Upload a file"
+            title={t('upload_a_file')}
             titleStyle={styles.headerTitle}
             backIconStyle={styles.headerBackIcon}
             backButtonStyle={styles.headerBackButton}
@@ -434,15 +459,13 @@ export default function FileUploadScreen() {
 
           <ScrollView style={styles.scrollView}>
             <View style={styles.content}>
-              <Text style={styles.description}>
-                Select a video or audio file for transcript and notes.
-              </Text>
+              <Text style={styles.description}>{t('select_an_audio')}</Text>
 
               {/* Audio Language Selector */}
               <TouchableOpacity
                 style={styles.languageSelector}
                 onPress={() => setIsAudioLanguageModalVisible(true)}>
-                <Text style={styles.languageLabel}>Audio Language</Text>
+                <Text style={styles.languageLabel}>{t('audio_language')}</Text>
                 <View style={styles.languageValueContainer}>
                   <Text style={styles.languageValue}>
                     {getLanguageName(selectedAudioLanguage)}
@@ -455,7 +478,9 @@ export default function FileUploadScreen() {
               <TouchableOpacity
                 style={styles.languageSelector}
                 onPress={() => setIsSummaryLanguageModalVisible(true)}>
-                <Text style={styles.languageLabel}>Summary Language</Text>
+                <Text style={styles.languageLabel}>
+                  {t('summary_language')}
+                </Text>
                 <View style={styles.languageValueContainer}>
                   <Text style={styles.languageValue}>
                     {getLanguageName(selectedSummaryLanguage)}
@@ -467,7 +492,7 @@ export default function FileUploadScreen() {
               {/* File Selection */}
               <TextInput
                 style={styles.titleInput}
-                placeholder="Add a title for your note (optional)"
+                placeholder={t('add_a_title')}
                 placeholderTextColor="#999"
                 maxLength={50}
                 value={customTitle}
@@ -476,7 +501,7 @@ export default function FileUploadScreen() {
               <TouchableOpacity
                 style={styles.fileButton}
                 onPress={handleSelectFile}>
-                <Text style={styles.fileButtonText}>Select file</Text>
+                <Text style={styles.fileButtonText}>{t('select_file')}</Text>
               </TouchableOpacity>
 
               {/* Display selected file */}

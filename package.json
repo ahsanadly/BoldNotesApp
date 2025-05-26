@@ -1,6 +1,6 @@
 {
   "name": "boldnotes",
-  "version": "1.6.68",
+  "version": "1.6.70",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
@@ -30,9 +30,12 @@
     "axios": "^1.8.4",
     "base64-arraybuffer": "^1.0.2",
     "customerio-reactnative": "^4.2.4",
+    "i18next": "^25.2.0",
+    "lottie-react-native": "^7.2.2",
     "moment": "^2.30.1",
     "posthog-react-native": "^3.13.0",
     "react": "19.0.0",
+    "react-i18next": "^15.5.1",
     "react-native": "0.78.1",
     "react-native-app-auth": "^8.0.2",
     "react-native-appsflyer": "^6.16.2",

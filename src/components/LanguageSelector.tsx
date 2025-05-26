@@ -1,33 +1,97 @@
-import React, {useState, useEffect} from 'react';
+import React, {useState} from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
-  FlatList,
   Modal,
   StyleSheet,
   TextInput,
+  ScrollView,
 } from 'react-native';
+import {useTranslation} from 'react-i18next';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {SUPPORTED_LANGUAGES} from '../constants/languages';
+import {languages} from '../lib/i18n';
 
 interface LanguageSelectorProps {
   onSelectLanguage: (language: string) => void;
   currentLanguage: string;
   isModalVisible: boolean;
   onCloseModal: () => void;
+  isAppLanguage?: boolean;
 }
+
+type AppLanguage = {
+  code: string;
+  name: string;
+  nativeName: string;
+};
 
 const LanguageSelector = ({
   onSelectLanguage,
-  currentLanguage = 'en-US',
+  currentLanguage,
   isModalVisible,
   onCloseModal,
+  isAppLanguage = false,
 }: LanguageSelectorProps) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const {t, i18n} = useTranslation();
 
-  const filteredLanguages = Object.keys(SUPPORTED_LANGUAGES).filter(language =>
-    language.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  const filteredLanguages = isAppLanguage
+    ? languages.filter(
+        language =>
+          language.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          language.nativeName.toLowerCase().includes(searchQuery.toLowerCase()),
+      )
+    : Object.keys(SUPPORTED_LANGUAGES).filter(language =>
+        language.toLowerCase().includes(searchQuery.toLowerCase()),
+      );
+
+  const handleLanguageSelect = (language: string | AppLanguage) => {
+    if (isAppLanguage) {
+      const appLanguage = language as AppLanguage;
+      i18n.changeLanguage(appLanguage.code);
+      onSelectLanguage(appLanguage.code);
+    } else {
+      const langKey = language as string;
+      onSelectLanguage(
+        SUPPORTED_LANGUAGES[langKey as keyof typeof SUPPORTED_LANGUAGES],
+      );
+    }
+    onCloseModal();
+  };
+
+  const renderLanguageItem = (language: string | AppLanguage) => {
+    if (isAppLanguage) {
+      const appLanguage = language as AppLanguage;
+      return (
+        <TouchableOpacity
+          key={appLanguage.code}
+          style={[
+            styles.languageOption,
+            i18n.language === appLanguage.code && styles.selectedLanguage,
+          ]}
+          onPress={() => handleLanguageSelect(appLanguage)}>
+          <Text style={styles.languageName}>{appLanguage.nativeName}</Text>
+          <Text style={styles.languageNameEnglish}>({appLanguage.name})</Text>
+        </TouchableOpacity>
+      );
+    } else {
+      const langKey = language as string;
+      return (
+        <TouchableOpacity
+          key={langKey}
+          style={[
+            styles.languageOption,
+            SUPPORTED_LANGUAGES[langKey as keyof typeof SUPPORTED_LANGUAGES] ===
+              currentLanguage && styles.selectedLanguage,
+          ]}
+          onPress={() => handleLanguageSelect(langKey)}>
+          <Text style={styles.languageName}>{langKey}</Text>
+        </TouchableOpacity>
+      );
+    }
+  };
 
   return (
     <Modal
@@ -37,48 +101,26 @@ const LanguageSelector = ({
       onRequestClose={onCloseModal}>
       <View style={styles.modalContainer}>
         <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>Select Language</Text>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>{t('select_language')}</Text>
+            <TouchableOpacity onPress={onCloseModal} style={styles.closeButton}>
+              <Icon name="close" size={24} color="#000" />
+            </TouchableOpacity>
+          </View>
 
           <View style={styles.searchContainer}>
             <TextInput
               style={styles.searchInput}
-              placeholder="Search languages..."
+              placeholder={t('search_language')}
               value={searchQuery}
               onChangeText={setSearchQuery}
               clearButtonMode="while-editing"
             />
           </View>
 
-          <FlatList
-            data={filteredLanguages}
-            keyExtractor={item => item}
-            renderItem={({item}) => (
-              <TouchableOpacity
-                style={styles.languageItem}
-                onPress={() => {
-                  onSelectLanguage(
-                    SUPPORTED_LANGUAGES[
-                      item as keyof typeof SUPPORTED_LANGUAGES
-                    ],
-                  );
-                  onCloseModal();
-                }}>
-                <Text
-                  style={[
-                    styles.languageText,
-                    SUPPORTED_LANGUAGES[
-                      item as keyof typeof SUPPORTED_LANGUAGES
-                    ] === currentLanguage && styles.selectedLanguage,
-                  ]}>
-                  {item}
-                </Text>
-              </TouchableOpacity>
-            )}
-          />
-
-          <TouchableOpacity style={styles.closeButton} onPress={onCloseModal}>
-            <Text style={styles.closeButtonText}>Close</Text>
-          </TouchableOpacity>
+          <ScrollView style={styles.languageList}>
+            {filteredLanguages.map(language => renderLanguageItem(language))}
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -88,63 +130,67 @@ const LanguageSelector = ({
 const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
   modalContent: {
-    width: '80%',
-    maxHeight: '70%',
     backgroundColor: 'white',
-    borderRadius: 12,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 2},
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingBottom: 20,
+    maxHeight: '80%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
   },
   modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 15,
-    textAlign: 'center',
-  },
-  languageItem: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-  },
-  languageText: {
-    fontSize: 16,
-  },
-  selectedLanguage: {
-    fontWeight: 'bold',
-    color: '#4CAF50',
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#000',
   },
   closeButton: {
-    marginTop: 15,
-    padding: 12,
-    backgroundColor: '#4CAF50',
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  closeButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
+    padding: 4,
   },
   searchContainer: {
-    marginBottom: 15,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 8,
-    backgroundColor: '#f9f9f9',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
   },
   searchInput: {
     height: 40,
-    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#DCDFE4',
+    borderRadius: 8,
+    paddingHorizontal: 16,
     fontSize: 16,
+  },
+  languageList: {
+    maxHeight: 400,
+  },
+  languageOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  selectedLanguage: {
+    backgroundColor: '#f0f0f0',
+  },
+  languageName: {
+    fontSize: 16,
+    color: '#000',
+  },
+  languageNameEnglish: {
+    fontSize: 14,
+    color: '#666',
   },
 });
 

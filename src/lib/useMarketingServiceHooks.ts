@@ -38,6 +38,12 @@ export const identifyUserSuperwall = (
     plan: attributes?.plan,
   });
   CustomerIO.identify({userId, traits: attributes});
+  AppEventsLogger.setUserData({
+    subscription_status: attributes?.subscription_status,
+    subscription_type: attributes?.subscription_type,
+    plan: attributes?.plan,
+    ...attributes,
+  });
 };
 
 export const identifyUserPackage = async (

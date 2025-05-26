@@ -16,6 +16,8 @@ import {supabase} from '../lib/supabase';
 import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
+import {useTranslation} from 'react-i18next';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -52,22 +54,22 @@ export default function SignupScreen({navigation}: Props) {
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [verificationSent, setVerificationSent] = useState(false);
   const posthog = usePostHog();
-
+  const {t} = useTranslation();
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
 
     // Email validation
     if (!email) {
-      newErrors.email = 'Email is required';
+      newErrors.email = t('email_is_required');
     } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = 'Please enter a valid email';
+      newErrors.email = t('please_enter_a_valid_email');
     }
 
     // Password validation
     if (!password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = t('password_is_required');
     } else if (password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+      newErrors.password = t('password_must_be_at_least_8_characters');
     }
 
     setErrors(newErrors);
@@ -95,6 +97,9 @@ export default function SignupScreen({navigation}: Props) {
       posthog.capture('signup_started', {
         email: email.toLowerCase(),
       });
+      AppEventsLogger.logEvent('signup_started', {
+        email: email.toLowerCase(),
+      });
       const {error} = await supabase.auth.signUp({
         email,
         password,
@@ -107,6 +112,9 @@ export default function SignupScreen({navigation}: Props) {
       // Show verification message
       setVerificationSent(true);
       posthog.capture('signup_completed', {
+        email: email.toLowerCase(),
+      });
+      AppEventsLogger.logEvent('signup_completed', {
         email: email.toLowerCase(),
       });
       // Navigate to login after 3 seconds
@@ -129,9 +137,11 @@ export default function SignupScreen({navigation}: Props) {
       posthog.capture('signup_error', {
         error: error.message,
       });
-
+      AppEventsLogger.logEvent('signup_error', {
+        error: error.message,
+      });
       setErrors({
-        general: error?.message || 'An error occurred during signup',
+        general: error?.message || t('an_error_occurred_during_signup'),
       });
     } finally {
       setLoading(false);
@@ -163,12 +173,10 @@ export default function SignupScreen({navigation}: Props) {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.formContainer}>
           <Text style={styles.title}>
-            {verificationSent ? 'Verify Your Email' : 'Create Account'}
+            {verificationSent ? t('verify_your_email') : t('create_account')}
           </Text>
           {!verificationSent && (
-            <Text style={styles.subtitle}>
-              Sign up to start recording and summarizing your notes
-            </Text>
+            <Text style={styles.subtitle}>{t('sign_up_description')}</Text>
           )}
 
           {verificationSent ? (
@@ -176,11 +184,8 @@ export default function SignupScreen({navigation}: Props) {
               <View style={styles.verificationContainer}>
                 <Text style={styles.verificationTitle}>{email}</Text>
                 <Text style={styles.verificationText}>
-                  Please check your inbox and verify your account.
+                  {t('check_your_inbox')}
                 </Text>
-                {/* <Text style={styles.redirectText}>
-                Redirecting to login in a moment...
-              </Text> */}
               </View>
               <TouchableOpacity
                 style={styles.margin20}
@@ -191,10 +196,10 @@ export default function SignupScreen({navigation}: Props) {
           ) : (
             <>
               <View style={styles.inputContainer}>
-                <Text style={styles.label}>Email</Text>
+                <Text style={styles.label}>{t('email')}</Text>
                 <TextInput
                   style={[styles.input, errors.email && styles.inputError]}
-                  placeholder="Enter your email"
+                  placeholder={t('enter_your_email')}
                   value={email}
                   onChangeText={handleEmailChange}
                   keyboardType="email-address"
@@ -207,10 +212,10 @@ export default function SignupScreen({navigation}: Props) {
               </View>
 
               <View style={styles.inputContainer}>
-                <Text style={styles.label}>Password</Text>
+                <Text style={styles.label}>{t('password')}</Text>
                 <TextInput
                   style={[styles.input, errors.password && styles.inputError]}
-                  placeholder="Enter your password"
+                  placeholder={t('enter_your_password')}
                   value={password}
                   onChangeText={handlePasswordChange}
                   secureTextEntry
@@ -232,15 +237,17 @@ export default function SignupScreen({navigation}: Props) {
                 {loading ? (
                   <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <Text style={styles.buttonText}>Sign Up</Text>
+                  <Text style={styles.buttonText}>{t('sign_up')}</Text>
                 )}
               </TouchableOpacity>
 
               <View style={styles.loginContainer}>
-                <Text style={styles.loginText}>Already have an account?</Text>
+                <Text style={styles.loginText}>
+                  {t('already_have_an_account')}
+                </Text>
                 <TouchableOpacity
                   onPress={() => navigation.navigate('Login' as never)}>
-                  <Text style={styles.loginLink}>Login</Text>
+                  <Text style={styles.loginLink}>{t('login')}</Text>
                 </TouchableOpacity>
               </View>
             </>

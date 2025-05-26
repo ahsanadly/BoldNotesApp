@@ -53,7 +53,9 @@ import * as Sentry from '@sentry/react-native';
 import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
 import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 import {CustomerIO} from 'customerio-reactnative';
-
+import LottieView from 'lottie-react-native';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
+import {useTranslation} from 'react-i18next';
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
 }
@@ -71,6 +73,7 @@ export default function RecordingScreen({
   );
 
   const posthog = usePostHog();
+  const {t} = useTranslation();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -235,10 +238,7 @@ export default function RecordingScreen({
         transcriptArray.length === 0 &&
         (!savedTranscript || savedTranscript.trim() === '')
       ) {
-        Alert.alert(
-          'No Speech Detected',
-          'No speech was detected during the recording. Please try again.',
-        );
+        Alert.alert(t('no_speech_detected'), t('no_speech_detected_message'));
         dispatch(clearTranscript());
         return;
       }
@@ -324,9 +324,18 @@ export default function RecordingScreen({
                 statusCode: storageError.statusCode,
                 fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
               });
+              AppEventsLogger.logEvent('audio_upload_failed', {
+                error: storageError.message,
+                statusCode: storageError.statusCode,
+                fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
+              });
               throw storageError; // Throw to trigger local saving
             } else {
               posthog.capture('audio_file_size', {
+                size_kb: fileStats.size / 1024,
+                duration_seconds: recordingDuration,
+              });
+              AppEventsLogger.logEvent('audio_file_size', {
                 size_kb: fileStats.size / 1024,
                 duration_seconds: recordingDuration,
               });
@@ -334,6 +343,9 @@ export default function RecordingScreen({
                 .from('audio-recordings')
                 .getPublicUrl(fileName);
               posthog.capture('audio_upload_success', {
+                url: publicURL.publicUrl,
+              });
+              AppEventsLogger.logEvent('audio_upload_success', {
                 url: publicURL.publicUrl,
               });
               audioPublicUrl = publicURL.publicUrl;
@@ -350,6 +362,10 @@ export default function RecordingScreen({
               },
             });
             posthog.capture('audio_upload_failed', {
+              error: uploadError.message,
+              fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
+            });
+            AppEventsLogger.logEvent('audio_upload_failed', {
               error: uploadError.message,
               fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
             });
@@ -528,24 +544,24 @@ export default function RecordingScreen({
             note_id: noteId,
             error_type: error?.message,
           });
+          AppEventsLogger.logEvent('note_saved_locally', {
+            note_id: noteId,
+            error_type: error?.message,
+          });
 
           setIsProcessing(false);
           setProcessingProgress(0);
 
-          Alert.alert(
-            'Connection Issue',
-            'Your note has been saved locally. You can sync it later when your connection improves.',
-            [
-              {
-                text: 'OK',
-                onPress: () => {
-                  dispatch(updateTranscript(''));
-                  dispatch(clearTranscript());
-                  navigation.goBack();
-                },
+          Alert.alert(t('connection_issue'), t('note_saved_locally_message'), [
+            {
+              text: t('ok'),
+              onPress: () => {
+                dispatch(updateTranscript(''));
+                dispatch(clearTranscript());
+                navigation.goBack();
               },
-            ],
-          );
+            },
+          ]);
         } catch (localSaveError) {
           console.error('Error saving locally:', localSaveError);
           Sentry.captureException(localSaveError, {
@@ -564,40 +580,38 @@ export default function RecordingScreen({
   };
 
   const handleCancel = async () => {
-    Alert.alert(
-      'Cancel Recording',
-      'Are you sure you want to cancel this recording? All recorded content will be lost.',
-      [
-        {
-          text: 'No, Continue',
-          style: 'cancel',
-        },
-        {
-          text: 'Yes, Cancel',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              if (recording) {
-                setRecording(false);
-                audioRecorderPlayer.removeRecordBackListener();
-                await audioRecorderPlayer.stopRecorder();
-                await stopSpeechToText();
-              }
-              dispatch(updateTranscript(''));
-              dispatch(clearTranscript());
-              posthog.capture('recording_cancelled', {
-                duration: recordingDuration,
-              });
-
-              // Navigate back
-              navigation.goBack();
-            } catch (error) {
-              console.error('Error cancelling recording:', error);
+    Alert.alert(t('cancel_recording'), t('cancel_recording_message'), [
+      {
+        text: t('no_continue'),
+        style: 'cancel',
+      },
+      {
+        text: t('yes_cancel'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            if (recording) {
+              setRecording(false);
+              audioRecorderPlayer.removeRecordBackListener();
+              await audioRecorderPlayer.stopRecorder();
+              await stopSpeechToText();
             }
-          },
+            dispatch(updateTranscript(''));
+            dispatch(clearTranscript());
+            posthog.capture('recording_cancelled', {
+              duration: recordingDuration,
+            });
+            AppEventsLogger.logEvent('recording_cancelled', {
+              duration: recordingDuration,
+            });
+            // Navigate back
+            navigation.goBack();
+          } catch (error) {
+            console.error('Error cancelling recording:', error);
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   // Update the handlePauseResume function
@@ -610,6 +624,9 @@ export default function RecordingScreen({
           await audioRecorderPlayer.resumeRecorder();
           await startSpeechToText();
           posthog.capture('recording_resumed', {
+            duration: recordingDuration,
+          });
+          AppEventsLogger.logEvent('recording_resumed', {
             duration: recordingDuration,
           });
         } catch (error) {
@@ -641,6 +658,9 @@ export default function RecordingScreen({
 
           console.log('Recording paused');
           posthog.capture('recording_paused', {
+            duration: recordingDuration,
+          });
+          AppEventsLogger.logEvent('recording_paused', {
             duration: recordingDuration,
           });
         } catch (error) {
@@ -680,13 +700,16 @@ export default function RecordingScreen({
             showRightComponent={false}
           />
 
-          {/* Add test button in development mode */}
-          {/* <TouchableOpacity style={styles.testButton} onPress={testLocalSaving}>
-            <Text style={styles.testButtonText}>Test Local Save</Text>
-          </TouchableOpacity> */}
+          {/* Replace the Ripple component with Lottie animation */}
           {appState === 'active' && (
-            <View style={styles.rippleContainer}>
-              <Ripple isActive={recording && !paused} />
+            <View style={styles.animationContainer}>
+              <LottieView
+                source={require('../assets/Animations/VoiceRecording.json')}
+                autoPlay
+                loop
+                style={styles.lottieAnimation}
+                speed={1}
+              />
             </View>
           )}
 
@@ -696,7 +719,7 @@ export default function RecordingScreen({
               {showTitleInput ? (
                 <TextInput
                   style={styles.headingInput}
-                  placeholder="Add a title for your recording..."
+                  placeholder={t('add_a_title')}
                   placeholderTextColor="#999"
                   maxLength={50}
                   value={customTitle}
@@ -713,7 +736,7 @@ export default function RecordingScreen({
                   onPress={() => setShowTitleInput(true)}
                   style={styles.titleButton}>
                   <Text style={styles.titleButtonText}>
-                    {customTitle || 'Click to add title'}
+                    {customTitle || t('click_to_add_title')}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -734,7 +757,7 @@ export default function RecordingScreen({
                   {transcriptArray.length > 0 && savedTranscript ? '\n' : ''}
                   {savedTranscript ||
                     (transcriptArray.length === 0
-                      ? 'Your transcription will appear here as you speak...'
+                      ? t('transcription_appears_here')
                       : '')}
                 </Text>
               </ScrollView>
@@ -766,7 +789,7 @@ export default function RecordingScreen({
               onPress={handleCancel}
               disabled={isProcessing}>
               <Image source={CloseIcon} style={styles.buttonIcon} />
-              <Text style={styles.cancelButtonText}>Cancel</Text>
+              <Text style={styles.cancelButtonText}>{t('cancel')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -774,7 +797,7 @@ export default function RecordingScreen({
               onPress={handleRecord}
               disabled={isProcessing}>
               <Image source={DownloadIcon} style={styles.buttonIcon} />
-              <Text style={styles.saveButtonText}>Save</Text>
+              <Text style={styles.saveButtonText}>{t('save')}</Text>
             </TouchableOpacity>
           </View>
         </ImageBackground>
@@ -1024,6 +1047,20 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.MEDIUM,
     fontSize: 18,
     color: theme.colors.primary,
+  },
+  animationContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: -400,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 0,
+  },
+  lottieAnimation: {
+    width: 350, // Adjust size as needed
+    height: 300, // Adjust size as needed
   },
 });
 
