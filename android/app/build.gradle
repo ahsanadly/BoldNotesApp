@@ -91,7 +91,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 85
-        versionName "1.6.70"
+        versionName "1.6.72"
     }
     signingConfigs {
         debug {

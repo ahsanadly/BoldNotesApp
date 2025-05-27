@@ -84,7 +84,7 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#4CAF50', // Green background as shown in screenshot
+    backgroundColor: theme.colors.primary, // Green background as shown in screenshot
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 60,

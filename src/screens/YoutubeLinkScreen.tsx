@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   uploadButton: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: theme.colors.primary,
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',

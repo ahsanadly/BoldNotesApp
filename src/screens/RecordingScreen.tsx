@@ -56,6 +56,10 @@ import {CustomerIO} from 'customerio-reactnative';
 import LottieView from 'lottie-react-native';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {useTranslation} from 'react-i18next';
+import LogoHeader from '../components/Header/LogoHeader';
+import StartRecording from '../assets/Icons/Record.png';
+import PauseRecording from '../assets/Icons/Pause.png';
+import RecordingSettingsBar from '../components/RecordingSettingsBar';
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
 }
@@ -89,6 +93,7 @@ export default function RecordingScreen({
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
   const [recordingDuration, setRecordingDuration] = useState(0);
+  const [milliseconds, setMilliseconds] = useState(0);
   const [customTitle, setCustomTitle] = useState('');
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
@@ -99,7 +104,9 @@ export default function RecordingScreen({
   const language = useSelector((state: RootState) => state.settings.language);
   const isPausedRef = React.useRef(false);
   const [showTitleInput, setShowTitleInput] = useState(false);
-
+  const showAppLogo = useSelector(
+    (state: RootState) => state.settings.showAppLogo,
+  );
   const [processingSteps, setProcessingSteps] = useState([
     {label: 'Processing Your Recording', completed: false, current: true},
     {label: 'Creating Transcript', completed: false, current: false},
@@ -683,6 +690,26 @@ export default function RecordingScreen({
     return () => sub.remove();
   }, []);
 
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (recording) {
+      interval = setInterval(() => {
+        setMilliseconds(prev => (prev + 1) % 100);
+      }, 10); // Update every 10ms for smooth animation
+    }
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [recording]);
+
+  useEffect(() => {
+    if (!recording) {
+      setMilliseconds(0);
+    }
+  }, [recording]);
+
   return (
     <>
       {isProcessing ? (
@@ -692,29 +719,37 @@ export default function RecordingScreen({
           subMessage="You can leave the app open, we will notify you when the analysis is done"
         />
       ) : (
-        <ImageBackground source={RecordingBackground} style={styles.container}>
+        <View style={styles.container}>
           <Header
             title="Bold Notes - AI"
             onBackPress={() => handleCancel()}
             disabled={isProcessing}
             showRightComponent={false}
+            middleContent={<LogoHeader showLogo={showAppLogo} />}
           />
+          <View style={styles.timerContainer}>
+            <Text style={styles.timerText}>
+              {formatTime(recordingDuration)}
+            </Text>
+          </View>
 
-          {/* Replace the Ripple component with Lottie animation */}
-          {appState === 'active' && (
-            <View style={styles.animationContainer}>
-              <LottieView
-                source={require('../assets/Animations/VoiceRecording.json')}
-                autoPlay
-                loop
-                style={styles.lottieAnimation}
-                speed={1}
+          <TouchableOpacity
+            style={styles.startRecordingContainer}
+            onPress={() => handlePauseResume()}
+            activeOpacity={0.5}>
+            <View style={styles.startRecordingContainerInner}>
+              <Image
+                source={paused ? StartRecording : PauseRecording}
+                style={styles.startRecording}
               />
             </View>
-          )}
+          </TouchableOpacity>
 
-          {/* Transcription Card - now with fixed height and centered */}
-          <View style={styles.transcriptionCardContainer}>
+          <Text style={styles.tapToPauseRecording}>
+            {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
+          </Text>
+
+          {/* <View style={styles.transcriptionCardContainer}>
             <View style={styles.transcriptionCard}>
               {showTitleInput ? (
                 <TextInput
@@ -762,45 +797,22 @@ export default function RecordingScreen({
                 </Text>
               </ScrollView>
             </View>
-          </View>
+          </View> */}
 
-          {/* Timer display with pause/play button */}
-          <View style={styles.timerContainer}>
-            <Text style={styles.timerText}>
-              {formatTime(recordingDuration)}
-            </Text>
-            <TouchableOpacity
-              style={styles.pausePlayButton}
-              onPress={handlePauseResume}
-              disabled={isProcessing}>
-              <View style={styles.pausePlayButtonInner}>
-                {paused ? (
-                  <Text style={styles.pausePlayIcon}>▶</Text>
-                ) : (
-                  <Text style={styles.pausePlayIcon}>❚❚</Text>
-                )}
-              </View>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.bottomContainer}>
-            <TouchableOpacity
-              style={styles.cancelButton}
-              onPress={handleCancel}
-              disabled={isProcessing}>
-              <Image source={CloseIcon} style={styles.buttonIcon} />
-              <Text style={styles.cancelButtonText}>{t('cancel')}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.saveButton}
-              onPress={handleRecord}
-              disabled={isProcessing}>
-              <Image source={DownloadIcon} style={styles.buttonIcon} />
-              <Text style={styles.saveButtonText}>{t('save')}</Text>
-            </TouchableOpacity>
-          </View>
-        </ImageBackground>
+          {paused ? (
+            <View style={styles.bottomContainer}>
+              <TouchableOpacity
+                style={styles.saveButton}
+                onPress={handleRecord}
+                disabled={isProcessing}>
+                <Image source={DownloadIcon} style={styles.buttonIcon} />
+                <Text style={styles.saveButtonText}>{t('save')}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <RecordingSettingsBar />
+          )}
+        </View>
       )}
     </>
   );
@@ -810,6 +822,45 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
+  },
+  startRecordingContainer: {
+    marginTop: 50,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFF',
+    padding: 10,
+    borderRadius: 1000,
+    width: 115,
+    height: 115,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 0,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4.84,
+  },
+  tapToPauseRecording: {
+    fontSize: 14,
+    color: '#B7B7BA',
+    fontFamily: FONTS.MANROPE.BOLD,
+    textAlign: 'center',
+    marginTop: 40,
+  },
+  startRecordingContainerInner: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#64CDFF',
+    borderRadius: 1000,
+    width: 92,
+    height: 92,
+    borderWidth: 3,
+    borderColor: 'rgba(0, 17, 2, 0.16)',
+  },
+  startRecording: {
+    width: 27,
+    height: 42,
   },
   header: {
     flexDirection: 'row',
@@ -891,16 +942,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   timerContainer: {
-    position: 'absolute',
-    bottom: 140,
+    marginTop: 50,
     flexDirection: 'row',
     alignSelf: 'center',
     alignItems: 'center',
     gap: 20,
   },
   timerText: {
-    fontSize: 32,
-    color: '#FFFFFF',
+    fontSize: 42,
+    color: '#64CDFF',
     fontFamily: FONTS.MANROPE.BOLD,
   },
   bottomContainer: {
@@ -930,17 +980,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#0DEA26',
     paddingVertical: 15,
     paddingHorizontal: 25,
     flex: 1,
-    borderRadius: 20,
+    borderRadius: 2000,
+    borderColor: 'rgba(0, 0, 0, 0.16)',
+    borderWidth: 1,
   },
   buttonIcon: {
-    width: 24,
-    height: 24,
-    marginRight: 8,
-    tintColor: '#FFFFFF',
+    width: 17,
+    height: 17,
+    marginRight: 10,
+    tintColor: '#051D2B',
   },
   cancelButtonText: {
     color: '#FFFFFF',
@@ -948,8 +1000,8 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.MEDIUM,
   },
   saveButtonText: {
-    color: '#FFFFFF',
-    fontSize: 18,
+    color: '#051D2B',
+    fontSize: 16,
     fontFamily: FONTS.MANROPE.MEDIUM,
   },
   transcriptionCardContainer: {
@@ -1064,9 +1116,11 @@ const styles = StyleSheet.create({
   },
 });
 
-// Helper function to format time (MM:SS)
+// Helper function to format time (MM:SS.ms)
 const formatTime = (seconds: number) => {
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = Math.floor(seconds % 60);
-  return `${minutes}:${remainingSeconds < 10 ? '0' : ''}${remainingSeconds}`;
+  return `${minutes.toString().padStart(2, '0')}:${remainingSeconds
+    .toString()
+    .padStart(2, '0')}`;
 };

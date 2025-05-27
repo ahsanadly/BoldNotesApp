@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Manrope',
   },
   successText: {
-    color: '#4CAF50',
+    color: theme.colors.primary,
   },
   generalError: {
     color: '#ff4444',

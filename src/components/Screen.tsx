@@ -22,7 +22,7 @@ const Screen: React.FC<ScreenProps> = ({
     <Container style={[styles.container, style]} {...props}>
       <StatusBar backgroundColor="#FEFEFE" barStyle="dark-content" />
 
-      {useGradient && (
+      {/* {useGradient && (
         <LinearGradient
           colors={[
             'rgba(240, 255, 105, 0.1)', // Yellow at 10% opacity
@@ -33,7 +33,7 @@ const Screen: React.FC<ScreenProps> = ({
           end={{x: 0, y: 1}} // bottom-left
           style={styles.backgroundGradient}
         />
-      )}
+      )} */}
       {/* <RevenueCatUI.Paywall
         onDismiss={() => {
           // Dismiss the paywall, i.e. remove the view, navigate to another screen, etc.

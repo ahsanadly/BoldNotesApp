@@ -10,8 +10,8 @@ import {
   ImageStyle,
 } from 'react-native';
 import {FONTS} from '../../constants/fonts';
-import BackIcon from '../../assets/Icons/Back.png';
 import ShareIcon from '../../assets/Icons/Share.png';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 interface HeaderProps {
   title: string;
@@ -26,6 +26,7 @@ interface HeaderProps {
   showBackButton?: boolean;
   backIcon?: any; // For custom back icon
   showRightComponent?: boolean;
+  middleContent?: React.ReactNode;
 }
 
 const Header: React.FC<HeaderProps> = ({
@@ -39,8 +40,8 @@ const Header: React.FC<HeaderProps> = ({
   backButtonStyle,
   backIconStyle,
   showBackButton = true,
-  backIcon = BackIcon,
   showRightComponent = false,
+  middleContent,
 }) => {
   return (
     <View style={[styles.header, containerStyle]}>
@@ -50,16 +51,20 @@ const Header: React.FC<HeaderProps> = ({
             onPress={onBackPress}
             style={[styles.backButton, backButtonStyle]}
             disabled={disabled}>
-            <Image source={backIcon} style={[styles.backIcon, backIconStyle]} />
+            <Icon name="chevron-left" size={30} color="#051D2B" />
           </TouchableOpacity>
         ) : (
           <View style={styles.headerSpacer} />
         )}
       </View>
 
-      <View style={styles.titleContainer}>
-        <Text style={[styles.headerTitle, titleStyle]}>{title}</Text>
-      </View>
+      {middleContent ? (
+        middleContent
+      ) : (
+        <View style={styles.titleContainer}>
+          <Text style={[styles.headerTitle, titleStyle]}>{title}</Text>
+        </View>
+      )}
 
       <View style={styles.rightContainer}>
         {showRightComponent ? (

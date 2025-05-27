@@ -55,7 +55,7 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
       )}
       {showSignUp && (
         <View style={styles.signUpContainer}>
-          <Text style={styles.accountText}>{t('dont_have_an_account')}</Text>
+          <Text style={styles.accountText}>{t('dont_have_an_account')} </Text>
           <TouchableOpacity
             onPress={onSignUpPress}
             disabled={loading}
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   signUpText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#4CAF50', // Green color for Sign Up text
+    color: theme.colors.primary, // Green color for Sign Up text
   },
 });
 

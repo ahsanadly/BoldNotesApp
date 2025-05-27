@@ -25,7 +25,7 @@ import moment from 'moment';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {usePostHog} from 'posthog-react-native';
 import {FONTS} from '../constants/fonts';
-import SettingsIcon from '../assets/Icons/Setting.png';
+import ProfileIcon from '../assets/Icons/Person.png';
 import SearchIcon from '../assets/Icons/Search.png';
 import NoRecordings from '../assets/Placeholders/NoRecordings.png';
 import Screen from '../components/Screen';
@@ -36,8 +36,6 @@ import {useSubscription} from '../hooks/useSubscription';
 import Superwall from '@superwall/react-native-superwall';
 import * as Sentry from '@sentry/react-native';
 import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
-import {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import FloatingActionButtons from '../components/FloatingActionButtons';
 import {
   useMarketingServiceHooks,
   identifyUserSuperwall,
@@ -54,15 +52,21 @@ import {setFolders} from '../store/slices/foldersSlice';
 import SwipeableFolderCard from '../components/SwipeableFolderCard';
 import {useTranslation} from 'react-i18next';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
+import StartRecordingButtons from '../components/StartRecordingButtons';
+import LogoHeader from '../components/Header/LogoHeader';
+import SortIcon from '../assets/Icons/Sort.png';
+import FloatingActionButtons from '../components/FloatingActionButtons';
 
 type SortOption = 'newest' | 'oldest' | 'az' | 'za';
 
 const EmptyStateComponent = ({
   activeView,
   localNotes,
+  totalRecordingsCreated,
 }: {
   activeView: 'all' | 'folders';
   localNotes: Note[];
+  totalRecordingsCreated: number;
 }) => {
   const {t} = useTranslation();
   if (localNotes.length > 0) {
@@ -86,6 +90,7 @@ const EmptyStateComponent = ({
           {t('tap_to_record_description')}
         </Text>
       )}
+      <StartRecordingButtons totalRecordingsCreated={totalRecordingsCreated} />
     </View>
   );
 };
@@ -744,7 +749,7 @@ export default function NotesListScreen() {
     <Screen style={styles.container}>
       <View style={styles.header}>
         {isSubscribed || loadingRecording ? (
-          <Text style={styles.headerTitle}>Boldnotes</Text>
+          <LogoHeader />
         ) : (
           <TouchableOpacity
             style={styles.recordingBadge}
@@ -769,7 +774,8 @@ export default function NotesListScreen() {
             }}>
             {totalRecordingsCreated >= 3 ? (
               <Text style={styles.badgeText}>
-                {t('upgrade')} <Icon name="crown" size={16} color="#FFFFFF" />
+                {t('upgrade_to_pro')}{' '}
+                <Icon name="crown" size={16} color="#FFFFFF" />
               </Text>
             ) : (
               <Text style={styles.badgeText}>
@@ -780,40 +786,39 @@ export default function NotesListScreen() {
         )}
         <View style={styles.headerRight}>
           <TouchableOpacity
-            style={styles.filterIconContainer}
-            onPress={() => setIsSortModalVisible(true)}>
-            <Icon name="sort" size={24} color={theme.colors.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity
             style={styles.settingsIconContainer}
             onPress={() => navigation.navigate('Settings' as never)}>
-            <Image source={SettingsIcon} style={styles.settingsIcon} />
+            <Image source={ProfileIcon} style={styles.settingsIcon} />
           </TouchableOpacity>
-        </View>
-      </View>
-
-      <View style={styles.searchWrapper}>
-        <View style={styles.searchContainer}>
-          <Image source={SearchIcon} style={styles.searchIcon} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={t('search_notes')}
-            placeholderTextColor="#71717A"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity
-              onPress={() => setSearchQuery('')}
-              style={styles.clearButton}>
-              <Icon name="close" size={20} color="#666" />
-            </TouchableOpacity>
-          )}
         </View>
       </View>
 
       {hasAnyNotes && (
         <View style={styles.topContainer}>
+          <View style={styles.searchWrapper}>
+            <View style={styles.searchContainer}>
+              <Image source={SearchIcon} style={styles.searchIcon} />
+              <TextInput
+                style={styles.searchInput}
+                placeholder={t('search_notes')}
+                placeholderTextColor="#4E4E4E"
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+              />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => setSearchQuery('')}
+                  style={styles.clearButton}>
+                  <Icon name="close" size={20} color="#666" />
+                </TouchableOpacity>
+              )}
+            </View>
+            <TouchableOpacity
+              style={styles.filterIconContainer}
+              onPress={() => setIsSortModalVisible(true)}>
+              <Image source={SortIcon} style={styles.sortIcon} />
+            </TouchableOpacity>
+          </View>
           <Text style={styles.welcomeText}>{t('welcome')}</Text>
           <View style={styles.viewSelector}>
             <TouchableOpacity
@@ -911,6 +916,7 @@ export default function NotesListScreen() {
             <EmptyStateComponent
               activeView={activeView}
               localNotes={localNotes}
+              totalRecordingsCreated={totalRecordingsCreated}
             />
           }
           refreshControl={
@@ -923,14 +929,7 @@ export default function NotesListScreen() {
           }
         />
       )}
-      <FloatingActionButtons
-        navigation={navigation as NativeStackNavigationProp<any>}
-        refreshSubscription={refreshSubscription}
-        user={user}
-        isSubscribed={isSubscribed}
-        notes={notes}
-        totalRecordingsCreated={totalRecordingsCreated}
-      />
+      <FloatingActionButtons totalRecordingsCreated={totalRecordingsCreated} />
       <ShareNoteModal
         isVisible={isModalVisible}
         onClose={closeShareModal}
@@ -957,13 +956,17 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
   },
+  sortIcon: {
+    width: 24,
+    height: 24,
+  },
   microphoneIcon: {
     width: 24,
     height: 24,
   },
   searchIcon: {
-    width: 24,
-    height: 24,
+    width: 15,
+    height: 15,
   },
   microphoneText: {
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
@@ -1003,10 +1006,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
-    paddingTop: Platform.OS === 'ios' ? 60 : 50,
-    // borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    paddingHorizontal: 16,
+    paddingTop: Platform.OS === 'ios' ? 70 : 50,
   },
   menuButton: {
     padding: 8,
@@ -1071,10 +1072,10 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 10,
+    gap: 20,
     paddingHorizontal: 20,
     textAlign: 'center',
-    marginTop: 150,
+    marginTop: 100,
   },
   emptyStateTitle: {
     fontSize: 16,
@@ -1131,29 +1132,32 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   searchWrapper: {
-    overflow: 'hidden',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFF',
-    marginHorizontal: 16,
-    marginVertical: 5,
+    marginVertical: 20,
     paddingHorizontal: 12,
     borderRadius: 12,
-    height: 52,
+    height: 42,
     borderWidth: 1,
     borderColor: '#E1E1E1',
+    width: '87%',
   },
   searchInput: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 14,
     marginLeft: 8,
-    color: '#000',
+    color: '#4E4E4E',
+    fontFamily: FONTS.MANROPE.REGULAR,
   },
   noRecordingIcon: {
-    width: 101,
-    height: 101,
+    width: 147,
+    height: 125,
   },
   clearButton: {
     padding: 4,
@@ -1310,50 +1314,48 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 20,
-    backgroundColor: '#f0f0f0',
+    backgroundColor: 'rgba(33, 38, 54, 0.1)',
     gap: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(33, 38, 54, 0.1)',
   },
   activeView: {
+    borderColor: theme.colors.primary,
     backgroundColor: theme.colors.primary,
   },
   viewOptionText: {
     fontSize: 14,
-    fontFamily: FONTS.MANROPE.MEDIUM,
-    color: '#666',
+    fontFamily: FONTS.MANROPE.BOLD,
+    color: '#051D2B',
   },
   activeViewText: {
     color: '#fff',
   },
   countText: {
     fontSize: 12,
-    fontFamily: FONTS.MANROPE.REGULAR,
-    color: 'inherit',
-    backgroundColor: 'rgba(0,0,0,0.1)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    backgroundColor: '#D7D7D7',
+    color: '#495057',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 1000,
   },
   activeCountText: {
-    color: '#fff',
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    color: theme.colors.primary,
+    backgroundColor: '#FFF',
   },
   contentBottomPadding: {
     paddingBottom: 130,
   },
   headerRight: {
     flexDirection: 'row',
-    alignItems: 'center',
     gap: 12,
   },
   filterIconContainer: {
     backgroundColor: '#FFF',
-    width: 48,
-    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#EAECF0',
   },
   modalOverlay: {
     flex: 1,

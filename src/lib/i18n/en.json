@@ -5,7 +5,7 @@
   "all_notes": "All notes",
   "collections": "Collections",
   "typing": "Typing...",
-  "new_recording": "New recording",
+  "new_recording": "Start recording",
   "new_collection_name": "New collection name",
   "start_audio": "Start Audio Recording",
   "create": "Create",
@@ -59,8 +59,8 @@
   "insights": "Insights",
   "type_your_message": "Type your message...",
   "ai_assistant_message": "I'm your AI assistant. I'll help you analyze and understand your notes and summaries better. What would you like to know?",
-  "no_recordings_yet": "No recordings yet",
-  "tap_to_record_description": "Tap the button below to start recording",
+  "no_recordings_yet": "No recordings or files yet",
+  "tap_to_record_description": "Start recording your first session",
   "youtube_notes": "Youtube Notes",
   "paste_a_link": "Paste a link to a Youtube video",
   "paste_a_link_placeholder": "Youtube Link (https://www.youtube.com/watch?v...)",
@@ -139,5 +139,7 @@
   "no_speech_detected_message": "No speech was detected during the recording. Please try again.",
   "connection_issue": "Connection Issue",
   "note_saved_locally_message": "Your note has been saved locally. You can sync it later when your connection improves.",
-  "ok": "OK"
+  "ok": "OK",
+  "personal_info": "Personal Info",
+  "show_app_logo": "Show app logo while recording"
 }

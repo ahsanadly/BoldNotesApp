@@ -125,7 +125,7 @@ const ShareNoteModal: React.FC<ShareNoteModalProps> = ({
                     <View
                       style={[
                         styles.shareIconContainer,
-                        {backgroundColor: '#4CAF50'},
+                        {backgroundColor: theme.colors.primary},
                       ]}>
                       {isDownloadAudioLoading ? (
                         <ActivityIndicator size="small" color="#fff" />
@@ -148,7 +148,7 @@ const ShareNoteModal: React.FC<ShareNoteModalProps> = ({
                 <View
                   style={[
                     styles.shareIconContainer,
-                    {backgroundColor: '#4CAF50'},
+                    {backgroundColor: theme.colors.primary},
                   ]}>
                   {isDownloadAudioLoading ? (
                     <ActivityIndicator size="small" color="#fff" />

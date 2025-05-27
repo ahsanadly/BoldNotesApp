@@ -29,6 +29,8 @@ import {authorize} from 'react-native-app-auth';
 import * as RNLocalize from 'react-native-localize';
 import {useFeatureFlag, usePostHog} from 'posthog-react-native';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
+import Logo from '../assets/Logo/Logo.png';
+import {FONTS} from '../constants/fonts';
 
 const sliderData = [
   {
@@ -352,12 +354,12 @@ const IntroSlider = () => {
     }
   };
 
-  const renderItem = ({item}: {item: any}) => {
+  const renderItem = ({item, index}: {item: any; index: number}) => {
     return (
       <View style={styles.slide}>
         <Image
           source={item.image}
-          style={styles.image}
+          style={[styles.image, {marginTop: index === 1 ? -70 : 0}]}
           resizeMode="contain"
           onLoad={() => {
             // Force re-render when images load
@@ -366,7 +368,11 @@ const IntroSlider = () => {
             }
           }}
         />
-        <View style={styles.textContainer}>
+        <View
+          style={[
+            styles.textContainer,
+            {marginTop: index === 0 || index === 2 ? -60 : 0},
+          ]}>
           <Text style={styles.title}>{item.title}</Text>
           <Text style={styles.description}>{item.description}</Text>
         </View>
@@ -385,15 +391,19 @@ const IntroSlider = () => {
           height: Dimensions.get('window').height,
         });
       }}>
+      <View style={styles.logoContainer}>
+        <Image source={Logo} style={styles.logoImage} />
+        <Text style={styles.logoText}>Bold Notes</Text>
+      </View>
       {carouselReady && (
         <Carousel
           ref={carouselRef}
-          width={dimensions.width}
+          width={dimensions.width + 20}
           height={dimensions.height * 0.6}
           data={sliderData}
           renderItem={renderItem}
           loop={true}
-          autoPlay={true}
+          autoPlay={false}
           autoPlayInterval={3000}
           scrollAnimationDuration={800}
           mode="parallax"
@@ -417,11 +427,11 @@ const IntroSlider = () => {
         />
       )}
 
-      <View style={styles.paginationContainer}>
+      {/* <View style={styles.paginationContainer}>
         {sliderData.map((_, index) => (
           <PaginationItem key={index} index={index} activeIndex={activeIndex} />
         ))}
-      </View>
+      </View> */}
 
       <SocialLoginButtons
         onGooglePress={handleGoogleSignIn}
@@ -454,14 +464,13 @@ const styles = StyleSheet.create({
   },
   image: {
     width: '100%',
-    height: '80%',
+    height: '100%',
     marginBottom: 10,
     alignSelf: 'center',
   },
   textContainer: {
     width: '100%',
     alignItems: 'center',
-    // marginTop: -40,
   },
   title: {
     fontSize: 18,
@@ -494,6 +503,23 @@ const styles = StyleSheet.create({
   },
   paginationDotActive: {
     backgroundColor: '#262A3A',
+  },
+  logoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginTop: 50,
+    gap: 8,
+  },
+  logoImage: {
+    width: 30,
+    height: 30,
+    resizeMode: 'contain',
+  },
+  logoText: {
+    fontSize: 18,
+    color: '#000000',
+    fontFamily: FONTS.MANROPE.BOLD,
   },
 });
 

@@ -14,6 +14,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Image,
+  Switch,
 } from 'react-native';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
@@ -30,9 +31,12 @@ import {resetTranscript} from '../store/slices/transcriptSlice';
 import {useDispatch, useSelector} from 'react-redux';
 import {RootState} from '../store';
 import {updateUser} from '../store/slices/authSlice';
-import Superwall from '@superwall/react-native-superwall';
 import LanguageSelector from '../components/LanguageSelector';
-import {setLanguage, setNotesLanguage} from '../store/slices/settingsSlice';
+import {
+  setLanguage,
+  setNotesLanguage,
+  setShowAppLogo,
+} from '../store/slices/settingsSlice';
 import {useSubscription} from '../hooks/useSubscription';
 import * as Sentry from '@sentry/react-native';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
@@ -42,6 +46,15 @@ import {languages} from '../lib/i18n';
 import {useTranslation} from 'react-i18next';
 import {resetSubscription} from '../store/slices/subscriptionSlice';
 import {SUPPORTED_LANGUAGES} from '../constants/languages';
+import AppLogo from '../assets/Icons/LogoOption.png';
+import CustomAlert from '../components/CustomAlert';
+
+export const getCurrentLanguageName = (code: string) => {
+  const languageName = Object.entries(SUPPORTED_LANGUAGES).find(
+    ([_, langCode]) => langCode === code,
+  )?.[0];
+  return languageName || 'English (US)';
+};
 
 const Settings = () => {
   const dispatch = useDispatch();
@@ -58,13 +71,8 @@ const Settings = () => {
   const [newEmail, setNewEmail] = useState(email || '');
   const [isUpdatingName, setIsUpdatingName] = useState(false);
   const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
-  const {language, notesLanguage} = useSelector(
+  const {language, notesLanguage, showAppLogo} = useSelector(
     (state: RootState) => state.settings,
-  );
-  console.log(
-    '🚀 ~ Settings ~ language, notesLanguage:',
-    language,
-    notesLanguage,
   );
   const {totalNotes} = useSelector((state: RootState) => state.notes);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
@@ -81,6 +89,7 @@ const Settings = () => {
   const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
   const [isAppLanguageModalVisible, setIsAppLanguageModalVisible] =
     useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
 
   const handleLogout = () => {
     Alert.alert(
@@ -160,6 +169,7 @@ const Settings = () => {
 
       dispatch(updateUser({name: newName}));
       setIsNameModalVisible(false);
+      setSuccessMessage(t('name_changed_successfully'));
       setIsSuccessModalVisible(true);
       setTimeout(() => {
         setIsSuccessModalVisible(false);
@@ -373,12 +383,6 @@ const Settings = () => {
     const localLanguage = languages.find(lang => lang.code === code);
     return localLanguage ? localLanguage.nativeName : 'English';
   };
-  const getCurrentLanguageName = (code: string) => {
-    const languageName = Object.entries(SUPPORTED_LANGUAGES).find(
-      ([_, langCode]) => langCode === code,
-    )?.[0];
-    return languageName || 'English (US)';
-  };
 
   const AppLanguageModal = () => {
     return (
@@ -433,11 +437,17 @@ const Settings = () => {
         onBackPress={() => navigation.goBack()}
       />
 
+      <CustomAlert
+        visible={isSuccessModalVisible}
+        message={successMessage}
+        onClose={() => setIsSuccessModalVisible(false)}
+      />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
         {/* Usage Section */}
-        <View style={styles.section}>
+        {/* <View style={styles.section}>
           <View style={styles.usageCard}>
             {!isSubscribed ? (
               <View style={styles.usageInfo}>
@@ -489,10 +499,11 @@ const Settings = () => {
               )}
             </TouchableOpacity>
           </View>
-        </View>
+        </View> */}
 
         {/* Profile Section */}
         <View style={styles.profileSection}>
+          <Text style={styles.sectionTitle}>{t('personal_info')}</Text>
           <SettingItem
             iconName="account-outline"
             label={t('name')}
@@ -528,6 +539,18 @@ const Settings = () => {
             label={t('app_language')}
             value={getCurrentAppLanguageName(i18n.language)}
             onPress={() => setIsAppLanguageModalVisible(true)}
+          />
+          <SettingItem
+            label={t('show_app_logo')}
+            image={AppLogo}
+            rightContent={
+              <Switch
+                onValueChange={value => {
+                  dispatch(setShowAppLogo(value));
+                }}
+                value={showAppLogo}
+              />
+            }
           />
         </View>
 
@@ -594,94 +617,49 @@ const Settings = () => {
       </ScrollView>
 
       {/* Name Edit Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={isNameModalVisible}
-        onRequestClose={() => setIsNameModalVisible(false)}>
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{t('your_name')}</Text>
-              <TouchableOpacity
-                onPress={() => setIsNameModalVisible(false)}
-                style={styles.closeButton}>
-                <Icon name="close" size={24} color="#000" />
-              </TouchableOpacity>
+      {isNameModalVisible && (
+        <Modal
+          animationType="slide"
+          transparent={true}
+          visible={isNameModalVisible}
+          onRequestClose={() => setIsNameModalVisible(false)}>
+          <TouchableOpacity
+            onPress={() => setIsNameModalVisible(false)}
+            style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <View style={styles.swipeToCloseButton} />
+                <Text style={styles.modalTitle}>{t('your_name')}</Text>
+              </View>
+              <View style={styles.modalBody}>
+                <Text style={styles.modalLabel}>{t('display_name')}</Text>
+                <TextInput
+                  style={styles.modalInput}
+                  value={newName}
+                  onChangeText={setNewName}
+                  placeholder={t('enter_your_name')}
+                  autoCapitalize="words"
+                />
+                <TouchableOpacity
+                  style={[
+                    styles.saveChangesButton,
+                    isUpdatingName && styles.saveChangesButtonDisabled,
+                  ]}
+                  onPress={handleUpdateName}
+                  disabled={isUpdatingName}>
+                  {isUpdatingName ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <Text style={styles.saveChangesText}>
+                      {t('save_changes')}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
-            <View style={styles.modalBody}>
-              <Text style={styles.modalLabel}>{t('display_name')}</Text>
-              <TextInput
-                style={styles.modalInput}
-                value={newName}
-                onChangeText={setNewName}
-                placeholder={t('enter_your_name')}
-                autoCapitalize="words"
-              />
-              <TouchableOpacity
-                style={[
-                  styles.saveChangesButton,
-                  isUpdatingName && styles.saveChangesButtonDisabled,
-                ]}
-                onPress={handleUpdateName}
-                disabled={isUpdatingName}>
-                {isUpdatingName ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <Text style={styles.saveChangesText}>
-                    {t('save_changes')}
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Email Edit Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={isEmailModalVisible}
-        onRequestClose={() => setIsEmailModalVisible(false)}>
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{t('email')}</Text>
-              <TouchableOpacity
-                onPress={() => setIsEmailModalVisible(false)}
-                style={styles.closeButton}>
-                <Icon name="close" size={24} color="#000" />
-              </TouchableOpacity>
-            </View>
-            <View style={styles.modalBody}>
-              <Text style={styles.modalLabel}>{t('email')}</Text>
-              <TextInput
-                style={styles.modalInput}
-                value={newEmail}
-                onChangeText={setNewEmail}
-                placeholder={t('enter_your_email')}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-              <TouchableOpacity
-                style={[
-                  styles.saveChangesButton,
-                  isUpdatingEmail && styles.saveChangesButtonDisabled,
-                ]}
-                disabled={isUpdatingEmail}>
-                {isUpdatingEmail ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <Text style={styles.saveChangesText}>
-                    {t('save_changes')}
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+          </TouchableOpacity>
+        </Modal>
+      )}
 
       {/* Feedback Modal */}
       <Modal
@@ -689,15 +667,13 @@ const Settings = () => {
         transparent={true}
         visible={isFeedbackModalVisible}
         onRequestClose={() => setIsFeedbackModalVisible(false)}>
-        <View style={styles.modalContainer}>
+        <TouchableOpacity
+          onPress={() => setIsFeedbackModalVisible(false)}
+          style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
+              <View style={styles.swipeToCloseButton} />
               <Text style={styles.modalTitle}>{t('send_us_feedback')}</Text>
-              <TouchableOpacity
-                onPress={() => setIsFeedbackModalVisible(false)}
-                style={styles.closeButton}>
-                <Icon name="close" size={24} color="#000" />
-              </TouchableOpacity>
             </View>
             <View style={styles.modalBody}>
               <Text style={styles.modalLabel}>
@@ -729,10 +705,9 @@ const Settings = () => {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </TouchableOpacity>
       </Modal>
 
-      {/* Recording Language Selector */}
       <LanguageSelector
         onSelectLanguage={handleLanguageChange}
         currentLanguage={language}
@@ -740,8 +715,6 @@ const Settings = () => {
         onCloseModal={() => setIsLanguageModalVisible(false)}
         isAppLanguage={false}
       />
-
-      {/* Notes Language Selector */}
       <LanguageSelector
         onSelectLanguage={handleNotesLanguageChange}
         currentLanguage={notesLanguage}
@@ -749,8 +722,6 @@ const Settings = () => {
         onCloseModal={() => setIsNotesLanguageModalVisible(false)}
         isAppLanguage={false}
       />
-
-      {/* App Language Selector */}
       <LanguageSelector
         onSelectLanguage={() => {}}
         currentLanguage={i18n.language}
@@ -758,32 +729,6 @@ const Settings = () => {
         onCloseModal={() => setIsAppLanguageModalVisible(false)}
         isAppLanguage={true}
       />
-
-      {/* Success Modal */}
-      {isSuccessModalVisible && (
-        <Modal
-          animationType="fade"
-          transparent={true}
-          visible={isSuccessModalVisible}
-          onRequestClose={() => setIsSuccessModalVisible(false)}>
-          <View style={styles.successModalOverlay}>
-            <View style={styles.successModalContainer}>
-              <TouchableOpacity
-                style={styles.closeButton}
-                onPress={() => setIsSuccessModalVisible(false)}>
-                <Icon name="close" size={24} color="#000" />
-              </TouchableOpacity>
-              <View style={{alignItems: 'center', gap: 20}}>
-                <Image source={Checkmark} style={{width: 138, height: 148}} />
-                <Text style={styles.successModalText}>
-                  {t('name_changed_successfully')}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      )}
-
       <AppLanguageModal />
     </Screen>
   );
@@ -791,9 +736,17 @@ const Settings = () => {
 
 const styles = StyleSheet.create({
   headerTitle: {
-    color: '#212636',
-    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    color: '#000',
+    fontFamily: FONTS.MANROPE.MEDIUM,
     fontSize: 18,
+  },
+  swipeToCloseButton: {
+    backgroundColor: '#051D2B',
+    width: 73,
+    height: 3,
+    borderRadius: 1000,
+    marginTop: 10,
+    marginBottom: 20,
   },
   keyboardAvoidView: {
     flex: 1,
@@ -820,8 +773,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontFamily: FONTS.MANROPE.MEDIUM,
-    color: '#212636',
+    fontFamily: FONTS.MANROPE.BOLD,
+    color: '#545454',
     marginBottom: 12,
   },
   usageCard: {
@@ -883,7 +836,7 @@ const styles = StyleSheet.create({
   },
   profileSection: {
     marginHorizontal: 16,
-    marginTop: 24,
+    marginTop: 10,
   },
   signOutIconContainer: {
     backgroundColor: '#FFEEEE',
@@ -911,12 +864,8 @@ const styles = StyleSheet.create({
     maxHeight: '80%',
   },
   modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     alignItems: 'center',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
   },
   modalTitle: {
     fontSize: 18,
@@ -934,6 +883,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.MEDIUM,
     color: '#1C1C1C',
     marginBottom: 10,
+    marginTop: 10,
   },
   modalInput: {
     height: 50,
@@ -946,30 +896,24 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   saveChangesButton: {
-    backgroundColor: '#4CAF50',
-    borderRadius: 16,
+    backgroundColor: theme.colors.primary,
+    borderRadius: 1000,
     paddingVertical: 15,
     alignItems: 'center',
-    marginTop: 10,
-    shadowColor: '#4CAF50',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
+    marginTop: 20,
+    borderColor: 'rgba(0, 0, 0, 0.16)',
+    borderWidth: 1,
   },
   saveChangesButtonDisabled: {
     backgroundColor: '#A8D5AA',
   },
   saveChangesText: {
     color: '#FFFFFF',
-    fontFamily: FONTS.MANROPE.BOLD,
+    fontFamily: FONTS.MANROPE.MEDIUM,
     fontSize: 16,
   },
   scrollContent: {
-    paddingBottom: 40, // Extra padding at the bottom for better scrolling
+    paddingBottom: 40,
   },
   feedbackInput: {
     height: 120,

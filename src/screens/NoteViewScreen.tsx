@@ -537,7 +537,7 @@ export default function NoteViewScreen() {
   const renderTranscriptWithSpeakers = (transcript: any) => {
     const speakerColors: any = {};
     const colors = [
-      '#4CAF50',
+      theme.colors.primary,
       '#2196F3',
       '#FF9800',
       '#E91E63',
@@ -1154,7 +1154,7 @@ const styles = StyleSheet.create({
     borderTopColor: '#eee',
   },
   audioPlayerContainer: {
-    backgroundColor: '#4CAF50', // Green color like in your screenshot
+    backgroundColor: theme.colors.primary, // Green color like in your screenshot
     borderRadius: 12,
     padding: 16,
   },

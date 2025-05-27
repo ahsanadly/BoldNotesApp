@@ -4,117 +4,23 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
-  ActivityIndicator,
   Modal,
+  Image,
 } from 'react-native';
-import {Note} from '../store/slices/notesSlice';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import Superwall from '@superwall/react-native-superwall';
-import * as Sentry from '@sentry/react-native';
-import {checkNoteCount} from '../lib/notes.counthelper';
-import {User} from '@supabase/supabase-js';
-import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
 import React, {useState} from 'react';
-import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
-import {usePostHog} from 'posthog-react-native';
 import {useTranslation} from 'react-i18next';
+import FloatingMic from '../assets/Icons/MicFloating.png';
+import StartRecordingButtons from './StartRecordingButtons';
 
 const FloatingActionButtons = ({
-  navigation,
-  refreshSubscription,
-  user,
-  isSubscribed,
-  notes,
   totalRecordingsCreated,
 }: {
-  navigation: NativeStackNavigationProp<any>;
-  refreshSubscription: () => Promise<void>;
-  user: User | null;
-  isSubscribed: boolean;
-  notes: Note[];
   totalRecordingsCreated: number;
 }) => {
-  const [isLoading, setIsLoading] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const {trackEvent} = useMarketingServiceHooks();
-  const posthog = usePostHog();
   const {t} = useTranslation();
-
-  const handleNavigation = (type: 'recording' | 'upload' | 'youtube') => {
-    if (type === 'recording') {
-      posthog.capture('recording_pressed', {
-        user_id: user?.id || '',
-      });
-      AppEventsLogger.logEvent('recording_pressed', {
-        user_id: user?.id || '',
-      });
-      navigation.navigate('Recording' as never);
-    } else if (type === 'upload') {
-      posthog.capture('file_upload_pressed', {
-        user_id: user?.id || '',
-      });
-      AppEventsLogger.logEvent('file_upload_pressed', {
-        user_id: user?.id || '',
-      });
-      navigation.navigate('FileUpload' as never);
-    } else if (type === 'youtube') {
-      posthog.capture('youtube_link_pressed', {
-        user_id: user?.id || '',
-      });
-      AppEventsLogger.logEvent('youtube_link_pressed', {
-        user_id: user?.id || '',
-      });
-      navigation.navigate('YoutubeLink' as never);
-    }
-    setIsModalVisible(false);
-  };
-
-  const handlePressRecording = async (
-    type: 'recording' | 'upload' | 'youtube',
-  ) => {
-    if (isLoading) {
-      return;
-    }
-
-    setIsModalVisible(false);
-    try {
-      setIsLoading(true);
-      await refreshSubscription();
-      if (isSubscribed) {
-        handleNavigation(type);
-        return;
-      }
-      const totalCount = await checkNoteCount(user?.id ?? '');
-      if (totalCount < 3) {
-        handleNavigation(type);
-      } else {
-        trackEvent('subscription_viewed', {
-          user_id: user?.id,
-        });
-        await Superwall.shared.register({
-          placement: 'RecordNote',
-        });
-      }
-    } catch (error) {
-      console.error('Error navigating to file upload:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'notes-list',
-          action: 'navigate-to-file-upload',
-        },
-        extra: {
-          isSubscribed,
-          noteCount: notes.length,
-          totalRecordingsCreated,
-        },
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const renderModal = () => (
     <Modal
@@ -128,34 +34,13 @@ const FloatingActionButtons = ({
         onPress={() => setIsModalVisible(false)}>
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
+            <View style={styles.swipeToCloseButton} />
             <Text style={styles.modalTitle}>{t('new_recording')}</Text>
-            <TouchableOpacity
-              onPress={() => setIsModalVisible(false)}
-              style={styles.closeButton}>
-              <Icon name="close" size={24} color="#666" />
-            </TouchableOpacity>
           </View>
-
-          <TouchableOpacity
-            style={styles.optionButton}
-            onPress={() => handlePressRecording('recording')}>
-            <Icon name="microphone" size={24} color={theme.colors.primary} />
-            <Text style={styles.optionText}>{t('start_audio')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.optionButton}
-            onPress={() => handlePressRecording('upload')}>
-            <Icon name="file-upload" size={24} color={theme.colors.primary} />
-            <Text style={styles.optionText}>{t('upload_from_files')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.optionButton}
-            onPress={() => handlePressRecording('youtube')}>
-            <Icon name="youtube" size={24} color={theme.colors.primary} />
-            <Text style={styles.optionText}>{t('youtube_video')}</Text>
-          </TouchableOpacity>
+          <StartRecordingButtons
+            totalRecordingsCreated={totalRecordingsCreated}
+            onPress={() => setIsModalVisible(false)}
+          />
         </View>
       </TouchableOpacity>
     </Modal>
@@ -165,16 +50,8 @@ const FloatingActionButtons = ({
     <>
       <TouchableOpacity
         style={styles.newRecordingButton}
-        disabled={isLoading}
         onPress={() => setIsModalVisible(true)}>
-        {isLoading ? (
-          <ActivityIndicator size="small" color="#FFFFFF" />
-        ) : (
-          <>
-            <Icon name="plus" size={24} color="#FFFFFF" />
-            <Text style={styles.newRecordingText}>{t('new_recording')}</Text>
-          </>
-        )}
+        <Image source={FloatingMic} style={styles.floatingMicIcon} />
       </TouchableOpacity>
       {renderModal()}
     </>
@@ -186,6 +63,10 @@ export default FloatingActionButtons;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  floatingMicIcon: {
+    width: 44,
+    height: 44,
   },
   settingsIcon: {
     width: 24,
@@ -239,7 +120,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     paddingTop: Platform.OS === 'ios' ? 60 : 50,
-    // borderBottomWidth: 1,
     borderBottomColor: '#eee',
   },
   menuButton: {
@@ -257,6 +137,12 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  swipeToCloseButton: {
+    backgroundColor: '#051D2B',
+    width: 73,
+    height: 3,
+    borderRadius: 1000,
   },
   listContainer: {
     padding: 16,
@@ -427,18 +313,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 50,
     alignSelf: 'center',
-    flexDirection: 'row',
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 30,
     alignItems: 'center',
-    gap: 8,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 2},
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
+    backgroundColor: '#2DE843',
+    paddingVertical: 12,
+    paddingHorizontal: 7,
+    borderRadius: 12,
+    borderWidth: 6,
+    borderColor: '#1DC240',
   },
   newRecordingText: {
     color: '#FFFFFF',
@@ -454,19 +335,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 10,
     paddingBottom: Platform.OS === 'ios' ? 40 : 20,
   },
   modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 20,
   },
   modalTitle: {
-    fontSize: 20,
-    fontFamily: FONTS.MANROPE.BOLD,
-    color: '#212636',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    color: '#051D2B',
+    marginTop: 20,
   },
   closeButton: {
     padding: 4,

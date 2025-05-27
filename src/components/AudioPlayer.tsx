@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     borderTopColor: '#eee',
   },
   audioPlayerContainer: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: theme.colors.primary,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 22,

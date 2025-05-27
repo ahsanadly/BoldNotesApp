@@ -12,7 +12,7 @@ import {Swipeable, RectButton} from 'react-native-gesture-handler';
 import {FONTS} from '../constants/fonts';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {theme} from '../constants/THEME';
-import MicrophoneIcon from '../assets/Icons/MicGreen.png';
+import MicrophoneIcon from '../assets/Icons/MicList.png';
 import ShareIcon from '../assets/Icons/Share.png';
 import TrashIcon from '../assets/Icons/Bin.png';
 
@@ -74,16 +74,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
           <View style={styles.gapContent}>
             <View style={styles.content}>
               <View style={styles.iconContainer}>
-                {/* {isLocalNote ? (
-                  <Icon
-                    name="sync-off"
-                    size={25}
-                    color="#FF6B6B"
-                    style={styles.syncIcon}
-                  />
-                ) : ( */}
                 <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
-                {/* )} */}
                 <Text
                   style={[styles.title, isLocalNote && styles.localNoteTitle]}>
                   {title.length > 25 ? title.slice(0, 25) + '...' : title}
@@ -155,7 +146,7 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
     borderWidth: 1,
-    borderColor: '#00000010',
+    borderColor: 'rgba(0, 17, 2, 0.04)',
     height: 100,
   },
   gapContent: {
@@ -174,9 +165,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   microphoneIcon: {
-    width: 32,
-    height: 32,
-    tintColor: '#34A853',
+    width: 17,
+    height: 26.27,
+    tintColor: '#64CDFF',
   },
   textContainer: {
     flex: 1,
@@ -197,7 +188,7 @@ const styles = StyleSheet.create({
   shareIcon: {
     width: 24,
     height: 24,
-    tintColor: '#8E8E93',
+    tintColor: '#8C8C8C',
   },
   rightActionsContainer: {
     width: 100,
@@ -205,9 +196,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF3B30',
   },
   deleteAction: {
-    width: 75,
+    width: 95,
     height: '100%',
+    flexDirection: 'row',
     justifyContent: 'center',
+    gap: 5,
     alignItems: 'center',
     backgroundColor: '#FF3B30',
     borderTopRightRadius: 12,
@@ -217,12 +210,11 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     tintColor: '#FFFFFF',
-    marginBottom: 4,
   },
   actionText: {
     color: '#FFFFFF',
-    fontSize: 12,
-    fontFamily: FONTS?.INTER?.MEDIUM || 'System',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.BOLD,
   },
   localNoteTitle: {
     color: '#FF6B6B',

@@ -31,7 +31,7 @@ const SwipeableFolderCard = ({
           onDelete(folder.id);
         }}>
         <Image source={TrashIcon} style={styles.actionIcon} />
-        <Text style={styles.folderDeleteText}>Delete</Text>
+        <Text style={styles.actionText}>Delete</Text>
       </RectButton>
     </View>
   );
@@ -42,7 +42,7 @@ const SwipeableFolderCard = ({
         ref={swipeableRef}
         renderRightActions={renderRightActions}
         friction={2}
-        rightThreshold={40}
+        rightThreshold={50}
         containerStyle={styles.swipeableInnerContainer}>
         <TouchableOpacity
           style={styles.folderItem}
@@ -51,7 +51,7 @@ const SwipeableFolderCard = ({
           <MaterialIcon
             name="bookmark"
             size={28}
-            color={theme.colors.primary}
+            color="#64CDFF"
             style={styles.folderIcon}
           />
           <View style={styles.folderTextContainer}>
@@ -60,9 +60,6 @@ const SwipeableFolderCard = ({
               {moment(folder.created_at).format('Do MMMM YYYY')}
             </Text>
           </View>
-          {/* <View style={styles.folderNoteCountBadge}>
-            <Text style={styles.folderNoteCountText}>{noteCount}</Text>
-          </View> */}
           <Feather
             name="chevron-right"
             size={24}
@@ -92,7 +89,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: 'rgba(0, 17, 2, 0.04)',
   },
   folderIcon: {
     marginRight: 12,
@@ -127,30 +124,36 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   rightActionsContainer: {
-    width: 80,
+    width: 100,
     flexDirection: 'row',
     backgroundColor: '#FF3B30',
   },
   deleteAction: {
-    width: 75,
+    width: 95,
     height: '100%',
+    flexDirection: 'row',
     justifyContent: 'center',
+    gap: 5,
     alignItems: 'center',
     backgroundColor: '#FF3B30',
     borderTopRightRadius: 12,
     borderBottomRightRadius: 12,
+  },
+  actionIcon: {
+    width: 24,
+    height: 24,
+    tintColor: '#FFFFFF',
+  },
+  actionText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.BOLD,
   },
   folderDeleteText: {
     color: '#fff',
     fontSize: 12,
     marginTop: 4,
     fontFamily: FONTS.MANROPE.MEDIUM,
-  },
-  actionIcon: {
-    width: 24,
-    height: 24,
-    tintColor: '#FFFFFF',
-    marginBottom: 4,
   },
 });
 

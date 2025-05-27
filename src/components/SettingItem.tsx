@@ -12,7 +12,7 @@ import {FONTS} from '../constants/fonts';
 import ChevronRightIcon from '../assets/Icons/ChevronRight.png';
 
 interface SettingItemProps {
-  iconName: string;
+  iconName?: string;
   label: string;
   value?: string;
   iconColor?: string;
@@ -48,7 +48,7 @@ const SettingItem = ({
           {image ? (
             <Image source={image} style={styles.iconImage} />
           ) : (
-            <Icon name={iconName} size={22} color={iconColor} />
+            <Icon name={iconName!} size={22} color={iconColor} />
           )}
         </View>
         <Text style={[styles.settingLabel, {color: labelColor}]}>{label}</Text>
@@ -70,16 +70,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#00000010',
+    borderColor: 'rgba(0, 0, 0, 0.1)',
   },
   iconImage: {
-    width: 24,
-    height: 24,
+    width: 20,
+    height: 20,
   },
   settingItemLeft: {
     flexDirection: 'row',
