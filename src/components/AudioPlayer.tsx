@@ -128,7 +128,7 @@ const AudioPlayer = ({
             <Icon
               name={isPlaying ? 'pause' : 'play'}
               size={24}
-              color={theme.colors.primary}
+              color="#FEFEFE"
             />
           </TouchableOpacity>
         </View>
@@ -139,21 +139,20 @@ const AudioPlayer = ({
 
 const styles = StyleSheet.create({
   audioPlayerWrapper: {
-    padding: 16,
-    paddingBottom: 30,
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
+    paddingHorizontal: 16,
+    paddingBottom: 40,
   },
   audioPlayerContainer: {
-    backgroundColor: theme.colors.primary,
     borderRadius: 12,
     paddingHorizontal: 16,
-    paddingVertical: 22,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: '#F2F2F2',
   },
   currentTimeText: {
     fontSize: 20,
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
-    color: '#FFFFFF90',
+    color: 'rgba(5, 29, 43, 0.72)',
     width: 60,
   },
   waveformContainer: {
@@ -170,15 +169,15 @@ const styles = StyleSheet.create({
   },
   waveformBar: {
     width: 3,
-    backgroundColor: '#fff',
+    backgroundColor: '#051D2B',
     borderRadius: 1.5,
     marginHorizontal: 2,
   },
   playButton: {
-    backgroundColor: 'rgb(255,255,255)',
-    width: 35,
-    height: 35,
-    borderRadius: 15,
+    backgroundColor: '#051D2B',
+    width: 40,
+    height: 40,
+    borderRadius: 17,
     justifyContent: 'center',
     alignItems: 'center',
   },

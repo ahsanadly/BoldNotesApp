@@ -1,9 +1,10 @@
 import React, {useEffect} from 'react';
-import {View, Text, StyleSheet, Animated} from 'react-native';
+import {View, Text, StyleSheet, Animated, SafeAreaView} from 'react-native';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
 import CircularProgress from 'react-native-circular-progress-indicator';
 import {runOnJS} from 'react-native-reanimated';
+import LogoHeader from './Header/LogoHeader';
 
 interface ProcessingLoaderProps {
   progress: number;
@@ -30,16 +31,17 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
 
   return (
     <View style={styles.container}>
+      <SafeAreaView />
+      <LogoHeader />
       <View style={styles.content}>
-        <Text style={styles.title}>Bold Notes - AI</Text>
         <View style={styles.progressContainer}>
           <CircularProgress
             value={roundedProgress}
             radius={100}
             duration={300}
             maxValue={100}
-            activeStrokeColor={'#fff'}
-            inActiveStrokeColor={'rgba(255, 255, 255, 0.2)'}
+            activeStrokeColor={'#1DD344'}
+            inActiveStrokeColor={'rgba(216, 216, 216, 0.27)'}
             inActiveStrokeWidth={30}
             activeStrokeWidth={28}
             progressValueColor={'transparent'}
@@ -68,6 +70,7 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
                 style={[
                   styles.stepText,
                   step.current && styles.stepTextCurrent,
+                  step.completed && styles.stepTextCompleted,
                 ]}>
                 {step.label}
               </Text>
@@ -76,7 +79,7 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
         </View>
       </View>
 
-      {/* <Text style={styles.subMessage}>{subMessage}</Text> */}
+      <Text style={styles.subMessage}>{subMessage}</Text>
     </View>
   );
 };
@@ -84,10 +87,9 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.primary, // Green background as shown in screenshot
-    justifyContent: 'center',
+    backgroundColor: '#FEFEFE',
     alignItems: 'center',
-    paddingVertical: 60,
+    paddingTop: 80,
   },
   title: {
     fontFamily: FONTS.MANROPE.BOLD,
@@ -98,6 +100,7 @@ const styles = StyleSheet.create({
   content: {
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 150,
   },
   progressContainer: {
     position: 'relative',
@@ -116,7 +119,7 @@ const styles = StyleSheet.create({
   percentageText: {
     fontFamily: FONTS.MANROPE.BOLD,
     fontSize: 40,
-    color: '#fff',
+    color: theme.colors.primary,
   },
   stepsContainer: {
     marginTop: 40,
@@ -136,16 +139,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stepCompleted: {
-    backgroundColor: '#fff',
+    backgroundColor: '#64CDFF',
   },
   stepCurrent: {
     borderWidth: 2,
-    borderColor: '#fff',
+    borderColor: '#64CDFF',
     backgroundColor: 'transparent',
   },
   stepPending: {
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.5)',
+    borderWidth: 2,
+    borderColor: '#B7B7BA',
     backgroundColor: 'transparent',
   },
   checkmark: {
@@ -155,20 +158,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   stepText: {
-    color: 'rgba(255, 255, 255, 0.7)',
+    color: 'rgba(5, 29, 43, 1)',
     fontSize: 14,
-    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
   },
   stepTextCurrent: {
-    color: '#fff',
+    color: 'rgba(5, 29, 43, 1)',
+    fontFamily: FONTS.MANROPE.BOLD,
+  },
+  stepTextCompleted: {
+    color: 'rgba(5, 29, 43, 1)',
     fontFamily: FONTS.MANROPE.BOLD,
   },
   subMessage: {
-    color: '#fff',
+    color: '#051D2B',
     fontSize: 12,
     fontFamily: FONTS.MANROPE.MEDIUM,
     textAlign: 'center',
     paddingHorizontal: 60,
+    marginTop: 150,
   },
 });
 

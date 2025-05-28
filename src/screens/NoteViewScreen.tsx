@@ -45,6 +45,8 @@ import Toast from 'react-native-toast-message';
 import AIChat, {Message} from '../components/AIChat';
 import {askGeminiAboutNote} from '../utils/geminiChat';
 import {useTranslation} from 'react-i18next';
+import LogoHeader from '../components/Header/LogoHeader';
+import ShareIcon from '../assets/Icons/Share.png';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -477,7 +479,6 @@ export default function NoteViewScreen() {
         return currentNote.summary ? (
           <ScrollView
             style={styles.scrollView}
-            contentContainerStyle={styles.scrollContent}
             nestedScrollEnabled={true}
             scrollEnabled={true}
             showsVerticalScrollIndicator={false}
@@ -493,7 +494,6 @@ export default function NoteViewScreen() {
         return currentNote.transcript && currentNote.transcript.length > 0 ? (
           <ScrollView
             style={styles.scrollView}
-            contentContainerStyle={styles.scrollContent}
             nestedScrollEnabled={true}
             scrollEnabled={true}
             showsVerticalScrollIndicator={false}
@@ -505,7 +505,6 @@ export default function NoteViewScreen() {
         ) : currentNote.text ? (
           <ScrollView
             style={styles.scrollView}
-            contentContainerStyle={styles.scrollContent}
             nestedScrollEnabled={true}
             scrollEnabled={true}
             showsVerticalScrollIndicator={false}
@@ -709,100 +708,102 @@ export default function NoteViewScreen() {
       style={{flex: 1}}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen style={styles.container}>
-        <Header
-          title={t('insights')}
-          onBackPress={() => navigation.goBack()}
-          titleStyle={styles.headerTitle}
-          backIconStyle={styles.headerBackIcon}
-          backButtonStyle={styles.headerBackButton}
-          showBackButton
-          showRightComponent
-          rightComponent={
-            <TouchableOpacity
-              onPress={() => setShowMenu(true)}
-              style={styles.minu5Margin}>
-              <MaterialIcon
-                name="dots-vertical"
-                size={30}
-                color={theme.colors.primary}
-              />
-            </TouchableOpacity>
-          }
-        />
-
+        <View style={styles.headerContainer}>
+          <Header
+            title={t('insights')}
+            onBackPress={() => navigation.goBack()}
+            titleStyle={styles.headerTitle}
+            backIconStyle={styles.headerBackIcon}
+            backButtonStyle={styles.headerBackButton}
+            showBackButton
+            showRightComponent
+            middleContent={<LogoHeader />}
+            rightComponent={
+              <View style={styles.headerRightContainer}>
+                <TouchableOpacity
+                  onPress={() => {
+                    try {
+                      openShareModal({
+                        id: currentNote.id,
+                        summary: currentNote.summary,
+                        audioUrl: currentNote.audio_url,
+                        title: currentNote.title,
+                      });
+                    } catch (error) {
+                      console.error('Error opening share modal:', error);
+                      Sentry.captureException(error, {
+                        tags: {
+                          component: 'note-view',
+                          action: 'open-share-modal',
+                        },
+                      });
+                    }
+                  }}
+                  style={styles.minu5Margin}>
+                  <Image source={ShareIcon} style={styles.shareIcon} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setShowMenu(true)}
+                  style={styles.minu5Margin}>
+                  <MaterialIcon
+                    name="dots-vertical"
+                    size={24}
+                    color="#051D2B"
+                  />
+                </TouchableOpacity>
+              </View>
+            }
+          />
+        </View>
         <View style={styles.noteHeader}>
           <View style={styles.noteHeaderContainer}>
             <Text style={styles.noteTitle}>{currentNote.title}</Text>
             <View style={styles.noteDateContainer}>
-              <Text style={styles.noteDate}>
-                {new Date(currentNote.created_at).toLocaleDateString('en-US', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </Text>
-              {duration ? (
-                <View style={styles.durationInfo}>
-                  <Image
-                    source={require('../assets/Icons/Clock.png')}
-                    style={styles.clockIcon}
-                  />
-                  <Text style={styles.durationText}>
-                    {formatDuration(duration)}
-                  </Text>
-                </View>
-              ) : undefined}
-            </View>
-          </View>
-          <View style={styles.durationContainer}>
-            <TouchableOpacity
-              onPress={() => {
-                try {
-                  openShareModal({
-                    id: currentNote.id,
-                    summary: currentNote.summary,
-                    audioUrl: currentNote.audio_url,
-                    title: currentNote.title,
-                  });
-                } catch (error) {
-                  console.error('Error opening share modal:', error);
-                  Sentry.captureException(error, {
-                    tags: {
-                      component: 'note-view',
-                      action: 'open-share-modal',
+              <View style={styles.noteDateInfo}>
+                <Text style={styles.noteDate}>
+                  {new Date(currentNote.created_at).toLocaleDateString(
+                    'en-US',
+                    {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
                     },
-                    extra: {
-                      noteId: currentNote.id,
-                    },
-                  });
-                }
-              }}>
-              <Image
-                source={require('../assets/Icons/Share.png')}
-                style={styles.shareIcon}
-              />
-            </TouchableOpacity>
-            <TouchableOpacity
-              disabled={isFolderStatusLoading}
-              onPress={() => {
-                setShowFolderModal(true);
-              }}>
-              {isFolderStatusLoading ? (
-                <View style={styles.activityContainer}>
-                  <ActivityIndicator
-                    size="small"
+                  )}
+                </Text>
+                {duration ? (
+                  <View style={styles.durationInfo}>
+                    <Image
+                      source={require('../assets/Icons/Clock.png')}
+                      style={styles.clockIcon}
+                    />
+                    <Text style={styles.durationText}>
+                      {formatDuration(duration)}
+                    </Text>
+                  </View>
+                ) : undefined}
+              </View>
+              <TouchableOpacity
+                disabled={isFolderStatusLoading}
+                onPress={() => {
+                  setShowFolderModal(true);
+                }}>
+                {isFolderStatusLoading ? (
+                  <View style={styles.activityContainer}>
+                    <ActivityIndicator
+                      size="small"
+                      color={theme.colors.primary}
+                    />
+                  </View>
+                ) : (
+                  <Icon
+                    name={noteFolderIds.length > 0 ? 'bookmark' : 'bookmark-o'}
+                    size={22}
                     color={theme.colors.primary}
+                    style={styles.bookmarkIcon}
                   />
-                </View>
-              ) : (
-                <Icon
-                  name={noteFolderIds.length > 0 ? 'bookmark' : 'bookmark-o'}
-                  size={22}
-                  color={theme.colors.primary}
-                  style={styles.bookmarkIcon}
-                />
-              )}
-            </TouchableOpacity>
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
@@ -1026,7 +1027,10 @@ export default function NoteViewScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f8f8',
+  },
+  headerContainer: {
+    borderWidth: 1,
+    borderColor: '#E3E3E3',
   },
   placeholderContainer: {
     height: 30,
@@ -1040,23 +1044,18 @@ const styles = StyleSheet.create({
   bookmarkIcon: {
     padding: 7,
   },
-  noteHeaderContainer: {
-    borderBottomWidth: 0.5,
-    borderBottomColor: '#D2D2D2',
-    paddingBottom: 10,
-    marginBottom: 10,
-  },
+  noteHeaderContainer: {},
   noteHeader: {
     marginLeft: 20,
     marginRight: 20,
-    paddingTop: 16,
+    paddingTop: 30,
     paddingBottom: 10,
     marginBottom: 10,
   },
   noteTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
-    color: '#212636',
+    color: '#051D2B',
     marginBottom: 8,
     width: '100%',
   },
@@ -1064,6 +1063,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: FONTS.MANROPE.REGULAR,
     color: '#21263690',
+  },
+  noteDateInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   durationContainer: {
     flexDirection: 'row',
@@ -1082,7 +1086,7 @@ const styles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: 'row',
-    padding: 4,
+    padding: 3,
     marginHorizontal: 20,
     marginBottom: 16,
     backgroundColor: '#F5F6F8',
@@ -1107,27 +1111,28 @@ const styles = StyleSheet.create({
   activeTabButton: {
     backgroundColor: '#fff',
     shadowColor: '#000',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.04)',
     shadowOffset: {width: 0, height: 1},
     shadowOpacity: 0.08,
     shadowRadius: 4,
     elevation: 2,
   },
   tabButtonText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#7A7A7A',
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#212636',
   },
   activeTabButtonText: {
-    color: '#212636',
-    fontWeight: '700',
+    color: '#031A28',
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontSize: 14,
   },
   contentContainerFixed: {
     flex: 1,
     marginHorizontal: 20,
     borderRadius: 12,
-    padding: 16,
-    backgroundColor: '#fff',
-    shadowColor: '#000',
+    paddingHorizontal: 10,
     shadowOffset: {
       width: 0,
       height: 1,
@@ -1139,56 +1144,10 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
-  scrollContent: {
-    // paddingBottom: 20,
-  },
   noteDateContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  audioPlayerWrapper: {
-    padding: 16,
-    backgroundColor: '#fff',
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-  },
-  audioPlayerContainer: {
-    backgroundColor: theme.colors.primary, // Green color like in your screenshot
-    borderRadius: 12,
-    padding: 16,
-  },
-  currentTimeText: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 8,
-  },
-  waveformContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  waveform: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    height: 24,
-    marginRight: 16,
-  },
-  waveformBar: {
-    width: 3,
-    backgroundColor: '#fff',
-    borderRadius: 1.5,
-    marginHorizontal: 2,
-  },
-  playButton: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   emptyMessage: {
     fontSize: 16,
@@ -1225,17 +1184,6 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: '#333',
   },
-  comingSoonContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 40,
-  },
-  comingSoonText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#666',
-  },
   deleteIcon: {
     width: 24,
     height: 24,
@@ -1254,19 +1202,17 @@ const styles = StyleSheet.create({
   },
   headerBackButton: {
     backgroundColor: theme.button.text,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#EAECF0',
   },
   shareIcon: {
     width: 24,
     height: 24,
     tintColor: theme.icon.dark,
+  },
+  headerRightContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   modalOverlay: {
     flex: 1,
@@ -1481,6 +1427,7 @@ const styles = StyleSheet.create({
   },
   minu5Margin: {
     marginRight: -5,
+    paddingHorizontal: 10,
   },
   chatContainer: {
     flex: 1,
@@ -1494,7 +1441,7 @@ const markdownStyles = {
     fontWeight: '700',
     color: '#000',
     marginBottom: 10,
-    // marginTop: 20,
+    fontFamily: FONTS.MANROPE.REGULAR,
   },
   heading2: {
     fontSize: 20,
@@ -1502,6 +1449,7 @@ const markdownStyles = {
     color: '#222',
     marginBottom: 8,
     marginTop: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
   },
   heading3: {
     fontSize: 18,
@@ -1509,6 +1457,7 @@ const markdownStyles = {
     color: '#444',
     marginTop: 14,
     marginBottom: 6,
+    fontFamily: FONTS.MANROPE.REGULAR,
   },
   heading4: {
     fontSize: 16,
@@ -1516,18 +1465,15 @@ const markdownStyles = {
     color: '#222',
     marginTop: 10,
     marginBottom: 4,
+    fontFamily: FONTS.MANROPE.REGULAR,
   },
   paragraph: {
     fontSize: 16,
     lineHeight: 24,
     color: '#333',
     marginBottom: 8,
+    fontFamily: FONTS.MANROPE.REGULAR,
   },
-  // list_item: {
-  //   fontSize: 16,
-  //   lineHeight: 24,
-  //   color: '#333',
-  // },
   strong: {
     fontWeight: '700',
     color: '#000',
@@ -1537,6 +1483,6 @@ const markdownStyles = {
     fontSize: 16,
     lineHeight: 24,
     color: '#333',
-    marginBottom: 4, // ← this adds a bit of space between list items
+    marginBottom: 4,
   },
 };

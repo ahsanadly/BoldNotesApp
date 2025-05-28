@@ -1475,6 +1475,27 @@ PODS:
   - react-native-appsflyer (6.16.2):
     - AppsFlyerFramework (= 6.16.2)
     - React
+  - react-native-audio-waveform (2.1.5):
+    - DoubleConversion
+    - glog
+    - hermes-engine
+    - RCT-Folly (= 2024.11.18.00)
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - Yoga
   - react-native-document-picker (10.1.3):
     - DoubleConversion
     - glog
@@ -2427,6 +2448,7 @@ DEPENDENCIES:
   - React-microtasksnativemodule (from `../node_modules/react-native/ReactCommon/react/nativemodule/microtasks`)
   - react-native-app-auth (from `../node_modules/react-native-app-auth`)
   - react-native-appsflyer (from `../node_modules/react-native-appsflyer`)
+  - "react-native-audio-waveform (from `../node_modules/@simform_solutions/react-native-audio-waveform`)"
   - "react-native-document-picker (from `../node_modules/@react-native-documents/picker`)"
   - react-native-fbsdk-next (from `../node_modules/react-native-fbsdk-next`)
   - react-native-get-random-values (from `../node_modules/react-native-get-random-values`)
@@ -2617,6 +2639,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-app-auth"
   react-native-appsflyer:
     :path: "../node_modules/react-native-appsflyer"
+  react-native-audio-waveform:
+    :path: "../node_modules/@simform_solutions/react-native-audio-waveform"
   react-native-document-picker:
     :path: "../node_modules/@react-native-documents/picker"
   react-native-fbsdk-next:
@@ -2814,6 +2838,7 @@ SPEC CHECKSUMS:
   React-microtasksnativemodule: c552278ee39f89a9fc4ffbe0bf9316d1cf3c8729
   react-native-app-auth: 390986b663497d92de5c00d77b6e2c947d52995e
   react-native-appsflyer: d52a08a5e687e4c2aca78519b0e258e1a82fad0a
+  react-native-audio-waveform: 3da0988507944bef422699a098ab3807db99ee87
   react-native-document-picker: a49b394a9e00c036bb7ff1e13ec90c90d05c3439
   react-native-fbsdk-next: 1baeeacf0ecdeb839cca16ca75cb16a9bbbf8e03
   react-native-get-random-values: 21325b2244dfa6b58878f51f9aa42821e7ba3d06

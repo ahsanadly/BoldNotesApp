@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from 'react';
+import React, {useState, useEffect, useRef} from 'react';
 import {
   View,
   Text,
@@ -7,10 +7,8 @@ import {
   Animated,
   TouchableOpacity,
   Alert,
-  ImageBackground,
   Image,
   ScrollView,
-  TextInput,
   AppState,
 } from 'react-native';
 import Voice from '@react-native-voice/voice';
@@ -40,11 +38,8 @@ import {
   sendNoteEmailWithLoops,
 } from '../lib/supabase';
 import {usePostHog} from 'posthog-react-native';
-import RecordingBackground from '../assets/Background/Recording.png';
-import CloseIcon from '../assets/Icons/Close.png';
 import DownloadIcon from '../assets/Icons/Save.png';
 import {FONTS} from '../constants/fonts';
-import Ripple from '../components/Ripple';
 import ProcessingLoader from '../components/ProcessingLoader';
 import Header from '../components/Header';
 import {generateSummary} from '../utils/generateGeminiSummary';
@@ -53,13 +48,17 @@ import * as Sentry from '@sentry/react-native';
 import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
 import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 import {CustomerIO} from 'customerio-reactnative';
-import LottieView from 'lottie-react-native';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {useTranslation} from 'react-i18next';
 import LogoHeader from '../components/Header/LogoHeader';
 import StartRecording from '../assets/Icons/Record.png';
 import PauseRecording from '../assets/Icons/Pause.png';
 import RecordingSettingsBar from '../components/RecordingSettingsBar';
+import {
+  Waveform,
+  type IWaveformRef,
+} from '@simform_solutions/react-native-audio-waveform';
+
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
 }
@@ -107,6 +106,7 @@ export default function RecordingScreen({
   const showAppLogo = useSelector(
     (state: RootState) => state.settings.showAppLogo,
   );
+  const ref = useRef<IWaveformRef>(null);
   const [processingSteps, setProcessingSteps] = useState([
     {label: 'Processing Your Recording', completed: false, current: true},
     {label: 'Creating Transcript', completed: false, current: false},
@@ -165,6 +165,13 @@ export default function RecordingScreen({
 
   const startSpeechToText = async () => {
     try {
+      await ref.current?.startRecord({
+        encoder: 1,
+        sampleRate: 22050,
+        bitRate: 32000,
+        fileNameFormat: 'm4a',
+        useLegacy: false,
+      });
       // Use the language from Redux
       await Voice.start(language, {
         continuous: true,
@@ -213,7 +220,6 @@ export default function RecordingScreen({
         ios: `recording_${timestamp}.m4a`,
         android: `${RNFS.CachesDirectoryPath}/recording_${timestamp}.mp3`,
       });
-
       try {
         const audioOptions: AudioSet = {
           AVEncoderAudioQualityKeyIOS: AVEncoderAudioQualityIOSType.min,
@@ -222,12 +228,10 @@ export default function RecordingScreen({
           AVSampleRateKeyIOS: 22050,
           AVEncoderBitRateKeyIOS: 32000,
         };
-
         audioRecorderPlayer.addRecordBackListener(e => {
           setRecordingDuration(Math.floor(e.currentPosition / 1000));
         });
         await audioRecorderPlayer.startRecorder(path, audioOptions);
-
         await startSpeechToText();
       } catch (error) {
         console.error('Error starting recording:', error);
@@ -241,6 +245,7 @@ export default function RecordingScreen({
       }
     } else {
       setRecording(false);
+      await ref.current?.stopRecord();
       if (
         transcriptArray.length === 0 &&
         (!savedTranscript || savedTranscript.trim() === '')
@@ -266,7 +271,6 @@ export default function RecordingScreen({
       let localTitle = customTitle;
       let localTranscriptionData: any[] = [];
       let noteId = generateUUID();
-
       try {
         audioRecorderPlayer.removeRecordBackListener();
         const result = await audioRecorderPlayer.stopRecorder();
@@ -293,17 +297,14 @@ export default function RecordingScreen({
             throw new Error('Authentication required');
           }
           setProcessingProgress(50);
-
           try {
             const audioData = await RNFS.readFile(result, 'base64');
-
             const fileStats = await RNFS.stat(result);
             console.log(
               'Audio file size before upload:',
               fileStats.size / 1024,
               'KB',
             );
-
             const {error: storageError}: any = await supabase.storage
               .from('audio-recordings')
               .upload(fileName, decode(audioData), {
@@ -311,7 +312,6 @@ export default function RecordingScreen({
                 cacheControl: '3600',
                 upsert: false,
               });
-
             if (storageError) {
               console.error('Storage error:', storageError);
               Sentry.captureMessage('Storage upload error', {
@@ -378,10 +378,8 @@ export default function RecordingScreen({
             });
             throw uploadError; // Throw to trigger local saving
           }
-
           setProcessingProgress(65);
           updateProcessingStep(1);
-
           try {
             const transcription = await transcribeText(audioPublicUrl);
             let finalTranscript = [];
@@ -401,10 +399,8 @@ export default function RecordingScreen({
             const transcriptText = finalTranscript
               .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
               .join('\n\n');
-
             setProcessingProgress(75);
             updateProcessingStep(2);
-
             try {
               const summary = await generateSummary(
                 transcriptText,
@@ -412,10 +408,8 @@ export default function RecordingScreen({
               );
               localSummary = summary?.markdown || '';
               localTitle = customTitle || summary?.heading || 'Untitled Note';
-
               setProcessingProgress(85);
               updateProcessingStep(3);
-
               try {
                 const {data: noteData, error: dbError} = await supabase
                   .from('notes')
@@ -430,7 +424,6 @@ export default function RecordingScreen({
                   })
                   .select()
                   .single();
-
                 if (dbError) {
                   console.error('Database error:', dbError);
                   Sentry.captureException(dbError, {
@@ -471,7 +464,6 @@ export default function RecordingScreen({
                 });
                 await incrementNoteCount(session?.user.id);
                 setProcessingProgress(95);
-
                 setTimeout(() => {
                   dispatch(clearTranscript());
                   if (hideHeader) {
@@ -513,24 +505,20 @@ export default function RecordingScreen({
             hasTranscript: !!savedTranscript,
           },
         });
-
         // Save the note locally when there's an error
         try {
           // Copy the audio file to app documents directory for persistence
           const persistentPath = `${RNFS.DocumentDirectoryPath}/offline_recordings/${noteId}.m4a`;
           const dirPath = `${RNFS.DocumentDirectoryPath}/offline_recordings`;
-
           // Create directory if it doesn't exist
           const dirExists = await RNFS.exists(dirPath);
           if (!dirExists) {
             await RNFS.mkdir(dirPath);
           }
-
           // Copy the file if it exists
           if (localAudioPath && (await RNFS.exists(localAudioPath))) {
             await RNFS.copyFile(localAudioPath, persistentPath);
           }
-
           // Create local note object
           const localNote = {
             id: noteId,
@@ -543,10 +531,8 @@ export default function RecordingScreen({
             transcript: localTranscriptionData,
             synced: false,
           };
-
           // Dispatch to Redux store
           dispatch(addLocalNote(localNote));
-
           posthog.capture('note_saved_locally', {
             note_id: noteId,
             error_type: error?.message,
@@ -555,10 +541,8 @@ export default function RecordingScreen({
             note_id: noteId,
             error_type: error?.message,
           });
-
           setIsProcessing(false);
           setProcessingProgress(0);
-
           Alert.alert(t('connection_issue'), t('note_saved_locally_message'), [
             {
               text: t('ok'),
@@ -577,7 +561,6 @@ export default function RecordingScreen({
               action: 'save-local-recording',
             },
           });
-
           setIsProcessing(false);
           setProcessingProgress(0);
           Alert.alert('Error', 'Failed to save recording. Please try again.');
@@ -628,8 +611,10 @@ export default function RecordingScreen({
         // Resume recording
         handlePauseStateChange(false);
         try {
+          await ref.current?.resumeRecord();
           await audioRecorderPlayer.resumeRecorder();
           await startSpeechToText();
+
           posthog.capture('recording_resumed', {
             duration: recordingDuration,
           });
@@ -651,7 +636,7 @@ export default function RecordingScreen({
         try {
           await audioRecorderPlayer.pauseRecorder();
           await Voice.stop();
-
+          await ref.current?.pauseRecord();
           // Save current transcript segment when pausing
           if (savedTranscript && savedTranscript.trim().length > 0) {
             dispatch(addTranscriptSegment(savedTranscript));
@@ -732,7 +717,6 @@ export default function RecordingScreen({
               {formatTime(recordingDuration)}
             </Text>
           </View>
-
           <TouchableOpacity
             style={styles.startRecordingContainer}
             onPress={() => handlePauseResume()}
@@ -744,11 +728,21 @@ export default function RecordingScreen({
               />
             </View>
           </TouchableOpacity>
-
           <Text style={styles.tapToPauseRecording}>
             {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
           </Text>
-
+          {appState === 'active' && (
+            <View style={styles.waveformContainer}>
+              <Waveform
+                mode="live"
+                ref={ref}
+                candleSpace={2}
+                candleWidth={4}
+                candleHeightScale={5}
+                waveColor="#8EF293"
+              />
+            </View>
+          )}
           {/* <View style={styles.transcriptionCardContainer}>
             <View style={styles.transcriptionCard}>
               {showTitleInput ? (
@@ -798,7 +792,6 @@ export default function RecordingScreen({
               </ScrollView>
             </View>
           </View> */}
-
           {paused ? (
             <View style={styles.bottomContainer}>
               <TouchableOpacity
@@ -822,6 +815,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
+  },
+  waveformContainer: {
+    marginTop: 100,
   },
   startRecordingContainer: {
     marginTop: 50,
