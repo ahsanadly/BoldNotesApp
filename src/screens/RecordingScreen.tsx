@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   Platform,
-  Animated,
   TouchableOpacity,
   Alert,
   Image,
@@ -58,6 +57,7 @@ import {
   Waveform,
   type IWaveformRef,
 } from '@simform_solutions/react-native-audio-waveform';
+import appsFlyer from 'react-native-appsflyer';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -87,12 +87,10 @@ export default function RecordingScreen({
 
   const user = useSelector((state: RootState) => state.auth.user);
   const [recording, setRecording] = useState(false);
-  const [animation] = useState(new Animated.Value(1));
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
   const [recordingDuration, setRecordingDuration] = useState(0);
-  const [milliseconds, setMilliseconds] = useState(0);
   const [customTitle, setCustomTitle] = useState('');
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
@@ -102,7 +100,6 @@ export default function RecordingScreen({
   const [paused, setPaused] = useState(false);
   const language = useSelector((state: RootState) => state.settings.language);
   const isPausedRef = React.useRef(false);
-  const [showTitleInput, setShowTitleInput] = useState(false);
   const showAppLogo = useSelector(
     (state: RootState) => state.settings.showAppLogo,
   );
@@ -111,7 +108,7 @@ export default function RecordingScreen({
     {label: 'Processing Your Recording', completed: false, current: true},
     {label: 'Creating Transcript', completed: false, current: false},
     {label: 'Creating Summary', completed: false, current: false},
-    {label: 'Saving Notes', completed: false, current: false},
+    {label: 'Saving Note', completed: false, current: false},
   ]);
 
   const updateProcessingStep = (stepIndex: number) => {
@@ -261,7 +258,7 @@ export default function RecordingScreen({
         {label: 'Processing Your Recording', completed: false, current: true},
         {label: 'Creating Transcript', completed: false, current: false},
         {label: 'Creating Summary', completed: false, current: false},
-        {label: 'Saving Notes', completed: false, current: false},
+        {label: 'Saving Note', completed: false, current: false},
       ]);
       setIsProcessing(true);
       setProcessingProgress(10);
@@ -453,11 +450,16 @@ export default function RecordingScreen({
                   }),
                 );
                 const noteCount = await checkNoteCount(session?.user.id);
-                await CustomerIO.identify({
-                  userId: session?.user.id,
-                  traits: {
-                    recording_count: noteCount ? noteCount + 1 : '',
-                  },
+                CustomerIO.track('recording_added', {
+                  recording_count: noteCount ? noteCount + 1 : '',
+                  id: noteData.id,
+                });
+                appsFlyer.logEvent('recording_added', {
+                  recording_count: noteCount ? noteCount + 1 : '',
+                  id: noteData.id,
+                });
+                CustomerIO.setProfileAttributes({
+                  recording_count: noteCount ? noteCount + 1 : '',
                 });
                 posthog.identify(session?.user.id, {
                   recording_count: noteCount ? noteCount + 1 : '',
@@ -674,26 +676,6 @@ export default function RecordingScreen({
     const sub = AppState.addEventListener('change', setAppState);
     return () => sub.remove();
   }, []);
-
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (recording) {
-      interval = setInterval(() => {
-        setMilliseconds(prev => (prev + 1) % 100);
-      }, 10); // Update every 10ms for smooth animation
-    }
-    return () => {
-      if (interval) {
-        clearInterval(interval);
-      }
-    };
-  }, [recording]);
-
-  useEffect(() => {
-    if (!recording) {
-      setMilliseconds(0);
-    }
-  }, [recording]);
 
   return (
     <>
@@ -976,7 +958,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0DEA26',
+    backgroundColor: theme.colors.primary,
     paddingVertical: 15,
     paddingHorizontal: 25,
     flex: 1,
@@ -988,7 +970,7 @@ const styles = StyleSheet.create({
     width: 17,
     height: 17,
     marginRight: 10,
-    tintColor: '#051D2B',
+    tintColor: '#FFF',
   },
   cancelButtonText: {
     color: '#FFFFFF',
@@ -996,7 +978,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.MEDIUM,
   },
   saveButtonText: {
-    color: '#051D2B',
+    color: '#FFF',
     fontSize: 16,
     fontFamily: FONTS.MANROPE.MEDIUM,
   },

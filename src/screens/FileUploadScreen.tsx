@@ -35,6 +35,7 @@ import {FONTS} from '../constants/fonts';
 import LanguageSelector from '../components/LanguageSelector';
 import {theme} from '../constants/THEME';
 import {useTranslation} from 'react-i18next';
+import appsFlyer from 'react-native-appsflyer';
 
 export default function FileUploadScreen() {
   const dispatch = useDispatch();
@@ -61,7 +62,7 @@ export default function FileUploadScreen() {
     {label: 'Processing Your File', completed: false, current: true},
     {label: 'Creating Transcript', completed: false, current: false},
     {label: 'Creating Summary', completed: false, current: false},
-    {label: 'Saving Notes', completed: false, current: false},
+    {label: 'Saving Note', completed: false, current: false},
   ]);
 
   // Add function to update processing steps
@@ -106,6 +107,10 @@ export default function FileUploadScreen() {
         fileUri: destPath,
       });
       posthog.capture('file_selected', {
+        fileType: result[0].type,
+        fileSize: result[0].size,
+      });
+      appsFlyer.logEvent('af_file_selected', {
         fileType: result[0].type,
         fileSize: result[0].size,
       });
@@ -155,7 +160,7 @@ export default function FileUploadScreen() {
       {label: 'Processing Your File', completed: false, current: true},
       {label: 'Creating Transcript', completed: false, current: false},
       {label: 'Creating Summary', completed: false, current: false},
-      {label: 'Saving Notes', completed: false, current: false},
+      {label: 'Saving Note', completed: false, current: false},
     ]);
 
     setIsProcessing(true);
@@ -232,6 +237,11 @@ export default function FileUploadScreen() {
             statusCode: storageError.statusCode,
             fileSize: fileStats.size,
           });
+          appsFlyer.logEvent('af_audio_upload_failed', {
+            error: storageError.message,
+            statusCode: storageError.statusCode,
+            fileSize: fileStats.size,
+          });
           AppEventsLogger.logEvent('audio_upload_failed', {
             error: storageError.message,
             statusCode: storageError.statusCode,
@@ -240,6 +250,10 @@ export default function FileUploadScreen() {
           throw storageError;
         }
         posthog.capture('audio_file_size', {
+          size_kb: fileStats.size / 1024,
+          file_name: selectedFile.name,
+        });
+        appsFlyer.logEvent('af_audio_file_size', {
           size_kb: fileStats.size / 1024,
           file_name: selectedFile.name,
         });
@@ -254,6 +268,9 @@ export default function FileUploadScreen() {
           .getPublicUrl(fileName);
 
         posthog.capture('audio_upload_success', {
+          url: publicURL.publicUrl,
+        });
+        appsFlyer.logEvent('af_audio_upload_success', {
           url: publicURL.publicUrl,
         });
         AppEventsLogger.logEvent('audio_upload_success', {
@@ -346,6 +363,11 @@ export default function FileUploadScreen() {
         );
 
         posthog.capture('note_created_from_upload', {
+          note_id: noteData.id,
+          note_title: noteData.title,
+          has_audio: !!audioPublicUrl,
+        });
+        appsFlyer.logEvent('af_note_created_from_upload', {
           note_id: noteData.id,
           note_title: noteData.title,
           has_audio: !!audioPublicUrl,
@@ -596,7 +618,7 @@ const styles = StyleSheet.create({
     color: '#212636',
   },
   fileButton: {
-    backgroundColor: theme.button.background,
+    backgroundColor: theme.colors.primary,
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',

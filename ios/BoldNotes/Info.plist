@@ -21,7 +21,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.6.75</string>
+	<string>1.6.79</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleURLTypes</key>
@@ -38,10 +38,14 @@
 			</array>
 		</dict>
 	</array>
+	<key>AppsFlyerDevKey</key>
+	<string>gs9GewvKtNTtcGcz758dUc</string>
+	<key>AppsflyerAppId</key>
+	<string>6745902872</string>
 	<key>CFBundleVersion</key>
 	<string>139</string>
 	<key>FacebookAppID</key>
-	<string>1352819355945511</string>
+	<string>1600189314014620</string>
 	<key>FacebookDisplayName</key>
 	<string>BoldNotes</string>
 	<key>FacebookClientToken</key>
@@ -87,6 +91,9 @@
 	<string>This app needs access to speech recognition to convert your speech to text</string>
 	<key>NSUserNotificationUsageDescription</key>
 	<string>Bold Notes would like to send you notifications for reminders and updates about your notes.</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>This identifier will be used to deliver personalized ads and measure conversions.</string>
+
 	<key>UIAppFonts</key>
 	<array>
 		<string>MaterialIcons.ttf</string>

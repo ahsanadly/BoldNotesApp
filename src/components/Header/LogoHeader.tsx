@@ -34,6 +34,6 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 18,
     color: '#051D2B',
-    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontFamily: FONTS.MANROPE.BOLD,
   },
 });

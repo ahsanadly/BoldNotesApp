@@ -10,6 +10,7 @@ import {SuperwallEventInfo} from '@superwall/react-native-superwall/lib/typescri
 import PostHog from 'posthog-react-native';
 import {POSTHOG_API_KEY, POSTHOG_HOST} from '../constants/API_KEYS';
 import {AppEventsLogger} from 'react-native';
+import appsFlyer from 'react-native-appsflyer';
 
 export const posthog = new PostHog(POSTHOG_API_KEY, {
   host: POSTHOG_HOST,
@@ -62,9 +63,15 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
           'a',
         subscription_id: event.event.product?.productIdentifier,
         subscription_period: event.event.product?.period,
+        price: event.event.product?.price,
       };
       posthog.identify(user.id);
       posthog.capture('subscription_purchased', subscriptiondata);
+      appsFlyer.logEvent('af_purchase', {
+        af_revenue: subscriptiondata.price,
+        af_currency: 'USD',
+        plan: subscriptiondata.plan_id,
+      });
       AppEventsLogger.logEvent('subscription_purchased', subscriptiondata);
       identifyUserPackage(store.getState().auth.user.id, subscriptiondata);
     }

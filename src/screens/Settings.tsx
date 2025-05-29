@@ -15,6 +15,8 @@ import {
   ScrollView,
   Image,
   Switch,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
@@ -41,7 +43,6 @@ import {useSubscription} from '../hooks/useSubscription';
 import * as Sentry from '@sentry/react-native';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
-import Checkmark from '../assets/Icons/CheckSuccess.png';
 import {languages} from '../lib/i18n';
 import {useTranslation} from 'react-i18next';
 import {resetSubscription} from '../store/slices/subscriptionSlice';
@@ -623,41 +624,45 @@ const Settings = () => {
           transparent={true}
           visible={isNameModalVisible}
           onRequestClose={() => setIsNameModalVisible(false)}>
-          <TouchableOpacity
-            onPress={() => setIsNameModalVisible(false)}
-            style={styles.modalOverlay}>
-            <View style={styles.modalContent}>
-              <View style={styles.modalHeader}>
-                <View style={styles.swipeToCloseButton} />
-                <Text style={styles.modalTitle}>{t('your_name')}</Text>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={{flex: 1}}>
+            <TouchableOpacity
+              onPress={() => setIsNameModalVisible(false)}
+              style={styles.modalOverlay}>
+              <View style={styles.modalContent}>
+                <View style={styles.modalHeader}>
+                  <View style={styles.swipeToCloseButton} />
+                  <Text style={styles.modalTitle}>{t('your_name')}</Text>
+                </View>
+                <View style={styles.modalBody}>
+                  <Text style={styles.modalLabel}>{t('display_name')}</Text>
+                  <TextInput
+                    style={styles.modalInput}
+                    value={newName}
+                    onChangeText={setNewName}
+                    placeholder={t('enter_your_name')}
+                    autoCapitalize="words"
+                  />
+                  <TouchableOpacity
+                    style={[
+                      styles.saveChangesButton,
+                      isUpdatingName && styles.saveChangesButtonDisabled,
+                    ]}
+                    onPress={handleUpdateName}
+                    disabled={isUpdatingName}>
+                    {isUpdatingName ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <Text style={styles.saveChangesText}>
+                        {t('save_changes')}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
               </View>
-              <View style={styles.modalBody}>
-                <Text style={styles.modalLabel}>{t('display_name')}</Text>
-                <TextInput
-                  style={styles.modalInput}
-                  value={newName}
-                  onChangeText={setNewName}
-                  placeholder={t('enter_your_name')}
-                  autoCapitalize="words"
-                />
-                <TouchableOpacity
-                  style={[
-                    styles.saveChangesButton,
-                    isUpdatingName && styles.saveChangesButtonDisabled,
-                  ]}
-                  onPress={handleUpdateName}
-                  disabled={isUpdatingName}>
-                  {isUpdatingName ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <Text style={styles.saveChangesText}>
-                      {t('save_changes')}
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+          </KeyboardAvoidingView>
         </Modal>
       )}
 
@@ -667,45 +672,49 @@ const Settings = () => {
         transparent={true}
         visible={isFeedbackModalVisible}
         onRequestClose={() => setIsFeedbackModalVisible(false)}>
-        <TouchableOpacity
-          onPress={() => setIsFeedbackModalVisible(false)}
-          style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <View style={styles.swipeToCloseButton} />
-              <Text style={styles.modalTitle}>{t('send_us_feedback')}</Text>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{flex: 1}}>
+          <TouchableOpacity
+            onPress={() => setIsFeedbackModalVisible(false)}
+            style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <View style={styles.swipeToCloseButton} />
+                <Text style={styles.modalTitle}>{t('send_us_feedback')}</Text>
+              </View>
+              <View style={styles.modalBody}>
+                <Text style={styles.modalLabel}>
+                  {t('we_d_love_to_hear_your_thoughts')}
+                </Text>
+                <TextInput
+                  style={styles.feedbackInput}
+                  value={feedbackText}
+                  onChangeText={setFeedbackText}
+                  placeholder={t('enter_your_feedback_here')}
+                  multiline={true}
+                  numberOfLines={5}
+                  textAlignVertical="top"
+                />
+                <TouchableOpacity
+                  style={[
+                    styles.saveChangesButton,
+                    isSendingFeedback && styles.saveChangesButtonDisabled,
+                  ]}
+                  onPress={handleSendFeedback}
+                  disabled={isSendingFeedback}>
+                  {isSendingFeedback ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <Text style={styles.saveChangesText}>
+                      {t('submit_feedback')}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
-            <View style={styles.modalBody}>
-              <Text style={styles.modalLabel}>
-                {t('we_d_love_to_hear_your_thoughts')}
-              </Text>
-              <TextInput
-                style={styles.feedbackInput}
-                value={feedbackText}
-                onChangeText={setFeedbackText}
-                placeholder={t('enter_your_feedback_here')}
-                multiline={true}
-                numberOfLines={5}
-                textAlignVertical="top"
-              />
-              <TouchableOpacity
-                style={[
-                  styles.saveChangesButton,
-                  isSendingFeedback && styles.saveChangesButtonDisabled,
-                ]}
-                onPress={handleSendFeedback}
-                disabled={isSendingFeedback}>
-                {isSendingFeedback ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <Text style={styles.saveChangesText}>
-                    {t('submit_feedback')}
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
       </Modal>
 
       <LanguageSelector

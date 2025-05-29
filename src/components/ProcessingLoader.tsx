@@ -24,7 +24,7 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
     {label: 'Processing Your Recording', completed: false, current: false},
     {label: 'Creating Transcript', completed: false, current: true},
     {label: 'Creating Summary', completed: false, current: false},
-    {label: 'Saving Notes', completed: false, current: false},
+    {label: 'Saving Note', completed: false, current: false},
   ],
 }) => {
   const roundedProgress = Math.floor(progress);

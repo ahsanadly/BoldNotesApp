@@ -47,6 +47,7 @@ import {askGeminiAboutNote} from '../utils/geminiChat';
 import {useTranslation} from 'react-i18next';
 import LogoHeader from '../components/Header/LogoHeader';
 import ShareIcon from '../assets/Icons/Share.png';
+import {setNotes} from '../store/slices/notesSlice';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -94,6 +95,9 @@ export default function NoteViewScreen() {
     shareURL,
   } = useShareNote();
   const showRatingModal = useFeatureFlag('user-rating-modal-enabled');
+
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
 
   const promptReviewIfEligible = async () => {
     if (showRatingModal) {
@@ -451,6 +455,54 @@ export default function NoteViewScreen() {
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, errorMessage]);
+    }
+  };
+
+  const handleUpdateTitle = async () => {
+    if (!newTitle.trim() || !currentNote?.id) return;
+
+    try {
+      const {error} = await supabase
+        .from('notes')
+        .update({title: newTitle.trim()})
+        .eq('id', currentNote.id);
+
+      if (error) throw error;
+
+      // Update local state
+      const updatedNote = {...currentNote, title: newTitle.trim()};
+      const updatedNotes = notes.map(note =>
+        note.id === currentNote.id ? updatedNote : note,
+      );
+      dispatch(setNotes(updatedNotes));
+
+      setShowMenu(false);
+      setIsEditingTitle(false);
+      setNewTitle('');
+
+      Toast.show({
+        type: 'success',
+        text1: 'Title updated successfully',
+        position: 'bottom',
+        visibilityTime: 3500,
+      });
+    } catch (error) {
+      console.error('Error updating title:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'update-title',
+        },
+        extra: {
+          noteId: currentNote.id,
+        },
+      });
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to update title',
+        position: 'bottom',
+        visibilityTime: 3500,
+      });
     }
   };
 
@@ -997,26 +1049,79 @@ export default function NoteViewScreen() {
 
         <Modal
           isVisible={showMenu}
-          onBackdropPress={() => setShowMenu(false)}
+          onBackdropPress={() => {
+            setShowMenu(false);
+            setIsEditingTitle(false);
+            setNewTitle('');
+          }}
           style={styles.menuModal}
-          backdropOpacity={0.3}>
+          backdropOpacity={0.3}
+          avoidKeyboard={true}>
           <View style={styles.menuContainer}>
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => {
-                setShowMenu(false);
-                handleDelete();
-              }}>
-              <Icon
-                name="trash"
-                size={20}
-                color="#FF3B30"
-                style={styles.menuIcon}
-              />
-              <Text style={[styles.menuText, styles.deleteText]}>
-                {t('delete_note')}
-              </Text>
-            </TouchableOpacity>
+            {isEditingTitle ? (
+              <View style={styles.editTitleContainer}>
+                <Text style={styles.editTitleLabel}>{t('edit_title')}</Text>
+                <TextInput
+                  style={styles.editTitleInput}
+                  value={newTitle}
+                  onChangeText={setNewTitle}
+                  placeholder={t('enter_new_title')}
+                  autoFocus={true}
+                  returnKeyType="done"
+                  onSubmitEditing={handleUpdateTitle}
+                />
+                <View style={styles.editTitleButtons}>
+                  <TouchableOpacity
+                    style={[styles.editTitleButton, styles.cancelButton]}
+                    onPress={() => {
+                      setIsEditingTitle(false);
+                      setNewTitle('');
+                    }}>
+                    <Text style={styles.cancelButtonText}>{t('cancel')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.editTitleButton, styles.saveButton]}
+                    onPress={handleUpdateTitle}>
+                    <Text style={styles.saveButtonText}>{t('save')}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setIsEditingTitle(true);
+                    setNewTitle(currentNote?.title || '');
+                  }}>
+                  <Icon
+                    name="edit"
+                    size={20}
+                    color="#051D2B"
+                    style={styles.menuIcon}
+                  />
+                  <Text style={[styles.menuText, styles.editText]}>
+                    {t('edit_title')}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setShowMenu(false);
+                    handleDelete();
+                  }}>
+                  <Icon
+                    name="trash"
+                    size={20}
+                    color="#FF3B30"
+                    style={styles.menuIcon}
+                  />
+                  <Text style={[styles.menuText, styles.deleteText]}>
+                    {t('delete_note')}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         </Modal>
       </Screen>
@@ -1025,6 +1130,9 @@ export default function NoteViewScreen() {
 }
 
 const styles = StyleSheet.create({
+  editText: {
+    color: '#051D2B',
+  },
   container: {
     flex: 1,
   },
@@ -1408,7 +1516,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
-    paddingBottom: 40,
+    paddingBottom: 20,
   },
   menuItem: {
     flexDirection: 'row',
@@ -1432,6 +1540,51 @@ const styles = StyleSheet.create({
   chatContainer: {
     flex: 1,
     backgroundColor: '#fff',
+  },
+  editTitleContainer: {
+    padding: 16,
+    paddingBottom: 8,
+  },
+  editTitleLabel: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#051D2B',
+    marginBottom: 8,
+  },
+  editTitleInput: {
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    marginBottom: 12,
+  },
+  editTitleButtons: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 12,
+  },
+  editTitleButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+  },
+  cancelButton: {
+    backgroundColor: '#F5F6F8',
+  },
+  saveButton: {
+    backgroundColor: theme.colors.primary,
+  },
+  cancelButtonText: {
+    color: '#051D2B',
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.MEDIUM,
   },
 });
 

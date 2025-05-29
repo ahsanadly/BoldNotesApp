@@ -1,6 +1,6 @@
 {
   "name": "boldnotes",
-  "version": "1.6.75",
+  "version": "1.6.79",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
@@ -66,6 +66,7 @@
     "react-native-sound": "^0.11.2",
     "react-native-svg": "^15.11.2",
     "react-native-toast-message": "^2.3.0",
+    "react-native-tracking-transparency": "^0.1.2",
     "react-native-url-polyfill": "^2.0.0",
     "react-native-vector-icons": "^10.2.0",
     "react-redux": "^9.2.0",

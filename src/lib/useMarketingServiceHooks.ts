@@ -5,6 +5,7 @@ import {
   CioConfig,
 } from 'customerio-reactnative';
 import {usePostHog} from 'posthog-react-native';
+import appsFlyer from 'react-native-appsflyer';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 
 export const identifyUserStandalone = (
@@ -26,6 +27,10 @@ export const identifyUserStandalone = (
     language: attributes?.language,
   });
   CustomerIO.identify({userId, traits: attributes});
+  appsFlyer.logEvent('af_complete_registration', {
+    subscription_status: attributes?.subscription_status,
+    subscription_type: attributes?.subscription_type,
+  });
 };
 
 export const identifyUserSuperwall = (
@@ -50,11 +55,14 @@ export const identifyUserPackage = async (
   userId: string,
   attributes?: Record<string, any>,
 ) => {
-  console.log(attributes, 'attributes');
-  console.log(userId, 'userId');
-
   try {
     await CustomerIO.identify({userId, traits: attributes});
+    appsFlyer.logEvent('subscription_purchased', attributes || {});
+    // appsFlyer.logEvent('af_purchase', {
+    //   af_revenue: attributes?.price,
+    //   af_currency: 'USD',
+    //   plan: attributes?.plan_id,
+    // });
   } catch (e) {
     console.error('Failed to identify user in Customer.io', e);
   }
@@ -106,12 +114,19 @@ export function useMarketingServiceHooks() {
       language: attributes?.language,
     });
     CustomerIO.identify({userId, traits: attributes});
+    appsFlyer.logEvent('af_complete_registration', {
+      email: attributes?.email,
+      name: attributes?.name,
+      signup_date: attributes?.signup_date,
+      last_login: attributes?.last_login,
+    });
   };
 
   const trackEvent = (name: string, properties?: Record<string, any>) => {
     CustomerIO.track(name, properties);
     posthog.capture(name, properties);
-    AppEventsLogger.logEvent(name, properties);
+    AppEventsLogger.logEvent(name, properties || {});
+    appsFlyer.logEvent('af_' + name, properties || {});
   };
 
   const registerDeviceToken = (token: string) => {

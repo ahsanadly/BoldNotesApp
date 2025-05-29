@@ -13,6 +13,7 @@ import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import FloatingMic from '../assets/Icons/MicFloating.png';
 import StartRecordingButtons from './StartRecordingButtons';
+import appsFlyer from 'react-native-appsflyer';
 
 const FloatingActionButtons = ({
   totalRecordingsCreated,

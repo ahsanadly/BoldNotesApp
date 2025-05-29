@@ -24,6 +24,7 @@ import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {usePostHog} from 'posthog-react-native';
 import {useState} from 'react';
+import appsFlyer from 'react-native-appsflyer';
 
 const StartRecordingButtons = ({
   totalRecordingsCreated,
@@ -36,22 +37,30 @@ const StartRecordingButtons = ({
   const {isSubscribed, refresh: refreshSubscription} = useSubscription();
   const user = useSelector((state: RootState) => state.auth.user);
   const notes = useSelector((state: RootState) => state.notes.notes);
-  const [isLoading, setIsLoading] = useState(false);
+  const [loadingButton, setLoadingButton] = useState<
+    'recording' | 'upload' | 'youtube' | null
+  >(null);
   const {trackEvent} = useMarketingServiceHooks();
   const posthog = usePostHog();
 
   const handleNavigation = (type: 'recording' | 'upload' | 'youtube') => {
     onPress?.();
     if (type === 'recording') {
-      posthog.capture('recording_pressed', {
+      posthog.capture('recording_started', {
         user_id: user?.id || '',
       });
-      AppEventsLogger.logEvent('recording_pressed', {
+      appsFlyer.logEvent('af_recording_started', {
+        user_id: user?.id || '',
+      });
+      AppEventsLogger.logEvent('recording_started', {
         user_id: user?.id || '',
       });
       navigation.navigate('Recording' as never);
     } else if (type === 'upload') {
       posthog.capture('file_upload_pressed', {
+        user_id: user?.id || '',
+      });
+      appsFlyer.logEvent('af_file_upload_pressed', {
         user_id: user?.id || '',
       });
       AppEventsLogger.logEvent('file_upload_pressed', {
@@ -60,6 +69,9 @@ const StartRecordingButtons = ({
       navigation.navigate('FileUpload' as never);
     } else if (type === 'youtube') {
       posthog.capture('youtube_link_pressed', {
+        user_id: user?.id || '',
+      });
+      appsFlyer.logEvent('af_youtube_link_pressed', {
         user_id: user?.id || '',
       });
       AppEventsLogger.logEvent('youtube_link_pressed', {
@@ -72,12 +84,11 @@ const StartRecordingButtons = ({
   const handlePressRecording = async (
     type: 'recording' | 'upload' | 'youtube',
   ) => {
-    // return handleNavigation(type);
-    if (isLoading) {
+    if (loadingButton) {
       return;
     }
     try {
-      setIsLoading(true);
+      setLoadingButton(type);
       await refreshSubscription();
       if (isSubscribed) {
         handleNavigation(type);
@@ -108,7 +119,7 @@ const StartRecordingButtons = ({
         },
       });
     } finally {
-      setIsLoading(false);
+      setLoadingButton(null);
     }
   };
 
@@ -116,13 +127,13 @@ const StartRecordingButtons = ({
     <View style={styles.container}>
       <TouchableOpacity
         style={styles.recordButton}
-        disabled={isLoading}
+        disabled={!!loadingButton}
         onPress={() => handlePressRecording('recording')}>
         <View style={styles.row}>
           <Image source={MicIcon} style={styles.imageIcon} />
           <Text style={styles.recordText}>Start Audio Recording</Text>
         </View>
-        {isLoading ? (
+        {loadingButton === 'recording' ? (
           <ActivityIndicator size="small" color="#fff" />
         ) : (
           <Icon name="chevron-right" size={25} color="#fff" />
@@ -130,13 +141,13 @@ const StartRecordingButtons = ({
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.secondaryButton}
-        disabled={isLoading}
+        disabled={!!loadingButton}
         onPress={() => handlePressRecording('youtube')}>
         <View style={styles.row}>
           <Image source={YoutubeIcon} style={styles.imageIcon} />
           <Text style={styles.secondaryText}>YouTube Video</Text>
         </View>
-        {isLoading ? (
+        {loadingButton === 'youtube' ? (
           <ActivityIndicator size="small" color={theme.colors.primary} />
         ) : (
           <Icon name="chevron-right" size={25} color="#000" />
@@ -144,13 +155,13 @@ const StartRecordingButtons = ({
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.secondaryButton}
-        disabled={isLoading}
+        disabled={!!loadingButton}
         onPress={() => handlePressRecording('upload')}>
         <View style={styles.row}>
           <Image source={UploadIcon} style={styles.imageIcon} />
           <Text style={styles.secondaryText}>Upload from Files</Text>
         </View>
-        {isLoading ? (
+        {loadingButton === 'upload' ? (
           <ActivityIndicator size="small" color={theme.colors.primary} />
         ) : (
           <Icon name="chevron-right" size={25} color="#000" />

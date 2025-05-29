@@ -90,7 +90,11 @@ const EmptyStateComponent = ({
           {t('tap_to_record_description')}
         </Text>
       )}
-      <StartRecordingButtons totalRecordingsCreated={totalRecordingsCreated} />
+      {activeView === 'all' && (
+        <StartRecordingButtons
+          totalRecordingsCreated={totalRecordingsCreated}
+        />
+      )}
     </View>
   );
 };
@@ -223,71 +227,67 @@ export default function NotesListScreen() {
   }, []);
 
   const deleteNote = async (noteId: string) => {
-    Alert.alert(
-      'Delete Note',
-      'Are you sure you want to delete this note? This action cannot be undone.',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              // Track deletion attempt
-              Sentry.addBreadcrumb({
-                category: 'notes',
-                message: 'Note deletion initiated',
-                level: 'info',
-                data: {noteId},
-              });
+    Alert.alert(t('delete_note'), t('delete_note_description'), [
+      {
+        text: 'Cancel',
+        style: 'cancel',
+      },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            // Track deletion attempt
+            Sentry.addBreadcrumb({
+              category: 'notes',
+              message: 'Note deletion initiated',
+              level: 'info',
+              data: {noteId},
+            });
 
-              const updatedNotes = notes.filter(note => note.id !== noteId);
-              dispatch(setNotes(updatedNotes));
+            const updatedNotes = notes.filter(note => note.id !== noteId);
+            dispatch(setNotes(updatedNotes));
 
-              const {error: noteError} = await supabase
-                .from('notes')
-                .delete()
-                .eq('id', noteId);
+            const {error: noteError} = await supabase
+              .from('notes')
+              .delete()
+              .eq('id', noteId);
 
-              if (noteError) {
-                throw noteError;
-              }
-
-              const {error: storageError} = await supabase.storage
-                .from('recordings')
-                .remove([`${noteId}.m4a`]);
-
-              if (storageError) {
-                throw storageError;
-              }
-
-              // Track successful deletion
-              Sentry.addBreadcrumb({
-                category: 'notes',
-                message: 'Note deleted successfully',
-                level: 'info',
-                data: {noteId},
-              });
-            } catch (error) {
-              console.error('Error deleting note:', error);
-              Sentry.captureException(error, {
-                tags: {
-                  component: 'notes-list',
-                  action: 'delete-note',
-                },
-                extra: {
-                  noteId,
-                },
-              });
-              // await fetchNotes();
+            if (noteError) {
+              throw noteError;
             }
-          },
+
+            const {error: storageError} = await supabase.storage
+              .from('recordings')
+              .remove([`${noteId}.m4a`]);
+
+            if (storageError) {
+              throw storageError;
+            }
+
+            // Track successful deletion
+            Sentry.addBreadcrumb({
+              category: 'notes',
+              message: 'Note deleted successfully',
+              level: 'info',
+              data: {noteId},
+            });
+          } catch (error) {
+            console.error('Error deleting note:', error);
+            Sentry.captureException(error, {
+              tags: {
+                component: 'notes-list',
+                action: 'delete-note',
+              },
+              extra: {
+                noteId,
+              },
+            });
+            // await fetchNotes();
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const renderItem = ({
@@ -929,7 +929,11 @@ export default function NotesListScreen() {
           }
         />
       )}
-      <FloatingActionButtons totalRecordingsCreated={totalRecordingsCreated} />
+      {hasAnyNotes && (
+        <FloatingActionButtons
+          totalRecordingsCreated={totalRecordingsCreated}
+        />
+      )}
       <ShareNoteModal
         isVisible={isModalVisible}
         onClose={closeShareModal}

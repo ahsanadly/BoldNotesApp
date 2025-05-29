@@ -58,7 +58,7 @@ export default function YoutubeLinkScreen() {
     {label: 'Processing Your File', completed: false, current: true},
     {label: 'Creating Transcript', completed: false, current: false},
     {label: 'Creating Summary', completed: false, current: false},
-    {label: 'Saving Notes', completed: false, current: false},
+    {label: 'Saving Note', completed: false, current: false},
   ]);
 
   // Add function to update processing steps
@@ -139,7 +139,7 @@ export default function YoutubeLinkScreen() {
       setProcessingSteps([
         {label: 'Fetching Transcript', completed: false, current: true},
         {label: 'Creating Summary', completed: false, current: false},
-        {label: 'Saving Notes', completed: false, current: false},
+        {label: 'Saving Note', completed: false, current: false},
       ]);
 
       // Fetch transcript
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     color: '#212636',
   },
   fileButton: {
-    backgroundColor: theme.button.background,
+    backgroundColor: theme.colors.primary,
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',

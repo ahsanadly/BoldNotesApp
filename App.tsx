@@ -34,6 +34,8 @@ import {NavigationContainerRef} from '@react-navigation/native';
 import * as Sentry from '@sentry/react-native';
 import {SuperWallDelegateMain} from './src/delegates/SuperWallDelegate';
 import {
+  APPSFLYER_APP_ID,
+  APPSFLYER_DEV_KEY,
   POSTHOG_API_KEY,
   POSTHOG_HOST,
   SENTRY_DSN,
@@ -56,12 +58,13 @@ import Toast from 'react-native-toast-message';
 import {Settings as FacebookSettings} from 'react-native-fbsdk-next';
 import YoutubeLinkScreen from './src/screens/YoutubeLinkScreen';
 import './src/lib/i18n';
+import {requestTrackingPermission} from 'react-native-tracking-transparency';
 
 appsFlyer.initSdk(
   {
-    devKey: 'gs9GewvKtNTtcGcz758dUc',
-    isDebug: false,
-    appId: '6744335974',
+    devKey: APPSFLYER_DEV_KEY,
+    isDebug: true,
+    appId: APPSFLYER_APP_ID,
     onInstallConversionDataListener: true,
     onDeepLinkListener: true,
     timeToWaitForATTUserAuthorization: 10, // iOS 14.5+ only
@@ -168,7 +171,6 @@ function RootNavigator() {
         const {
           data: {subscription},
         } = supabase.auth.onAuthStateChange(async (event, session) => {
-          console.log('🚀 ~ init ~ session:', session);
           if (event === 'SIGNED_IN' && session?.user) {
             // Set user identity in Sentry for better error tracking
             Sentry.setUser({
@@ -373,6 +375,15 @@ export default Sentry.wrap(function App() {
       // Clean up the listener when the component unmounts
       unsubscribe && unsubscribe();
     };
+  }, []);
+
+  useEffect(() => {
+    const requestATT = async () => {
+      const status = await requestTrackingPermission();
+      console.log('ATT Permission status:', status);
+    };
+
+    requestATT();
   }, []);
 
   return (

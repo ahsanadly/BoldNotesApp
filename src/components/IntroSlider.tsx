@@ -31,6 +31,7 @@ import {useFeatureFlag, usePostHog} from 'posthog-react-native';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 import Logo from '../assets/Logo/Logo.png';
 import {FONTS} from '../constants/fonts';
+import appsFlyer from 'react-native-appsflyer';
 
 const sliderData = [
   {
@@ -147,6 +148,9 @@ const IntroSlider = () => {
       posthog.capture('auth_started', {
         provider: 'google',
       });
+      appsFlyer.logEvent('af_auth_started', {
+        provider: 'google',
+      });
       AppEventsLogger.logEvent('auth_started', {
         provider: 'google',
       });
@@ -172,6 +176,11 @@ const IntroSlider = () => {
         const language = locales[0]?.languageTag;
         const country = RNLocalize.getCountry();
         posthog.capture('auth_completed', {
+          provider: 'google',
+          email: user.email || '',
+          signup_date: user.created_at,
+        });
+        appsFlyer.logEvent('af_auth_completed', {
           provider: 'google',
           email: user.email || '',
           signup_date: user.created_at,
@@ -223,6 +232,9 @@ const IntroSlider = () => {
       posthog.capture('auth_started', {
         provider: 'apple',
       });
+      appsFlyer.logEvent('af_auth_started', {
+        provider: 'apple',
+      });
       AppEventsLogger.logEvent('auth_started', {
         provider: 'apple',
       });
@@ -270,6 +282,11 @@ const IntroSlider = () => {
             const country = RNLocalize.getCountry();
 
             posthog.capture('auth_completed', {
+              provider: 'apple',
+              email: user.email || '',
+              signup_date: user.created_at,
+            });
+            appsFlyer.logEvent('af_auth_completed', {
               provider: 'apple',
               email: user.email || '',
               signup_date: user.created_at,
