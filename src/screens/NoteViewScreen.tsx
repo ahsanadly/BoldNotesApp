@@ -63,6 +63,8 @@ const TabContent = ({
   isChatLoading,
   setMessages,
   setIsChatLoading,
+  setShowFeedbackModal,
+  setShowReviewModal,
 }: {
   activeTab: string;
   currentNote: Note;
@@ -70,9 +72,12 @@ const TabContent = ({
   isChatLoading: boolean;
   setMessages: (messages: Message[]) => void;
   setIsChatLoading: (isChatLoading: boolean) => void;
+  setShowFeedbackModal: (showFeedbackModal: boolean) => void;
+  setShowReviewModal: (showReviewModal: boolean) => void;
 }) => {
   const {t} = useTranslation();
   const user = useSelector((state: RootState) => state.auth.user);
+  const showRatingModal = useFeatureFlag('user-rating-modal-enabled');
   const renderTranscriptWithSpeakers = useMemo(() => {
     return (transcript: any) => {
       const speakerColors: any = {};
@@ -143,7 +148,7 @@ const TabContent = ({
 
       if (userMessageError) throw userMessageError;
 
-      setMessages(prev => [...prev, userMessage]);
+      setMessages([...messages, userMessage]);
       setIsChatLoading(true);
 
       // Call Gemini with context
@@ -183,7 +188,7 @@ const TabContent = ({
         throw aiMessageError;
       }
 
-      setMessages(prev => [...prev, aiMessage]);
+      setMessages([...messages, aiMessage]);
       setIsChatLoading(false);
     } catch (error) {
       console.error('Error in chat:', error);
@@ -204,7 +209,7 @@ const TabContent = ({
         sender: 'ai',
         timestamp: new Date(),
       };
-      setMessages(prev => [...prev, errorMessage]);
+      setMessages([...messages, errorMessage]);
     }
   };
   const formatTranscript = (text: any) => {
@@ -274,6 +279,12 @@ const TabContent = ({
     }
   };
 
+  const promptReviewIfEligible = async () => {
+    if (showRatingModal) {
+      setShowReviewModal(true);
+    }
+  };
+
   switch (activeTab) {
     case 'summary':
       return currentNote.summary ? (
@@ -286,6 +297,26 @@ const TabContent = ({
           <Markdown style={markdownStyles}>
             {formatMarkdownHeadings(currentNote.summary)}
           </Markdown>
+          <View style={styles.feedbackContainer}>
+            <Text style={styles.feedbackPrompt}>How did we do?</Text>
+            <View style={styles.feedbackButtons}>
+              <TouchableOpacity
+                style={[styles.feedbackButton, {borderColor: '#FF3B30'}]}
+                onPress={() => setShowFeedbackModal(true)}>
+                <MaterialIcon name="thumb-down" size={28} color="#FF3B30" />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.feedbackButton,
+                  {borderColor: '#4CD964', marginLeft: 12},
+                ]}
+                onPress={() => {
+                  promptReviewIfEligible();
+                }}>
+                <MaterialIcon name="thumb-up" size={28} color="#4CD964" />
+              </TouchableOpacity>
+            </View>
+          </View>
         </ScrollView>
       ) : (
         <Text style={styles.emptyMessage}>{t('no_summary_available')}</Text>
@@ -370,36 +401,13 @@ export default function NoteViewScreen() {
     downloadAudio,
     shareURL,
   } = useShareNote();
-  const showRatingModal = useFeatureFlag('user-rating-modal-enabled');
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [newTitle, setNewTitle] = useState('');
-
-  const promptReviewIfEligible = async () => {
-    if (showRatingModal) {
-      // const alreadyPrompted = await AsyncStorage.getItem('reviewPrompted');
-      // if (alreadyPrompted === 'true') {
-      //   return;
-      // }
-      if (InAppReview.isAvailable()) {
-        try {
-          await InAppReview.RequestInAppReview();
-          await AsyncStorage.setItem('reviewPrompted', 'true');
-        } catch (error) {
-          console.warn('Review prompt error', error);
-        }
-      }
-    }
-  };
-
-  useEffect(() => {
-    const reviewTimer = setTimeout(() => {
-      promptReviewIfEligible();
-    }, 5000);
-    return () => {
-      clearTimeout(reviewTimer);
-    };
-  }, []);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [isLoadingFeedback, setIsLoadingFeedback] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
 
   useEffect(() => {
     // Track note view
@@ -769,6 +777,57 @@ export default function NoteViewScreen() {
     ]);
   };
 
+  const handleSubmitFeedback = async () => {
+    if (!feedbackText.trim()) {
+      Toast.show({
+        type: 'error',
+        text1: 'Please enter your feedback',
+        position: 'bottom',
+        visibilityTime: 2000,
+      });
+      return;
+    }
+
+    setIsLoadingFeedback(true);
+    try {
+      const {error} = await supabase.from('feedback').insert({
+        user_id: user?.id,
+        note_id: currentNote?.id,
+        feedback_text: feedbackText.trim(),
+      });
+
+      if (error) throw error;
+
+      Toast.show({
+        type: 'success',
+        text1: 'Thanks for your feedback!',
+        position: 'bottom',
+        visibilityTime: 2000,
+      });
+      setShowFeedbackModal(false);
+      setFeedbackText('');
+    } catch (error) {
+      console.error('Error submitting feedback:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'submit-feedback',
+        },
+        extra: {
+          noteId: currentNote?.id,
+        },
+      });
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to submit feedback. Please try again.',
+        position: 'bottom',
+        visibilityTime: 2000,
+      });
+    } finally {
+      setIsLoadingFeedback(false);
+    }
+  };
+
   return (
     <KeyboardAvoidingView
       style={{flex: 1}}
@@ -916,24 +975,10 @@ export default function NoteViewScreen() {
             isChatLoading={isChatLoading}
             setMessages={setMessages}
             setIsChatLoading={setIsChatLoading}
+            setShowFeedbackModal={setShowFeedbackModal}
+            setShowReviewModal={setShowReviewModal}
           />
         </View>
-
-        {/* <View style={styles.feedbackContainer}>
-          <Text style={styles.feedbackPrompt}>How did we do?</Text>
-          <View style={styles.feedbackButtons}>
-            <TouchableOpacity
-              style={[styles.feedbackButton, {borderColor: '#FF3B30'}]}
-              onPress={() => setShowNegativeFeedback(true)}>
-              <MaterialIcon name="thumb-down" size={28} color="#FF3B30" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.feedbackButton, {borderColor: '#4CD964'}]}
-              onPress={handlePositiveFeedback}>
-              <MaterialIcon name="thumb-up" size={28} color="#4CD964" />
-            </TouchableOpacity>
-          </View>
-        </View> */}
 
         {duration > 0 && currentNote.audio_url && activeTab !== 'chat' ? (
           <AudioPlayer
@@ -1160,12 +1205,120 @@ export default function NoteViewScreen() {
             )}
           </View>
         </Modal>
+
+        <Modal
+          isVisible={showFeedbackModal}
+          onBackdropPress={() => {
+            setShowFeedbackModal(false);
+            setFeedbackText('');
+          }}
+          style={styles.feedbackModal}
+          backdropOpacity={0.3}
+          avoidKeyboard={true}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={{flex: 1}}>
+            <TouchableOpacity
+              onPress={() => {
+                setShowFeedbackModal(false);
+                setFeedbackText('');
+              }}
+              style={styles.modalOverlay}>
+              <View style={styles.modalContent}>
+                <View style={styles.modalHeader}>
+                  <View style={styles.swipeToCloseButton} />
+                  <Text style={styles.modalTitle}>What went wrong?</Text>
+                </View>
+                <View style={styles.modalBody}>
+                  <Text style={styles.modalLabel}>
+                    Tell us what we can improve...
+                  </Text>
+                  <TextInput
+                    style={styles.feedbackInput}
+                    value={feedbackText}
+                    onChangeText={setFeedbackText}
+                    placeholder="Enter your feedback here..."
+                    multiline={true}
+                    numberOfLines={5}
+                    textAlignVertical="top"
+                  />
+                  <TouchableOpacity
+                    style={[
+                      styles.saveChangesButton,
+                      isLoadingFeedback && styles.saveChangesButtonDisabled,
+                    ]}
+                    onPress={handleSubmitFeedback}
+                    disabled={isLoadingFeedback}>
+                    {isLoadingFeedback ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <Text style={styles.saveChangesText}>
+                        Submit Feedback
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </TouchableOpacity>
+          </KeyboardAvoidingView>
+        </Modal>
+
+        {/* Review Modal */}
+        <Modal
+          isVisible={showReviewModal}
+          onBackdropPress={() => setShowReviewModal(false)}
+          style={styles.feedbackModal}
+          backdropOpacity={0.3}
+          avoidKeyboard={true}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <View style={styles.swipeToCloseButton} />
+              <Image
+                source={require('../assets/Logo/Logo.png')}
+                style={styles.reviewLogo}
+              />
+            </View>
+            <View style={styles.modalBody}>
+              <Text style={styles.modalTitle}>
+                Hey! Would you like to drop us a review on App Store?
+              </Text>
+              <View style={styles.reviewButtons}>
+                <TouchableOpacity
+                  style={[styles.reviewButton, styles.noButton]}
+                  onPress={() => setShowReviewModal(false)}>
+                  <Text style={styles.reviewButtonText}>No, thanks</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.reviewButton, styles.yesButton]}
+                  onPress={async () => {
+                    setShowReviewModal(false);
+                    if (InAppReview.isAvailable()) {
+                      try {
+                        await InAppReview.RequestInAppReview();
+                      } catch (error) {
+                        console.warn('Review prompt error', error);
+                      }
+                    }
+                  }}>
+                  <Text style={[styles.reviewButtonText, styles.yesButtonText]}>
+                    Yes, sure!
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </Screen>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  feedbackModal: {
+    justifyContent: 'flex-end',
+    margin: 0,
+    backgroundColor: 'transparent',
+  },
   editText: {
     color: '#051D2B',
   },
@@ -1370,8 +1523,52 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  modalContent: {
+    backgroundColor: 'white',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingBottom: 20,
+  },
+  modalHeader: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#000',
+    textAlign: 'center',
+  },
+  closeButton: {
+    padding: 4,
+  },
+  modalBody: {
+    padding: 16,
+  },
+  modalLabel: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#1C1C1C',
+    marginBottom: 10,
+    marginTop: 10,
+  },
+  modalInput: {
+    height: 50,
+    borderWidth: 1,
+    borderColor: '#DCDFE4',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    marginBottom: 20,
   },
   bottomSheetContainer: {
     width: '100%',
@@ -1636,11 +1833,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    marginTop: 20,
+    backgroundColor: '#F5F6F8',
+    borderRadius: 12,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
   },
   feedbackPrompt: {
     fontSize: 16,
-    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontFamily: FONTS.MANROPE.BOLD,
     color: '#212636',
   },
   feedbackButtons: {
@@ -1652,6 +1856,74 @@ const styles = StyleSheet.create({
     borderColor: '#E0E0E0',
     borderRadius: 14,
     padding: 8,
+  },
+  swipeToCloseButton: {
+    backgroundColor: '#051D2B',
+    width: 73,
+    height: 3,
+    borderRadius: 1000,
+    marginTop: 10,
+    marginBottom: 20,
+  },
+  feedbackInput: {
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    marginBottom: 12,
+  },
+  saveChangesButton: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: 1000,
+    paddingVertical: 15,
+    alignItems: 'center',
+    marginTop: 20,
+    borderColor: 'rgba(0, 0, 0, 0.16)',
+    borderWidth: 1,
+  },
+  saveChangesButtonDisabled: {
+    backgroundColor: '#ccc',
+  },
+  saveChangesText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  reviewLogo: {
+    width: 60,
+    height: 61,
+    marginBottom: 20,
+  },
+  reviewButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 20,
+    gap: 12,
+  },
+  reviewButton: {
+    flex: 1,
+    paddingVertical: 15,
+    borderRadius: 1000,
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  noButton: {
+    backgroundColor: '#F5F6F8',
+    borderColor: '#E0E0E0',
+  },
+  yesButton: {
+    backgroundColor: theme.colors.primary,
+    borderColor: 'rgba(0, 0, 0, 0.16)',
+  },
+  reviewButtonText: {
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#051D2B',
+  },
+  yesButtonText: {
+    color: '#FFFFFF',
   },
 });
 
