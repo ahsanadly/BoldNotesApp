@@ -16,7 +16,8 @@ interface SocialLoginButtonsProps {
   onGooglePress: () => void;
   onApplePress: () => void;
   onSignUpPress: () => void;
-  loading: boolean;
+  googleLoading: boolean;
+  appleLoading: boolean;
   showSignUp?: boolean;
 }
 
@@ -24,7 +25,8 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
   onGooglePress,
   onApplePress,
   onSignUpPress,
-  loading,
+  googleLoading,
+  appleLoading,
   showSignUp = true,
 }) => {
   const {t} = useTranslation();
@@ -34,10 +36,10 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
         style={styles.googleButton}
         onPress={onGooglePress}
         activeOpacity={0.8}
-        disabled={loading}>
+        disabled={googleLoading}>
         <Image source={GoogleIcon} style={styles.googleIcon} />
         <Text style={styles.googleButtonText}>
-          {loading ? t('loading') : t('sign_in_with_google')}
+          {googleLoading ? t('loading') : t('sign_in_with_google')}
         </Text>
       </TouchableOpacity>
 
@@ -46,10 +48,10 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
           style={styles.appleButton}
           onPress={onApplePress}
           activeOpacity={0.8}
-          disabled={loading}>
+          disabled={appleLoading}>
           <Image source={AppleIcon} style={styles.appleIcon} />
           <Text style={styles.appleButtonText}>
-            {loading ? t('loading') : t('sign_in_with_apple')}
+            {appleLoading ? t('loading') : t('sign_in_with_apple')}
           </Text>
         </TouchableOpacity>
       )}
@@ -58,7 +60,7 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
           <Text style={styles.accountText}>{t('dont_have_an_account')} </Text>
           <TouchableOpacity
             onPress={onSignUpPress}
-            disabled={loading}
+            disabled={googleLoading || appleLoading}
             activeOpacity={0.8}>
             <Text style={styles.signUpText}>{t('sign_up')}</Text>
           </TouchableOpacity>

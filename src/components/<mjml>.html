@@ -1,0 +1,86 @@
+<mjml>
+  <mj-head>
+    <mj-title>Meeting Link Ready</mj-title>
+    <mj-preview>Your sharable meeting link is now ready!</mj-preview>
+    <mj-style> a { color: #ffffff; text-decoration: none; } </mj-style>
+  </mj-head>
+  <mj-body background-color="#0B1220">
+    <mj-section background-color="#0B1220" padding="20px">
+      <mj-column>
+        <mj-image
+          src="https://yourdomain.com/path/to/boldnotes-logo.png"
+          alt="Boldnotes"
+          width="200px" />
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#0B1220" padding-bottom="0">
+      <mj-column>
+        <mj-text
+          align="center"
+          color="#ffffff"
+          font-size="18px"
+          font-family="Helvetica, Arial, sans-serif">
+          Your sharable meeting link is now ready!
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#0B1220" padding-top="0">
+      <mj-column>
+        <mj-text
+          align="center"
+          color="#ffffff"
+          font-size="20px"
+          font-weight="bold">
+          <a href="{DATA_VARIABLE:note_url}" style="color: #ffffff">title</a>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#0B1220">
+      <mj-column>
+        <mj-button
+          background-color="#28A745"
+          color="#ffffff"
+          href="{DATA_VARIABLE:note_url}"
+          font-family="Helvetica, Arial, sans-serif">
+          View Meeting
+        </mj-button>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#0B1220" padding-top="0">
+      <mj-column>
+        <mj-text align="center" color="#AAAAAA" font-size="14px">
+          You can also copy this url and share it<br />
+          <span style="color: #28a745">{DATA_VARIABLE:note_url}</span>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#0B1220" padding-top="10px">
+      <mj-column>
+        <mj-text align="center" color="#ffffff" font-size="16px">
+          Here's a summary of your recording!
+        </mj-text>
+        <mj-text
+          align="center"
+          color="#ffffff"
+          font-size="14px"
+          padding="10px 25px">
+          summary_markdown
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#0B1220" padding-top="10px">
+      <mj-column>
+        <mj-text align="center" color="#AAAAAA" font-size="14px">
+          Thanks for using
+          <a href="https://boldnotes.app" style="color: #28a745">Bold Notes</a>!
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

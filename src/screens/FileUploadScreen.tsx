@@ -19,11 +19,15 @@ import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import Sound from 'react-native-sound';
 import {addNote} from '../store/slices/notesSlice';
-import {checkAuthStatus, supabase} from '../lib/supabase';
+import {
+  checkAuthStatus,
+  supabase,
+  sendNoteEmailWithLoops,
+} from '../lib/supabase';
 import {generateUUID} from '../utils/idGenerator';
 import {generateSummary} from '../utils/generateGeminiSummary';
 import {transcribeText} from '../utils/transcriptionGenerator';
-import {incrementNoteCount} from '../lib/notes.counthelper';
+import {incrementNoteCount, checkNoteCount} from '../lib/notes.counthelper';
 import type {RootState} from '../store';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 
@@ -36,6 +40,8 @@ import LanguageSelector from '../components/LanguageSelector';
 import {theme} from '../constants/THEME';
 import {useTranslation} from 'react-i18next';
 import appsFlyer from 'react-native-appsflyer';
+import {CustomerIO} from 'customerio-reactnative';
+import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 
 export default function FileUploadScreen() {
   const dispatch = useDispatch();
@@ -56,6 +62,7 @@ export default function FileUploadScreen() {
   const [selectedAudioLanguage, setSelectedAudioLanguage] = useState(language);
   const [selectedSummaryLanguage, setSelectedSummaryLanguage] =
     useState(notesLanguage);
+  const {email, name} = useSelector((state: RootState) => state.auth.user);
 
   // Add processing steps state
   const [processingSteps, setProcessingSteps] = useState([
@@ -344,10 +351,31 @@ export default function FileUploadScreen() {
           throw dbError;
         }
 
+        const noteCount = await checkNoteCount(session?.user.id);
+        CustomerIO.track('recording_added', {
+          recording_count: noteCount ? noteCount + 1 : 1,
+          id: noteData.id,
+        });
+        appsFlyer.logEvent('recording_added', {
+          recording_count: noteCount ? noteCount + 1 : 1,
+          id: noteData.id,
+        });
+        CustomerIO.setProfileAttributes({
+          recording_count: noteCount ? noteCount + 1 : 1,
+        });
+        posthog.identify(session?.user.id, {
+          recording_count: noteCount ? noteCount + 1 : 1,
+        });
         await incrementNoteCount(session?.user.id);
 
         setProcessingProgress(95);
-
+        await sendNoteEmailWithLoops(
+          email ?? '',
+          SHARE_WEBSITE_URL + noteData.id,
+          name ?? '',
+          noteData.title,
+          summary?.markdown,
+        );
         // Add the note to Redux store
         dispatch(
           addNote({

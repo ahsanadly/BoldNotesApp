@@ -1,5 +1,5 @@
 {
-  "welcome": "Welcome to Boldnotes",
+  "welcome": "Welcome to Bold Notes",
   "upgrade": "Upgrade",
   "search_notes": "Search notes",
   "all_notes": "All notes",
@@ -142,5 +142,12 @@
   "note_saved_locally_message": "Your note has been saved locally. You can sync it later when your connection improves.",
   "ok": "OK",
   "personal_info": "Personal Info",
-  "show_app_logo": "Show app logo while recording"
+  "show_app_logo": "Show app logo while recording",
+  "permissions_required": "Permissions Required",
+  "permissions_message": "Bold Notes needs access to your microphone and speech recognition to record and transcribe your notes. Please enable these permissions in your device settings.",
+  "open_settings": "Open Settings",
+  "new_note": "New Note",
+  "checking_permissions": "Checking permissions...",
+  "permissions_message_ios": "Bold Notes needs access to your microphone and speech recognition to record and transcribe your notes. Please enable these permissions in your device settings.",
+  "permissions_message_android": "Bold Notes needs access to your microphone to record and transcribe your notes. Please enable this permission in your device settings."
 }

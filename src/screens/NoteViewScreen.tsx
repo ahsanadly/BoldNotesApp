@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useState, useEffect, act} from 'react';
+import React, {useState, useEffect, act, useMemo} from 'react';
 import {
   View,
   Text,
@@ -47,13 +47,289 @@ import {askGeminiAboutNote} from '../utils/geminiChat';
 import {useTranslation} from 'react-i18next';
 import LogoHeader from '../components/Header/LogoHeader';
 import ShareIcon from '../assets/Icons/Share.png';
-import {setNotes} from '../store/slices/notesSlice';
+import {Note, setNotes} from '../store/slices/notesSlice';
+import SaveIcon from '../assets/Icons/SaveIcon.png';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
 };
 
 type NoteViewScreenRouteProp = RouteProp<RootStackParamList, 'NoteView'>;
+
+const TabContent = ({
+  activeTab,
+  currentNote,
+  messages,
+  isChatLoading,
+  setMessages,
+  setIsChatLoading,
+}: {
+  activeTab: string;
+  currentNote: Note;
+  messages: Message[];
+  isChatLoading: boolean;
+  setMessages: (messages: Message[]) => void;
+  setIsChatLoading: (isChatLoading: boolean) => void;
+}) => {
+  const {t} = useTranslation();
+  const user = useSelector((state: RootState) => state.auth.user);
+  const renderTranscriptWithSpeakers = useMemo(() => {
+    return (transcript: any) => {
+      const speakerColors: any = {};
+      const colors = [
+        theme.colors.primary,
+        '#2196F3',
+        '#FF9800',
+        '#E91E63',
+        '#9C27B0',
+        '#00BCD4',
+        '#795548',
+        '#607D8B',
+      ];
+
+      transcript.forEach((segment: any) => {
+        if (!speakerColors[segment.speaker]) {
+          const colorIndex = Object.keys(speakerColors).length % colors.length;
+          speakerColors[segment.speaker] = colors[colorIndex];
+        }
+      });
+
+      return (
+        <>
+          {transcript.map((segment: any, index: number) => (
+            <View key={index} style={styles.transcriptSegmentWithAvatar}>
+              <View
+                style={[
+                  styles.speakerAvatar,
+                  {backgroundColor: speakerColors[segment.speaker]},
+                ]}>
+                <Text style={styles.speakerInitial}>
+                  {segment.speaker.charAt(0)}
+                </Text>
+              </View>
+              <View style={styles.transcriptContentContainer}>
+                <View style={styles.speechBubble}>
+                  <Text style={styles.transcriptText}>{segment.text}</Text>
+                </View>
+              </View>
+            </View>
+          ))}
+        </>
+      );
+    };
+  }, []);
+  const handleSendMessage = async (message: string) => {
+    if (!currentNote?.id || !user?.id) return;
+
+    try {
+      // Add user message
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        text: message,
+        sender: 'user',
+        timestamp: new Date(),
+      };
+
+      // Save user message to Supabase
+      const {error: userMessageError} = await supabase
+        .from('chat_messages')
+        .insert({
+          note_id: currentNote.id,
+          user_id: user.id,
+          text: message,
+          sender: 'user',
+          timestamp: userMessage.timestamp,
+        });
+
+      if (userMessageError) throw userMessageError;
+
+      setMessages(prev => [...prev, userMessage]);
+      setIsChatLoading(true);
+
+      // Call Gemini with context
+      const aiText = await askGeminiAboutNote({
+        summary: currentNote?.summary,
+        transcript: currentNote?.transcript
+          ? Array.isArray(currentNote.transcript)
+            ? currentNote.transcript
+                .map(
+                  seg => `${seg.speaker ? seg.speaker + ': ' : ''}${seg.text}`,
+                )
+                .join('\n')
+            : currentNote.transcript
+          : currentNote?.text,
+        question: message,
+      });
+
+      const aiMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        text: aiText || "I'm sorry, I couldn't find an answer.",
+        sender: 'ai',
+        timestamp: new Date(),
+      };
+
+      // Save AI message to Supabase
+      const {error: aiMessageError} = await supabase
+        .from('chat_messages')
+        .insert({
+          note_id: currentNote.id,
+          user_id: user.id,
+          text: aiMessage.text,
+          sender: 'ai',
+          timestamp: aiMessage.timestamp,
+        });
+
+      if (aiMessageError) {
+        throw aiMessageError;
+      }
+
+      setMessages(prev => [...prev, aiMessage]);
+      setIsChatLoading(false);
+    } catch (error) {
+      console.error('Error in chat:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'chat-message',
+        },
+        extra: {
+          noteId: currentNote.id,
+        },
+      });
+
+      setIsChatLoading(false);
+      const errorMessage: Message = {
+        id: (Date.now() + 2).toString(),
+        text: 'Sorry, something went wrong. Please try again.',
+        sender: 'ai',
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, errorMessage]);
+    }
+  };
+  const formatTranscript = (text: any) => {
+    if (!text) {
+      return null;
+    }
+    const hasStructuredSpeakers = /^([A-Za-z0-9\s]+):\s/m.test(text);
+
+    if (hasStructuredSpeakers) {
+      // Process as a multi-speaker transcript
+      const lines = text.split('\n');
+      let currentSpeaker = '';
+      let segments: any[] = [];
+      let currentSegment: any = null;
+
+      lines.forEach((line: any) => {
+        const speakerMatch = line.match(/^([A-Za-z0-9\s]+):\s*(.*)/);
+
+        if (speakerMatch) {
+          // New speaker detected
+          const speaker = speakerMatch[1].trim();
+          const content = speakerMatch[2].trim();
+
+          if (speaker !== currentSpeaker) {
+            // Create a new segment for the new speaker
+            currentSpeaker = speaker;
+            currentSegment = {
+              speaker: currentSpeaker,
+              content: [content],
+            };
+            segments.push(currentSegment);
+          } else if (currentSegment) {
+            currentSegment.content.push(content);
+          }
+        } else if (line.trim() && currentSegment) {
+          currentSegment.content.push(line.trim());
+        }
+      });
+
+      return (
+        <>
+          {segments.map((segment, index) => (
+            <View key={index} style={styles.transcriptSegment}>
+              <Text style={styles.speakerName}>{segment.speaker}</Text>
+              <View style={styles.speechBubble}>
+                {segment.content.map((line: any, lineIndex: number) => (
+                  <Text key={lineIndex} style={styles.transcriptText}>
+                    {line}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          ))}
+        </>
+      );
+    } else {
+      const paragraphs = text.split(/\n\s*\n/);
+      return (
+        <>
+          {paragraphs.map((paragraph: any, index: number) => (
+            <View key={index} style={styles.paragraphBubble}>
+              <Text style={styles.transcriptText}>{paragraph.trim()}</Text>
+            </View>
+          ))}
+        </>
+      );
+    }
+  };
+
+  switch (activeTab) {
+    case 'summary':
+      return currentNote.summary ? (
+        <ScrollView
+          style={styles.scrollView}
+          nestedScrollEnabled={true}
+          scrollEnabled={true}
+          showsVerticalScrollIndicator={false}
+          bounces={true}>
+          <Markdown style={markdownStyles}>
+            {formatMarkdownHeadings(currentNote.summary)}
+          </Markdown>
+        </ScrollView>
+      ) : (
+        <Text style={styles.emptyMessage}>{t('no_summary_available')}</Text>
+      );
+    case 'transcript':
+      return currentNote.transcript && currentNote.transcript.length > 0 ? (
+        <ScrollView
+          style={styles.scrollView}
+          nestedScrollEnabled={true}
+          scrollEnabled={true}
+          showsVerticalScrollIndicator={false}
+          bounces={true}>
+          <View style={styles.transcriptContainer}>
+            {renderTranscriptWithSpeakers(currentNote.transcript)}
+          </View>
+        </ScrollView>
+      ) : currentNote.text ? (
+        <ScrollView
+          style={styles.scrollView}
+          nestedScrollEnabled={true}
+          scrollEnabled={true}
+          showsVerticalScrollIndicator={false}
+          bounces={true}>
+          <View style={styles.transcriptContainer}>
+            {formatTranscript(currentNote.text)}
+          </View>
+        </ScrollView>
+      ) : (
+        <Text style={styles.emptyMessage}>{t('no_transcript_available')}</Text>
+      );
+    case 'chat':
+      return (
+        <View style={styles.chatContainer}>
+          <AIChat
+            messages={messages}
+            onSendMessage={handleSendMessage}
+            isLoading={isChatLoading}
+          />
+        </View>
+      );
+    default:
+      return null;
+  }
+};
 
 export default function NoteViewScreen() {
   const route = useRoute<NoteViewScreenRouteProp>();
@@ -368,96 +644,6 @@ export default function NoteViewScreen() {
     fetchChatMessages();
   }, [currentNote?.id]);
 
-  const handleSendMessage = async (message: string) => {
-    if (!currentNote?.id || !user?.id) return;
-
-    try {
-      // Add user message
-      const userMessage: Message = {
-        id: Date.now().toString(),
-        text: message,
-        sender: 'user',
-        timestamp: new Date(),
-      };
-
-      // Save user message to Supabase
-      const {error: userMessageError} = await supabase
-        .from('chat_messages')
-        .insert({
-          note_id: currentNote.id,
-          user_id: user.id,
-          text: message,
-          sender: 'user',
-          timestamp: userMessage.timestamp,
-        });
-
-      if (userMessageError) throw userMessageError;
-
-      setMessages(prev => [...prev, userMessage]);
-      setIsChatLoading(true);
-
-      // Call Gemini with context
-      const aiText = await askGeminiAboutNote({
-        summary: currentNote?.summary,
-        transcript: currentNote?.transcript
-          ? Array.isArray(currentNote.transcript)
-            ? currentNote.transcript
-                .map(
-                  seg => `${seg.speaker ? seg.speaker + ': ' : ''}${seg.text}`,
-                )
-                .join('\n')
-            : currentNote.transcript
-          : currentNote?.text,
-        question: message,
-      });
-
-      const aiMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: aiText || "I'm sorry, I couldn't find an answer.",
-        sender: 'ai',
-        timestamp: new Date(),
-      };
-
-      // Save AI message to Supabase
-      const {error: aiMessageError} = await supabase
-        .from('chat_messages')
-        .insert({
-          note_id: currentNote.id,
-          user_id: user.id,
-          text: aiMessage.text,
-          sender: 'ai',
-          timestamp: aiMessage.timestamp,
-        });
-
-      if (aiMessageError) {
-        throw aiMessageError;
-      }
-
-      setMessages(prev => [...prev, aiMessage]);
-      setIsChatLoading(false);
-    } catch (error) {
-      console.error('Error in chat:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'note-view',
-          action: 'chat-message',
-        },
-        extra: {
-          noteId: currentNote.id,
-        },
-      });
-
-      setIsChatLoading(false);
-      const errorMessage: Message = {
-        id: (Date.now() + 2).toString(),
-        text: 'Sorry, something went wrong. Please try again.',
-        sender: 'ai',
-        timestamp: new Date(),
-      };
-      setMessages(prev => [...prev, errorMessage]);
-    }
-  };
-
   const handleUpdateTitle = async () => {
     if (!newTitle.trim() || !currentNote?.id) return;
 
@@ -524,178 +710,6 @@ export default function NoteViewScreen() {
       </View>
     );
   }
-
-  const renderContent = () => {
-    switch (activeTab) {
-      case 'summary':
-        return currentNote.summary ? (
-          <ScrollView
-            style={styles.scrollView}
-            nestedScrollEnabled={true}
-            scrollEnabled={true}
-            showsVerticalScrollIndicator={false}
-            bounces={true}>
-            <Markdown style={markdownStyles}>
-              {formatMarkdownHeadings(currentNote.summary)}
-            </Markdown>
-          </ScrollView>
-        ) : (
-          <Text style={styles.emptyMessage}>{t('no_summary_available')}</Text>
-        );
-      case 'transcript':
-        return currentNote.transcript && currentNote.transcript.length > 0 ? (
-          <ScrollView
-            style={styles.scrollView}
-            nestedScrollEnabled={true}
-            scrollEnabled={true}
-            showsVerticalScrollIndicator={false}
-            bounces={true}>
-            <View style={styles.transcriptContainer}>
-              {renderTranscriptWithSpeakers(currentNote.transcript)}
-            </View>
-          </ScrollView>
-        ) : currentNote.text ? (
-          <ScrollView
-            style={styles.scrollView}
-            nestedScrollEnabled={true}
-            scrollEnabled={true}
-            showsVerticalScrollIndicator={false}
-            bounces={true}>
-            <View style={styles.transcriptContainer}>
-              {formatTranscript(currentNote.text)}
-            </View>
-          </ScrollView>
-        ) : (
-          <Text style={styles.emptyMessage}>
-            {t('no_transcript_available')}
-          </Text>
-        );
-      case 'chat':
-        return (
-          <View style={styles.chatContainer}>
-            <AIChat
-              messages={messages}
-              onSendMessage={handleSendMessage}
-              isLoading={isChatLoading}
-            />
-          </View>
-        );
-      default:
-        return null;
-    }
-  };
-
-  const renderTranscriptWithSpeakers = (transcript: any) => {
-    const speakerColors: any = {};
-    const colors = [
-      theme.colors.primary,
-      '#2196F3',
-      '#FF9800',
-      '#E91E63',
-      '#9C27B0',
-      '#00BCD4',
-      '#795548',
-      '#607D8B',
-    ];
-
-    transcript.forEach((segment: any) => {
-      if (!speakerColors[segment.speaker]) {
-        const colorIndex = Object.keys(speakerColors).length % colors.length;
-        speakerColors[segment.speaker] = colors[colorIndex];
-      }
-    });
-
-    return (
-      <>
-        {transcript.map((segment: any, index: number) => (
-          <View key={index} style={styles.transcriptSegmentWithAvatar}>
-            <View
-              style={[
-                styles.speakerAvatar,
-                {backgroundColor: speakerColors[segment.speaker]},
-              ]}>
-              <Text style={styles.speakerInitial}>
-                {segment.speaker.charAt(0)}
-              </Text>
-            </View>
-            <View style={styles.transcriptContentContainer}>
-              <View style={styles.speechBubble}>
-                <Text style={styles.transcriptText}>{segment.text}</Text>
-              </View>
-            </View>
-          </View>
-        ))}
-      </>
-    );
-  };
-
-  // Helper function to format transcript text
-  const formatTranscript = (text: any) => {
-    if (!text) {
-      return null;
-    }
-    const hasStructuredSpeakers = /^([A-Za-z0-9\s]+):\s/m.test(text);
-
-    if (hasStructuredSpeakers) {
-      // Process as a multi-speaker transcript
-      const lines = text.split('\n');
-      let currentSpeaker = '';
-      let segments: any[] = [];
-      let currentSegment: any = null;
-
-      lines.forEach((line: any) => {
-        const speakerMatch = line.match(/^([A-Za-z0-9\s]+):\s*(.*)/);
-
-        if (speakerMatch) {
-          // New speaker detected
-          const speaker = speakerMatch[1].trim();
-          const content = speakerMatch[2].trim();
-
-          if (speaker !== currentSpeaker) {
-            // Create a new segment for the new speaker
-            currentSpeaker = speaker;
-            currentSegment = {
-              speaker: currentSpeaker,
-              content: [content],
-            };
-            segments.push(currentSegment);
-          } else if (currentSegment) {
-            currentSegment.content.push(content);
-          }
-        } else if (line.trim() && currentSegment) {
-          currentSegment.content.push(line.trim());
-        }
-      });
-
-      return (
-        <>
-          {segments.map((segment, index) => (
-            <View key={index} style={styles.transcriptSegment}>
-              <Text style={styles.speakerName}>{segment.speaker}</Text>
-              <View style={styles.speechBubble}>
-                {segment.content.map((line: any, lineIndex: number) => (
-                  <Text key={lineIndex} style={styles.transcriptText}>
-                    {line}
-                  </Text>
-                ))}
-              </View>
-            </View>
-          ))}
-        </>
-      );
-    } else {
-      const paragraphs = text.split(/\n\s*\n/);
-      return (
-        <>
-          {paragraphs.map((paragraph: any, index: number) => (
-            <View key={index} style={styles.paragraphBubble}>
-              <Text style={styles.transcriptText}>{paragraph.trim()}</Text>
-            </View>
-          ))}
-        </>
-      );
-    }
-  };
 
   const handleDelete = () => {
     Alert.alert(t('delete_note'), t('delete_note_description'), [
@@ -838,21 +852,20 @@ export default function NoteViewScreen() {
                 disabled={isFolderStatusLoading}
                 onPress={() => {
                   setShowFolderModal(true);
-                }}>
+                }}
+                style={[
+                  styles.bookmarkContainer,
+                  {
+                    backgroundColor:
+                      noteFolderIds.length > 0 ? '#64CDFF' : '#e4e4e4',
+                  },
+                ]}>
                 {isFolderStatusLoading ? (
                   <View style={styles.activityContainer}>
-                    <ActivityIndicator
-                      size="small"
-                      color={theme.colors.primary}
-                    />
+                    <ActivityIndicator size="small" color={'#FFF'} />
                   </View>
                 ) : (
-                  <Icon
-                    name={noteFolderIds.length > 0 ? 'bookmark' : 'bookmark-o'}
-                    size={22}
-                    color={theme.colors.primary}
-                    style={styles.bookmarkIcon}
-                  />
+                  <Image source={SaveIcon} style={styles.bookmarkIcon} />
                 )}
               </TouchableOpacity>
             </View>
@@ -896,8 +909,31 @@ export default function NoteViewScreen() {
             styles.contentContainerFixed,
             {marginBottom: activeTab !== 'chat' ? 16 : 0},
           ]}>
-          {renderContent()}
+          <TabContent
+            activeTab={activeTab}
+            currentNote={currentNote}
+            messages={messages}
+            isChatLoading={isChatLoading}
+            setMessages={setMessages}
+            setIsChatLoading={setIsChatLoading}
+          />
         </View>
+
+        {/* <View style={styles.feedbackContainer}>
+          <Text style={styles.feedbackPrompt}>How did we do?</Text>
+          <View style={styles.feedbackButtons}>
+            <TouchableOpacity
+              style={[styles.feedbackButton, {borderColor: '#FF3B30'}]}
+              onPress={() => setShowNegativeFeedback(true)}>
+              <MaterialIcon name="thumb-down" size={28} color="#FF3B30" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.feedbackButton, {borderColor: '#4CD964'}]}
+              onPress={handlePositiveFeedback}>
+              <MaterialIcon name="thumb-up" size={28} color="#4CD964" />
+            </TouchableOpacity>
+          </View>
+        </View> */}
 
         {duration > 0 && currentNote.audio_url && activeTab !== 'chat' ? (
           <AudioPlayer
@@ -1136,6 +1172,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  bookmarkContainer: {
+    borderRadius: 100,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 17, 2, 0.16)',
+    width: 35,
+    height: 35,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   headerContainer: {
     borderWidth: 1,
     borderColor: '#E3E3E3',
@@ -1150,7 +1195,8 @@ const styles = StyleSheet.create({
     padding: 5,
   },
   bookmarkIcon: {
-    padding: 7,
+    width: 14,
+    height: 17,
   },
   noteHeaderContainer: {},
   noteHeader: {
@@ -1585,6 +1631,27 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  feedbackContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+  },
+  feedbackPrompt: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#212636',
+  },
+  feedbackButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  feedbackButton: {
+    borderWidth: 2,
+    borderColor: '#E0E0E0',
+    borderRadius: 14,
+    padding: 8,
   },
 });
 

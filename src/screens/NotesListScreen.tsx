@@ -78,7 +78,7 @@ const EmptyStateComponent = ({
       {activeView === 'all' ? (
         <Image source={NoRecordings} style={styles.noRecordingIcon} />
       ) : (
-        <Icon name="bookmark" size={101} color={theme.colors.primary} />
+        <Icon name="bookmark" size={101} color="#212636" />
       )}
       <Text style={styles.emptyStateTitle}>
         {activeView === 'all'

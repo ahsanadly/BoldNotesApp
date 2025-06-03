@@ -11,9 +11,8 @@ import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
 import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import FloatingMic from '../assets/Icons/MicFloating.png';
+import FloatingMic from '../assets/Icons/NewRecording.png';
 import StartRecordingButtons from './StartRecordingButtons';
-import appsFlyer from 'react-native-appsflyer';
 
 const FloatingActionButtons = ({
   totalRecordingsCreated,
@@ -50,9 +49,16 @@ const FloatingActionButtons = ({
   return (
     <>
       <TouchableOpacity
-        style={styles.newRecordingButton}
+        style={styles.newRecordingButtonContainer}
         onPress={() => setIsModalVisible(true)}>
-        <Image source={FloatingMic} style={styles.floatingMicIcon} />
+        <TouchableOpacity
+          style={styles.newRecordingButton}
+          onPress={() => setIsModalVisible(true)}>
+          <View style={styles.newRecordingButtonContent}>
+            <Image source={FloatingMic} style={styles.floatingMicIcon} />
+            <Text style={styles.newRecordingText}>{t('new_note')}</Text>
+          </View>
+        </TouchableOpacity>
       </TouchableOpacity>
       {renderModal()}
     </>
@@ -311,21 +317,33 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   newRecordingButton: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 100,
+    borderWidth: 1,
+    borderColor: '#1DC240',
+  },
+  newRecordingButtonContainer: {
     position: 'absolute',
     bottom: 50,
     alignSelf: 'center',
     alignItems: 'center',
-    backgroundColor: '#2DE843',
-    paddingVertical: 12,
-    paddingHorizontal: 7,
-    borderRadius: 12,
-    borderWidth: 6,
-    borderColor: '#1DC240',
+    backgroundColor: 'rgba(29, 211, 68, 0.3)',
+    borderRadius: 100,
+    padding: 5,
+    borderColor: 'rgba(24, 177, 57, 0.14)',
+    borderWidth: 1,
+  },
+  newRecordingButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   newRecordingText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontFamily: FONTS.MANROPE.BOLD,
   },
   modalOverlay: {
     flex: 1,

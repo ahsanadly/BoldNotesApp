@@ -9,6 +9,9 @@ import {
   Image,
   ScrollView,
   AppState,
+  Dimensions,
+  PermissionsAndroid,
+  Linking,
 } from 'react-native';
 import Voice from '@react-native-voice/voice';
 import AudioRecorderPlayer, {
@@ -53,11 +56,11 @@ import LogoHeader from '../components/Header/LogoHeader';
 import StartRecording from '../assets/Icons/Record.png';
 import PauseRecording from '../assets/Icons/Pause.png';
 import RecordingSettingsBar from '../components/RecordingSettingsBar';
-import {
-  Waveform,
-  type IWaveformRef,
-} from '@simform_solutions/react-native-audio-waveform';
 import appsFlyer from 'react-native-appsflyer';
+import LottieView from 'lottie-react-native';
+import VoiceRecording from '../assets/Animations/VoiceRecording.json';
+import IdleState from '../assets/Animations/IdleState.json';
+import {check, PERMISSIONS, request, RESULTS} from 'react-native-permissions';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -74,15 +77,24 @@ export default function RecordingScreen({
   const transcriptArray = useSelector(
     (state: RootState) => state.transcript.segments,
   );
+  const animationRef = useRef<LottieView>(null);
 
   const posthog = usePostHog();
   const {t} = useTranslation();
 
+  const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      handleRecord();
-    }, 500);
-    return () => clearTimeout(timer);
+    if (hasPermissions === true) {
+      const timer = setTimeout(() => {
+        handleRecord();
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [hasPermissions]);
+
+  useEffect(() => {
+    animationRef.current?.play();
   }, []);
 
   const user = useSelector((state: RootState) => state.auth.user);
@@ -103,7 +115,6 @@ export default function RecordingScreen({
   const showAppLogo = useSelector(
     (state: RootState) => state.settings.showAppLogo,
   );
-  const ref = useRef<IWaveformRef>(null);
   const [processingSteps, setProcessingSteps] = useState([
     {label: 'Processing Your Recording', completed: false, current: true},
     {label: 'Creating Transcript', completed: false, current: false},
@@ -162,14 +173,7 @@ export default function RecordingScreen({
 
   const startSpeechToText = async () => {
     try {
-      await ref.current?.startRecord({
-        encoder: 1,
-        sampleRate: 22050,
-        bitRate: 32000,
-        fileNameFormat: 'm4a',
-        useLegacy: false,
-      });
-      // Use the language from Redux
+      animationRef.current?.play();
       await Voice.start(language, {
         continuous: true,
         partialResults: true,
@@ -209,6 +213,10 @@ export default function RecordingScreen({
   };
 
   const handleRecord = async () => {
+    if (!hasPermissions) {
+      return;
+    }
+
     if (!recording) {
       setRecording(true);
       setIsProcessing(false);
@@ -242,13 +250,13 @@ export default function RecordingScreen({
       }
     } else {
       setRecording(false);
-      await ref.current?.stopRecord();
+      animationRef.current?.pause();
       if (
         transcriptArray.length === 0 &&
         (!savedTranscript || savedTranscript.trim() === '')
       ) {
         Alert.alert(t('no_speech_detected'), t('no_speech_detected_message'));
-        dispatch(clearTranscript());
+        await cleanupRecording();
         return;
       }
       if (savedTranscript && savedTranscript.trim() !== '') {
@@ -436,6 +444,7 @@ export default function RecordingScreen({
                   SHARE_WEBSITE_URL + noteData.id,
                   name ?? '',
                   localTitle,
+                  summary?.markdown,
                 );
                 dispatch(
                   addNote({
@@ -451,18 +460,18 @@ export default function RecordingScreen({
                 );
                 const noteCount = await checkNoteCount(session?.user.id);
                 CustomerIO.track('recording_added', {
-                  recording_count: noteCount ? noteCount + 1 : '',
+                  recording_count: noteCount ? noteCount + 1 : 1,
                   id: noteData.id,
                 });
                 appsFlyer.logEvent('recording_added', {
-                  recording_count: noteCount ? noteCount + 1 : '',
+                  recording_count: noteCount ? noteCount + 1 : 1,
                   id: noteData.id,
                 });
                 CustomerIO.setProfileAttributes({
-                  recording_count: noteCount ? noteCount + 1 : '',
+                  recording_count: noteCount ? noteCount + 1 : 1,
                 });
                 posthog.identify(session?.user.id, {
-                  recording_count: noteCount ? noteCount + 1 : '',
+                  recording_count: noteCount ? noteCount + 1 : 1,
                 });
                 await incrementNoteCount(session?.user.id);
                 setProcessingProgress(95);
@@ -571,39 +580,65 @@ export default function RecordingScreen({
     }
   };
 
-  const handleCancel = async () => {
-    Alert.alert(t('cancel_recording'), t('cancel_recording_message'), [
-      {
-        text: t('no_continue'),
-        style: 'cancel',
-      },
-      {
-        text: t('yes_cancel'),
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            if (recording) {
-              setRecording(false);
-              audioRecorderPlayer.removeRecordBackListener();
-              await audioRecorderPlayer.stopRecorder();
-              await stopSpeechToText();
-            }
-            dispatch(updateTranscript(''));
-            dispatch(clearTranscript());
-            posthog.capture('recording_cancelled', {
-              duration: recordingDuration,
-            });
-            AppEventsLogger.logEvent('recording_cancelled', {
-              duration: recordingDuration,
-            });
-            // Navigate back
-            navigation.goBack();
-          } catch (error) {
-            console.error('Error cancelling recording:', error);
-          }
+  const cleanupRecording = async () => {
+    try {
+      if (recording) {
+        setRecording(false);
+        audioRecorderPlayer.removeRecordBackListener();
+        await audioRecorderPlayer.stopRecorder();
+        await stopSpeechToText();
+      }
+      // Additional cleanup
+      await Voice.destroy();
+      await audioRecorderPlayer.stopRecorder();
+      dispatch(updateTranscript(''));
+      dispatch(clearTranscript());
+    } catch (error) {
+      console.error('Error during cleanup:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'recording-screen',
+          action: 'cleanup-recording',
         },
-      },
-    ]);
+      });
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      cleanupRecording();
+    };
+  }, []);
+
+  const handleCancel = async () => {
+    if (hasPermissions) {
+      Alert.alert(t('cancel_recording'), t('cancel_recording_message'), [
+        {
+          text: t('no_continue'),
+          style: 'cancel',
+        },
+        {
+          text: t('yes_cancel'),
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await cleanupRecording();
+              posthog.capture('recording_cancelled', {
+                duration: recordingDuration,
+              });
+              AppEventsLogger.logEvent('recording_cancelled', {
+                duration: recordingDuration,
+              });
+              navigation.goBack();
+            } catch (error) {
+              console.error('Error cancelling recording:', error);
+            }
+          },
+        },
+      ]);
+    } else {
+      navigation.goBack();
+    }
   };
 
   // Update the handlePauseResume function
@@ -613,7 +648,7 @@ export default function RecordingScreen({
         // Resume recording
         handlePauseStateChange(false);
         try {
-          await ref.current?.resumeRecord();
+          animationRef.current?.play();
           await audioRecorderPlayer.resumeRecorder();
           await startSpeechToText();
 
@@ -638,7 +673,7 @@ export default function RecordingScreen({
         try {
           await audioRecorderPlayer.pauseRecorder();
           await Voice.stop();
-          await ref.current?.pauseRecord();
+          animationRef.current?.pause();
           // Save current transcript segment when pausing
           if (savedTranscript && savedTranscript.trim().length > 0) {
             dispatch(addTranscriptSegment(savedTranscript));
@@ -677,14 +712,128 @@ export default function RecordingScreen({
     return () => sub.remove();
   }, []);
 
+  const checkAndRequestPermissions = async () => {
+    try {
+      if (Platform.OS === 'android') {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+          {
+            title: 'Microphone Permission',
+            message:
+              'Bold Notes needs access to your microphone to record audio.',
+            buttonNeutral: 'Ask Me Later',
+            buttonNegative: 'Cancel',
+            buttonPositive: 'OK',
+          },
+        );
+        setHasPermissions(granted === PermissionsAndroid.RESULTS.GRANTED);
+      } else {
+        // iOS permissions check
+        try {
+          const microphonePermission = await check(PERMISSIONS.IOS.MICROPHONE);
+          const speechPermission = await check(
+            PERMISSIONS.IOS.SPEECH_RECOGNITION,
+          );
+
+          // If either permission is denied, request it
+          if (microphonePermission === RESULTS.DENIED) {
+            const micResult = await request(PERMISSIONS.IOS.MICROPHONE);
+            if (micResult === RESULTS.GRANTED) {
+              // If microphone was granted, check speech recognition
+              const speechResult = await request(
+                PERMISSIONS.IOS.SPEECH_RECOGNITION,
+              );
+              setHasPermissions(speechResult === RESULTS.GRANTED);
+            } else {
+              setHasPermissions(false);
+            }
+          } else if (speechPermission === RESULTS.DENIED) {
+            const speechResult = await request(
+              PERMISSIONS.IOS.SPEECH_RECOGNITION,
+            );
+            setHasPermissions(speechResult === RESULTS.GRANTED);
+          } else {
+            // Both permissions are either granted or blocked
+            setHasPermissions(
+              microphonePermission === RESULTS.GRANTED &&
+                speechPermission === RESULTS.GRANTED,
+            );
+          }
+        } catch (error) {
+          console.error('Error checking iOS permissions:', error);
+          setHasPermissions(false);
+        }
+      }
+    } catch (err) {
+      console.error('Error checking permissions:', err);
+      setHasPermissions(false);
+    }
+  };
+
+  useEffect(() => {
+    checkAndRequestPermissions();
+  }, []);
+
+  const openSettings = () => {
+    if (Platform.OS === 'ios') {
+      Linking.openURL('app-settings://');
+      navigation.goBack();
+    } else {
+      Linking.openSettings();
+      navigation.goBack();
+    }
+  };
+
   return (
     <>
       {isProcessing ? (
         <ProcessingLoader
           progress={processingProgress}
           steps={processingSteps}
-          subMessage="You can leave the app open, we will notify you when the analysis is done"
+          // subMessage="You can leave the app open, we will notify you when the analysis is done"
         />
+      ) : hasPermissions === null ? (
+        <View style={styles.container}>
+          <Header
+            title="Bold Notes - AI"
+            onBackPress={() => handleCancel()}
+            disabled={isProcessing}
+            showRightComponent={false}
+            middleContent={<LogoHeader showLogo={showAppLogo} />}
+          />
+          <View style={styles.permissionsContainer}>
+            <Text style={styles.permissionsMessage}>
+              {t('checking_permissions')}
+            </Text>
+          </View>
+        </View>
+      ) : hasPermissions === false ? (
+        <View style={styles.container}>
+          <Header
+            title="Bold Notes - AI"
+            onBackPress={() => handleCancel()}
+            disabled={isProcessing}
+            showRightComponent={false}
+            middleContent={<LogoHeader showLogo={showAppLogo} />}
+          />
+          <View style={styles.permissionsContainer}>
+            <Text style={styles.permissionsTitle}>
+              {t('permissions_required')}
+            </Text>
+            <Text style={styles.permissionsMessage}>
+              {Platform.OS === 'ios'
+                ? t('permissions_message_ios')
+                : t('permissions_message_android')}
+            </Text>
+            <TouchableOpacity
+              style={styles.settingsButton}
+              onPress={openSettings}>
+              <Text style={styles.settingsButtonText}>
+                {t('open_settings')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       ) : (
         <View style={styles.container}>
           <Header
@@ -713,67 +862,13 @@ export default function RecordingScreen({
           <Text style={styles.tapToPauseRecording}>
             {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
           </Text>
-          {appState === 'active' && (
-            <View style={styles.waveformContainer}>
-              <Waveform
-                mode="live"
-                ref={ref}
-                candleSpace={2}
-                candleWidth={4}
-                candleHeightScale={5}
-                waveColor="#8EF293"
-              />
-            </View>
-          )}
-          {/* <View style={styles.transcriptionCardContainer}>
-            <View style={styles.transcriptionCard}>
-              {showTitleInput ? (
-                <TextInput
-                  style={styles.headingInput}
-                  placeholder={t('add_a_title')}
-                  placeholderTextColor="#999"
-                  maxLength={50}
-                  value={customTitle}
-                  onChangeText={setCustomTitle}
-                  autoFocus={true}
-                  onBlur={() => {
-                    if (!customTitle.trim()) {
-                      setShowTitleInput(false);
-                    }
-                  }}
-                />
-              ) : (
-                <TouchableOpacity
-                  onPress={() => setShowTitleInput(true)}
-                  style={styles.titleButton}>
-                  <Text style={styles.titleButtonText}>
-                    {customTitle || t('click_to_add_title')}
-                  </Text>
-                </TouchableOpacity>
-              )}
-              <View style={styles.divider} />
-              <ScrollView
-                ref={scrollViewRef}
-                style={styles.transcriptionScrollView}
-                contentContainerStyle={styles.transcriptionScrollContent}>
-                <Text style={styles.transcriptionText}>
-                  {transcriptArray.length > 0
-                    ? transcriptArray.map((segment, index) => (
-                        <React.Fragment key={index}>
-                          {segment}
-                          {index < transcriptArray.length - 1 && '\n'}
-                        </React.Fragment>
-                      ))
-                    : ''}
-                  {transcriptArray.length > 0 && savedTranscript ? '\n' : ''}
-                  {savedTranscript ||
-                    (transcriptArray.length === 0
-                      ? t('transcription_appears_here')
-                      : '')}
-                </Text>
-              </ScrollView>
-            </View>
-          </View> */}
+          <LottieView
+            ref={animationRef}
+            source={VoiceRecording}
+            autoPlay={true}
+            loop={true}
+            style={styles.lottieAnimation}
+          />
           {paused ? (
             <View style={styles.bottomContainer}>
               <TouchableOpacity
@@ -1089,8 +1184,39 @@ const styles = StyleSheet.create({
     zIndex: 0,
   },
   lottieAnimation: {
-    width: 350, // Adjust size as needed
-    height: 300, // Adjust size as needed
+    width: Dimensions.get('window').width,
+    height: 250,
+  },
+  permissionsContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  permissionsTitle: {
+    fontSize: 24,
+    fontFamily: FONTS.MANROPE.BOLD,
+    color: theme.colors.primary,
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  permissionsMessage: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 32,
+  },
+  settingsButton: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+  },
+  settingsButtonText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
   },
 });
 

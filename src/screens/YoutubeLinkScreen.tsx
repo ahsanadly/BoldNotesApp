@@ -18,20 +18,26 @@ import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import Sound from 'react-native-sound';
 import {addNote} from '../store/slices/notesSlice';
-import {checkAuthStatus, supabase} from '../lib/supabase';
+import {
+  checkAuthStatus,
+  supabase,
+  sendNoteEmailWithLoops,
+} from '../lib/supabase';
 import {generateUUID} from '../utils/idGenerator';
 import {generateSummary} from '../utils/generateGeminiSummary';
 import {transcribeText} from '../utils/transcriptionGenerator';
-import {incrementNoteCount} from '../lib/notes.counthelper';
+import {incrementNoteCount, checkNoteCount} from '../lib/notes.counthelper';
 import type {RootState} from '../store';
 import Header from '../components/Header';
 import ProcessingLoader from '../components/ProcessingLoader';
 import {FONTS} from '../constants/fonts';
 import LanguageSelector from '../components/LanguageSelector';
 import {theme} from '../constants/THEME';
-import {YOUTUBE_API_KEY} from '../constants/API_KEYS';
+import {YOUTUBE_API_KEY, SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {useTranslation} from 'react-i18next';
+import appsFlyer from 'react-native-appsflyer';
+import {CustomerIO} from 'customerio-reactnative';
 export default function YoutubeLinkScreen() {
   const dispatch = useDispatch();
   const navigation = useNavigation();
@@ -52,6 +58,7 @@ export default function YoutubeLinkScreen() {
   const [selectedSummaryLanguage, setSelectedSummaryLanguage] =
     useState(notesLanguage);
   const [youtubeUrl, setYoutubeUrl] = useState('');
+  const {email, name} = useSelector((state: RootState) => state.auth.user);
 
   // Add processing steps state
   const [processingSteps, setProcessingSteps] = useState([
@@ -144,6 +151,10 @@ export default function YoutubeLinkScreen() {
 
       // Fetch transcript
       const transcriptData = await fetchYoutubeTranscript(videoId);
+      if (!transcriptData) {
+        Alert.alert('Invalid Video', 'This video does not have a transcript');
+        return;
+      }
       setProcessingProgress(40);
 
       // Format transcript text
@@ -184,7 +195,7 @@ export default function YoutubeLinkScreen() {
           text: '',
           summary: summary?.markdown,
           duration: 0, // Convert to seconds
-          transcript: [],
+          transcript: formattedTranscript,
         })
         .select()
         .single();
@@ -193,9 +204,29 @@ export default function YoutubeLinkScreen() {
         throw dbError;
       }
 
+      const noteCount = await checkNoteCount(session?.user.id);
+      CustomerIO.track('recording_added', {
+        recording_count: noteCount ? noteCount + 1 : 1,
+        id: noteData.id,
+      });
+      appsFlyer.logEvent('recording_added', {
+        recording_count: noteCount ? noteCount + 1 : 1,
+        id: noteData.id,
+      });
+      CustomerIO.setProfileAttributes({
+        recording_count: noteCount ? noteCount + 1 : 1,
+      });
+      posthog.identify(session?.user.id, {
+        recording_count: noteCount ? noteCount + 1 : 1,
+      });
       await incrementNoteCount(session?.user.id);
-
-      // Add to Redux store
+      await sendNoteEmailWithLoops(
+        email ?? '',
+        SHARE_WEBSITE_URL + noteData.id,
+        name ?? '',
+        noteData.title,
+        summary?.markdown,
+      );
       dispatch(
         addNote({
           id: noteData.id,

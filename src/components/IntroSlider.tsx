@@ -85,7 +85,8 @@ const config = {
 const IntroSlider = () => {
   const {width: screenWidth, height: screenHeight} = Dimensions.get('window');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [appleLoading, setAppleLoading] = useState(false);
   const [dimensions, setDimensions] = useState({
     width: screenWidth,
     height: screenHeight,
@@ -144,7 +145,7 @@ const IntroSlider = () => {
 
   const handleGoogleSignIn = async () => {
     try {
-      setLoading(true);
+      setGoogleLoading(true);
       posthog.capture('auth_started', {
         provider: 'google',
       });
@@ -163,7 +164,7 @@ const IntroSlider = () => {
 
       if (error) {
         console.error('Supabase login failed', error);
-        Alert.alert('Login Error', error.message);
+        // Alert.alert('Login Error', error.message);
         Sentry.captureException(error, {
           tags: {component: 'auth', method: 'google-id-token'},
         });
@@ -217,18 +218,18 @@ const IntroSlider = () => {
         );
       }
     } catch (error) {
-      setLoading(false);
+      setGoogleLoading(false);
       console.error('Google sign-in failed', error);
       Sentry.captureException(error, {
         tags: {component: 'auth', method: 'authorize-failure'},
       });
-      Alert.alert('Error', 'Google sign-in failed');
+      // Alert.alert('Error', 'Google sign-in failed');
     }
   };
 
   const handleAppleSignIn = async () => {
     try {
-      setLoading(true);
+      setAppleLoading(true);
       posthog.capture('auth_started', {
         provider: 'apple',
       });
@@ -334,26 +335,26 @@ const IntroSlider = () => {
         },
       });
 
-      if (Platform.OS === 'ios' && error.code === '1000') {
-        console.log('User cancelled the sign-in flow');
-      } else {
-        Alert.alert(
-          'Authentication Error',
-          'There was a problem signing in with Apple. Please try again later.',
-          [
-            {
-              text: 'Try Again',
-              onPress: () => handleAppleSignIn(),
-            },
-            {
-              text: 'Cancel',
-              style: 'cancel',
-            },
-          ],
-        );
-      }
+      // if (Platform.OS === 'ios' && error.code === '1000') {
+      //   console.log('User cancelled the sign-in flow');
+      // } else {
+      //   Alert.alert(
+      //     'Authentication Error',
+      //     'There was a problem signing in with Apple. Please try again later.',
+      //     [
+      //       {
+      //         text: 'Try Again',
+      //         onPress: () => handleAppleSignIn(),
+      //       },
+      //       {
+      //         text: 'Cancel',
+      //         style: 'cancel',
+      //       },
+      //     ],
+      //   );
+      // }
     } finally {
-      setLoading(false);
+      setAppleLoading(false);
     }
   };
 
@@ -454,7 +455,8 @@ const IntroSlider = () => {
         onGooglePress={handleGoogleSignIn}
         onApplePress={handleAppleSignIn}
         onSignUpPress={handleSignUp}
-        loading={loading}
+        googleLoading={googleLoading}
+        appleLoading={appleLoading}
         showSignUp={showSignUp}
       />
     </View>

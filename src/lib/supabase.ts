@@ -7,11 +7,11 @@ import {identifyUserStandalone} from './useMarketingServiceHooks';
 import Superwall from '@superwall/react-native-superwall';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
 import * as RNLocalize from 'react-native-localize';
-import * as Sentry from '@sentry/react-native';
 const LOOPS_API_KEY = 'ab2eb47b91049737e6a50ccccb5ae399';
 const supabaseUrl = 'https://hwdfktdtqtoketbohsuz.supabase.co';
 const supabaseAnonKey =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3ZGZrdGR0cXRva2V0Ym9oc3V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMzNzcyNDYsImV4cCI6MjA1ODk1MzI0Nn0.kT1rSE2hcIYx7S4TMmFXLiB5_1UL26Nz8siezWZVcME';
+import Showdown from 'showdown';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
@@ -70,6 +70,23 @@ const addUserToLoops = async (email: string, userId: string) => {
   }
 };
 
+function convertMarkdownToStyledHtml(markdown) {
+  const converter = new Showdown.Converter();
+  let rawHtml = converter.makeHtml(markdown);
+
+  // Inline style for headings with !important
+  const headingStyle =
+    'line-height:1.2 !important;margin-top:0 !important;margin-bottom:0 !important;';
+
+  // Add inline styles to all heading tags
+  rawHtml = rawHtml.replace(
+    /<(h[1-6])(.*?)>/g,
+    `<$1$2 style="${headingStyle}">`,
+  );
+
+  return rawHtml;
+}
+
 /**
  * Sends a recording notification email to the user via Loops.so
  * @param email User's email address
@@ -82,6 +99,7 @@ export async function sendNoteEmailWithLoops(
   noteUrl: string,
   name: string,
   title: string,
+  markdown: string,
 ) {
   try {
     const response = await axios.post(
@@ -93,6 +111,7 @@ export async function sendNoteEmailWithLoops(
           note_url: noteUrl,
           name: name,
           title: title,
+          summary_markdown: convertMarkdownToStyledHtml(markdown),
         },
       },
       {

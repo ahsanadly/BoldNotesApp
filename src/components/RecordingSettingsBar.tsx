@@ -85,7 +85,7 @@ const RecordingSettingsBar = () => {
             setIsNotesLanguageModalVisible(true);
           }}
         />
-        <SettingItem
+        {/* <SettingItem
           image={AppLogoIcon}
           label="Show app logo while recording"
           rightContent={
@@ -97,7 +97,7 @@ const RecordingSettingsBar = () => {
               }}
             />
           }
-        />
+        /> */}
       </View>
       <LanguageSelector
         onSelectLanguage={handleNotesLanguageChange}

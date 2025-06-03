@@ -2093,7 +2093,7 @@ PODS:
   - RNPaywalls (8.10.0):
     - PurchasesHybridCommonUI (= 13.31.0)
     - React-Core
-  - RNPermissions (5.4.0):
+  - RNPermissions (5.4.1):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2897,7 +2897,7 @@ SPEC CHECKSUMS:
   RNGoogleMobileAds: 1702b0b3540edc74fa2732a9f0f72524b476a476
   RNLocalize: 530c85d94ac53e0ce316f6fdf5d47545a687fca9
   RNPaywalls: 5bcf3549a6ba5027b562e8e3c777db136c631f0f
-  RNPermissions: 6503568f2099791dd84a6e7ef8c7b4583327238a
+  RNPermissions: 328131c60cafae6514b5849390232443877af89c
   RNPurchases: 0817e37411db801f6bf5992eb107d83f55c1595f
   RNReanimated: 66c4a3320d73cdec5f8f24d215c475a1d59643ae
   RNScreens: ef58b1f3077f7ee62b58f958536ee5ccb52d96b5
@@ -2913,6 +2913,6 @@ SPEC CHECKSUMS:
   SuperwallKit: 72923abd17d29b50c9534b15ed1b52e74ea5faea
   Yoga: 464c847c822847c88560af530ca15273b8e45261
 
-PODFILE CHECKSUM: 98468839bf9d3dea1855064c35df4dd9b937ead1
+PODFILE CHECKSUM: a114b9a2f662f97f39e447248500bde76bf21775
 
 COCOAPODS: 1.15.2
