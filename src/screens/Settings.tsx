@@ -49,6 +49,7 @@ import {resetSubscription} from '../store/slices/subscriptionSlice';
 import {SUPPORTED_LANGUAGES} from '../constants/languages';
 import AppLogo from '../assets/Icons/LogoOption.png';
 import CustomAlert from '../components/CustomAlert';
+import Superwall from '@superwall/react-native-superwall';
 
 export const getCurrentLanguageName = (code: string) => {
   const languageName = Object.entries(SUPPORTED_LANGUAGES).find(
@@ -61,31 +62,19 @@ const Settings = () => {
   const dispatch = useDispatch();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const {email, name} = useSelector((state: RootState) => state.auth.user);
-  const {user} = useSelector((state: RootState) => state.auth);
   const [isNameModalVisible, setIsNameModalVisible] = useState(false);
   const {i18n, t} = useTranslation();
-  const [isEmailModalVisible, setIsEmailModalVisible] = useState(false);
   const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const [isSendingFeedback, setIsSendingFeedback] = useState(false);
   const [newName, setNewName] = useState(name || '');
-  const [newEmail, setNewEmail] = useState(email || '');
   const [isUpdatingName, setIsUpdatingName] = useState(false);
-  const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
   const {language, notesLanguage, showAppLogo} = useSelector(
     (state: RootState) => state.settings,
   );
-  const {totalNotes} = useSelector((state: RootState) => state.notes);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const [isNotesLanguageModalVisible, setIsNotesLanguageModalVisible] =
     useState(false);
-  const [isUpgradeLoading, setIsUpgradeLoading] = useState(false);
-  const {
-    isSubscribed,
-    loading: subscriptionLoading,
-    refresh: refreshSubscription,
-  } = useSubscription();
-  const {trackEvent} = useMarketingServiceHooks();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
   const [isAppLanguageModalVisible, setIsAppLanguageModalVisible] =
@@ -112,17 +101,17 @@ const Settings = () => {
                 message: 'Logout initiated',
                 level: 'info',
               });
-              await supabase.auth.signOut();
-              await supabase.auth.setSession({
-                access_token: '',
-                refresh_token: '',
-              });
               Sentry.setUser(null);
               AppEventsLogger.setUserID(null);
               dispatch(logout());
               dispatch(resetNotes());
               dispatch(resetTranscript());
               dispatch(resetSubscription());
+              await supabase.auth.signOut();
+              await supabase.auth.setSession({
+                access_token: '',
+                refresh_token: '',
+              });
             } catch (error) {
               console.error('Error during logout process:', error);
               Sentry.captureException(error, {

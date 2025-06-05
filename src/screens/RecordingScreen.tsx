@@ -7,24 +7,16 @@ import {
   TouchableOpacity,
   Alert,
   Image,
-  ScrollView,
-  AppState,
   Dimensions,
   PermissionsAndroid,
   Linking,
 } from 'react-native';
-import Voice from '@react-native-voice/voice';
 import AudioRecorderPlayer, {
   AudioSet,
   AVEncoderAudioQualityIOSType,
   AVEncodingOption,
 } from 'react-native-audio-recorder-player';
 import {useDispatch} from 'react-redux';
-import {
-  updateTranscript,
-  addTranscriptSegment,
-  clearTranscript,
-} from '../store/slices/transcriptSlice';
 import {addNote} from '../store/slices/notesSlice';
 import {addLocalNote} from '../store/slices/localNotesSlice';
 import {theme} from '../constants/THEME';
@@ -59,7 +51,6 @@ import RecordingSettingsBar from '../components/RecordingSettingsBar';
 import appsFlyer from 'react-native-appsflyer';
 import LottieView from 'lottie-react-native';
 import VoiceRecording from '../assets/Animations/VoiceRecording.json';
-import IdleState from '../assets/Animations/IdleState.json';
 import {check, PERMISSIONS, request, RESULTS} from 'react-native-permissions';
 
 interface RecordingScreeniOSProps {
@@ -71,12 +62,12 @@ export default function RecordingScreen({
 }: RecordingScreeniOSProps) {
   const dispatch = useDispatch();
   const navigation = useNavigation();
-  const savedTranscript = useSelector(
-    (state: RootState) => state.transcript.text,
-  );
-  const transcriptArray = useSelector(
-    (state: RootState) => state.transcript.segments,
-  );
+  // const savedTranscript = useSelector(
+  //   (state: RootState) => state.transcript.text,
+  // );
+  // const transcriptArray = useSelector(
+  //   (state: RootState) => state.transcript.segments,
+  // );
   const animationRef = useRef<LottieView>(null);
 
   const posthog = usePostHog();
@@ -103,14 +94,11 @@ export default function RecordingScreen({
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
   const [recordingDuration, setRecordingDuration] = useState(0);
-  const [customTitle, setCustomTitle] = useState('');
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
   const {email, name} = useSelector((state: RootState) => state.auth.user);
-  const scrollViewRef = React.useRef<ScrollView>(null);
   const [paused, setPaused] = useState(false);
-  const language = useSelector((state: RootState) => state.settings.language);
   const isPausedRef = React.useRef(false);
   const showAppLogo = useSelector(
     (state: RootState) => state.settings.showAppLogo,
@@ -136,81 +124,73 @@ export default function RecordingScreen({
     });
   };
 
-  useEffect(() => {
-    if (scrollViewRef.current && savedTranscript) {
-      setTimeout(() => {
-        scrollViewRef.current?.scrollToEnd({animated: true});
-      }, 100);
-    }
-  }, [savedTranscript]);
-
   const handlePauseStateChange = (newPausedState: boolean) => {
     setPaused(newPausedState);
     isPausedRef.current = newPausedState;
   };
 
-  useEffect(() => {
-    if (!recording) return;
+  // useEffect(() => {
+  //   if (!recording) return;
 
-    Voice.onSpeechResults = event => {
-      // Only update transcript if not paused
-      if (!isPausedRef.current) {
-        const newText = event.value?.[0] || '';
-        if (!savedTranscript?.includes(newText)) {
-          const updatedTranscript = savedTranscript
-            ? `${savedTranscript}\n${newText}`
-            : newText;
-          dispatch(updateTranscript(updatedTranscript));
-        }
-      }
-    };
+  //   Voice.onSpeechResults = event => {
+  //     // Only update transcript if not paused
+  //     if (!isPausedRef.current) {
+  //       const newText = event.value?.[0] || '';
+  //       if (!savedTranscript?.includes(newText)) {
+  //         const updatedTranscript = savedTranscript
+  //           ? `${savedTranscript}\n${newText}`
+  //           : newText;
+  //         dispatch(updateTranscript(updatedTranscript));
+  //       }
+  //     }
+  //   };
 
-    // Clean up
-    return () => {
-      Voice.onSpeechResults = undefined;
-    };
-  }, [recording, savedTranscript, dispatch]);
+  //   // Clean up
+  //   return () => {
+  //     Voice.onSpeechResults = undefined;
+  //   };
+  // }, [recording, savedTranscript, dispatch]);
 
-  const startSpeechToText = async () => {
-    try {
-      animationRef.current?.play();
-      await Voice.start(language, {
-        continuous: true,
-        partialResults: true,
-      });
-    } catch (e) {
-      console.error('Error starting Voice:', e);
-      Sentry.captureException(e, {
-        tags: {
-          component: 'recording-screen',
-          action: 'start-speech-to-text',
-        },
-        extra: {
-          language,
-        },
-      });
-      if (recording) {
-        setTimeout(() => {
-          startSpeechToText();
-        }, 100);
-      }
-    }
-  };
+  // const startSpeechToText = async () => {
+  //   try {
+  //     animationRef.current?.play();
+  //     // await Voice.start(language, {
+  //     //   continuous: true,
+  //     //   partialResults: true,
+  //     // });
+  //   } catch (e) {
+  //     console.error('Error starting Voice:', e);
+  //     Sentry.captureException(e, {
+  //       tags: {
+  //         component: 'recording-screen',
+  //         action: 'start-speech-to-text',
+  //       },
+  //       extra: {
+  //         language,
+  //       },
+  //     });
+  //     if (recording) {
+  //       setTimeout(() => {
+  //         animationRef.current?.play();
+  //       }, 100);
+  //     }
+  //   }
+  // };
 
-  const stopSpeechToText = async () => {
-    try {
-      await Voice.stop();
-      await Voice.destroy();
-    } catch (e) {
-      console.error('Error stopping Voice:', e);
-      Sentry.captureException(e, {
-        tags: {
-          component: 'recording-screen',
-          action: 'stop-speech-to-text',
-        },
-      });
-    }
-  };
+  // const stopSpeechToText = async () => {
+  //   try {
+  //     await Voice.stop();
+  //     await Voice.destroy();
+  //   } catch (e) {
+  //     console.error('Error stopping Voice:', e);
+  //     Sentry.captureException(e, {
+  //       tags: {
+  //         component: 'recording-screen',
+  //         action: 'stop-speech-to-text',
+  //       },
+  //     });
+  //   }
+  // };
 
   const handleRecord = async () => {
     if (!hasPermissions) {
@@ -237,7 +217,7 @@ export default function RecordingScreen({
           setRecordingDuration(Math.floor(e.currentPosition / 1000));
         });
         await audioRecorderPlayer.startRecorder(path, audioOptions);
-        await startSpeechToText();
+        animationRef.current?.play();
       } catch (error) {
         console.error('Error starting recording:', error);
         Sentry.captureException(error, {
@@ -251,17 +231,17 @@ export default function RecordingScreen({
     } else {
       setRecording(false);
       animationRef.current?.pause();
-      if (
-        transcriptArray.length === 0 &&
-        (!savedTranscript || savedTranscript.trim() === '')
-      ) {
-        Alert.alert(t('no_speech_detected'), t('no_speech_detected_message'));
-        await cleanupRecording();
-        return;
-      }
-      if (savedTranscript && savedTranscript.trim() !== '') {
-        dispatch(addTranscriptSegment(savedTranscript));
-      }
+      // if (
+      //   transcriptArray.length === 0 &&
+      //   (!savedTranscript || savedTranscript.trim() === '')
+      // ) {
+      //   Alert.alert(t('no_speech_detected'), t('no_speech_detected_message'));
+      //   await cleanupRecording();
+      //   return;
+      // }
+      // if (savedTranscript && savedTranscript.trim() !== '') {
+      //   dispatch(addTranscriptSegment(savedTranscript));
+      // }
       setProcessingSteps([
         {label: 'Processing Your Recording', completed: false, current: true},
         {label: 'Creating Transcript', completed: false, current: false},
@@ -271,16 +251,15 @@ export default function RecordingScreen({
       setIsProcessing(true);
       setProcessingProgress(10);
       let localAudioPath = '';
-      let localTranscript = savedTranscript;
       let localSummary = '';
-      let localTitle = customTitle;
+      let localTitle = '';
       let localTranscriptionData: any[] = [];
       let noteId = generateUUID();
       try {
         audioRecorderPlayer.removeRecordBackListener();
         const result = await audioRecorderPlayer.stopRecorder();
         localAudioPath = result;
-        await stopSpeechToText();
+        // await stopSpeechToText();
         setProcessingProgress(25);
         const fileName = `${user?.id}/${noteId}.m4a`;
         setProcessingProgress(40);
@@ -412,7 +391,7 @@ export default function RecordingScreen({
                 notesLanguage,
               );
               localSummary = summary?.markdown || '';
-              localTitle = customTitle || summary?.heading || 'Untitled Note';
+              localTitle = summary?.heading || 'Untitled Note';
               setProcessingProgress(85);
               updateProcessingStep(3);
               try {
@@ -421,7 +400,7 @@ export default function RecordingScreen({
                   .insert({
                     user_id: session?.user.id,
                     title: localTitle,
-                    text: savedTranscript,
+                    text: '',
                     summary: summary?.markdown,
                     audio_url: audioPublicUrl,
                     duration: recordingDuration,
@@ -450,7 +429,7 @@ export default function RecordingScreen({
                   addNote({
                     id: noteData.id,
                     title: localTitle,
-                    text: savedTranscript,
+                    text: '',
                     summary: summary?.markdown,
                     audio_url: audioPublicUrl,
                     created_at: noteData.created_at,
@@ -476,7 +455,6 @@ export default function RecordingScreen({
                 await incrementNoteCount(session?.user.id);
                 setProcessingProgress(95);
                 setTimeout(() => {
-                  dispatch(clearTranscript());
                   if (hideHeader) {
                     // @ts-ignore
                     navigation.navigate('NoteView', {noteId: noteData.id});
@@ -513,28 +491,23 @@ export default function RecordingScreen({
           },
           extra: {
             recordingDuration,
-            hasTranscript: !!savedTranscript,
+            hasTranscript: false,
           },
         });
-        // Save the note locally when there's an error
         try {
-          // Copy the audio file to app documents directory for persistence
           const persistentPath = `${RNFS.DocumentDirectoryPath}/offline_recordings/${noteId}.m4a`;
           const dirPath = `${RNFS.DocumentDirectoryPath}/offline_recordings`;
-          // Create directory if it doesn't exist
           const dirExists = await RNFS.exists(dirPath);
           if (!dirExists) {
             await RNFS.mkdir(dirPath);
           }
-          // Copy the file if it exists
           if (localAudioPath && (await RNFS.exists(localAudioPath))) {
             await RNFS.copyFile(localAudioPath, persistentPath);
           }
-          // Create local note object
           const localNote = {
             id: noteId,
             title: localTitle || '',
-            text: localTranscript,
+            text: '',
             summary: localSummary,
             audio_path: persistentPath,
             created_at: new Date().toISOString(),
@@ -558,8 +531,6 @@ export default function RecordingScreen({
             {
               text: t('ok'),
               onPress: () => {
-                dispatch(updateTranscript(''));
-                dispatch(clearTranscript());
                 navigation.goBack();
               },
             },
@@ -586,13 +557,8 @@ export default function RecordingScreen({
         setRecording(false);
         audioRecorderPlayer.removeRecordBackListener();
         await audioRecorderPlayer.stopRecorder();
-        await stopSpeechToText();
       }
-      // Additional cleanup
-      await Voice.destroy();
       await audioRecorderPlayer.stopRecorder();
-      dispatch(updateTranscript(''));
-      dispatch(clearTranscript());
     } catch (error) {
       console.error('Error during cleanup:', error);
       Sentry.captureException(error, {
@@ -650,8 +616,6 @@ export default function RecordingScreen({
         try {
           animationRef.current?.play();
           await audioRecorderPlayer.resumeRecorder();
-          await startSpeechToText();
-
           posthog.capture('recording_resumed', {
             duration: recordingDuration,
           });
@@ -668,23 +632,10 @@ export default function RecordingScreen({
           });
         }
       } else {
-        // Pause recording
         handlePauseStateChange(true);
         try {
           await audioRecorderPlayer.pauseRecorder();
-          await Voice.stop();
           animationRef.current?.pause();
-          // Save current transcript segment when pausing
-          if (savedTranscript && savedTranscript.trim().length > 0) {
-            dispatch(addTranscriptSegment(savedTranscript));
-            console.log('Transcript segment saved:', savedTranscript);
-
-            // Clear the current transcript text after saving it as a segment
-            dispatch(updateTranscript(''));
-
-            console.log('Cleared current transcript');
-          }
-
           console.log('Recording paused');
           posthog.capture('recording_paused', {
             duration: recordingDuration,
@@ -705,13 +656,6 @@ export default function RecordingScreen({
     }
   };
 
-  const [appState, setAppState] = useState(AppState.currentState);
-
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', setAppState);
-    return () => sub.remove();
-  }, []);
-
   const checkAndRequestPermissions = async () => {
     try {
       if (Platform.OS === 'android') {
@@ -728,36 +672,13 @@ export default function RecordingScreen({
         );
         setHasPermissions(granted === PermissionsAndroid.RESULTS.GRANTED);
       } else {
-        // iOS permissions check
         try {
           const microphonePermission = await check(PERMISSIONS.IOS.MICROPHONE);
-          const speechPermission = await check(
-            PERMISSIONS.IOS.SPEECH_RECOGNITION,
-          );
-
-          // If either permission is denied, request it
           if (microphonePermission === RESULTS.DENIED) {
             const micResult = await request(PERMISSIONS.IOS.MICROPHONE);
-            if (micResult === RESULTS.GRANTED) {
-              // If microphone was granted, check speech recognition
-              const speechResult = await request(
-                PERMISSIONS.IOS.SPEECH_RECOGNITION,
-              );
-              setHasPermissions(speechResult === RESULTS.GRANTED);
-            } else {
-              setHasPermissions(false);
-            }
-          } else if (speechPermission === RESULTS.DENIED) {
-            const speechResult = await request(
-              PERMISSIONS.IOS.SPEECH_RECOGNITION,
-            );
-            setHasPermissions(speechResult === RESULTS.GRANTED);
+            setHasPermissions(micResult === RESULTS.GRANTED);
           } else {
-            // Both permissions are either granted or blocked
-            setHasPermissions(
-              microphonePermission === RESULTS.GRANTED &&
-                speechPermission === RESULTS.GRANTED,
-            );
+            setHasPermissions(microphonePermission === RESULTS.GRANTED);
           }
         } catch (error) {
           console.error('Error checking iOS permissions:', error);
@@ -876,7 +797,9 @@ export default function RecordingScreen({
                 onPress={handleRecord}
                 disabled={isProcessing}>
                 <Image source={DownloadIcon} style={styles.buttonIcon} />
-                <Text style={styles.saveButtonText}>{t('save')}</Text>
+                <Text style={styles.saveButtonText}>
+                  {t('summarize_meeting')}
+                </Text>
               </TouchableOpacity>
             </View>
           ) : (

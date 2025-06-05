@@ -149,5 +149,6 @@
   "new_note": "New Note",
   "checking_permissions": "Checking permissions...",
   "permissions_message_ios": "Bold Notes needs access to your microphone and speech recognition to record and transcribe your notes. Please enable these permissions in your device settings.",
-  "permissions_message_android": "Bold Notes needs access to your microphone to record and transcribe your notes. Please enable this permission in your device settings."
+  "permissions_message_android": "Bold Notes needs access to your microphone to record and transcribe your notes. Please enable this permission in your device settings.",
+  "summarize_meeting": "Summarize Meeting"
 }

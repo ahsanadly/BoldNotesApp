@@ -27,7 +27,6 @@ target 'BoldNotes' do
 
   setup_permissions([
     'Microphone',
-    'SpeechRecognition',
   ])
   # pod 'Firebase/Core', :modular_headers => true
   # pod 'Firebase/Messaging', :modular_headers => true

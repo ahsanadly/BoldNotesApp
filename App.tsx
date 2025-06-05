@@ -179,13 +179,13 @@ function RootNavigator() {
               username: session.user.user_metadata.name,
             });
 
-            dispatch(
-              setUser({
-                email: session.user.email,
-                id: session.user.id,
-                name: session.user.user_metadata.name,
-              }),
-            );
+            // dispatch(
+            //   setUser({
+            //     email: session.user.email,
+            //     id: session.user.id,
+            //     name: session.user.user_metadata.name,
+            //   }),
+            // );
           } else if (event === 'SIGNED_OUT') {
             // Clear user data from Sentry when logged out
             Sentry.setUser(null);

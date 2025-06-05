@@ -1,17 +1,23 @@
 import {supabase} from './supabase';
 
 export const checkNoteCount = async (userId: string) => {
-  const {data, error} = await supabase
-    .from('user_note_counts')
-    .select('note_count')
-    .eq('user_id', userId)
-    .single();
+  try {
+    const {data, error} = await supabase
+      .from('user_note_counts')
+      .select('note_count')
+      .eq('user_id', userId)
+      .maybeSingle();
 
-  if (error && error.code !== 'PGRST116') {
-    console.error('Failed to check note count', error);
+    if (error) {
+      console.error('Failed to check note count', error);
+      throw error;
+    }
+
+    return data?.note_count ?? 0;
+  } catch (error) {
+    console.log('Failed to check note count', error);
     throw error;
   }
-  return data?.note_count ?? 0;
 };
 
 export const incrementNoteCount = async (userId: string) => {

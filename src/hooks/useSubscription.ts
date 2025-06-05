@@ -45,7 +45,6 @@ export const useSubscription = (): SubscriptionDetails => {
       );
       return status;
     } catch (err) {
-      console.log('🚀 ~ fetchSubscriptionStatus ~ err:', err);
       console.error('Error fetching subscription status:', err);
 
       const error =

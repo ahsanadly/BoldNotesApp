@@ -65,7 +65,6 @@ const addUserToLoops = async (email: string, userId: string) => {
     console.log('User added to Loops.so:', response.data);
     return response.data;
   } catch (error) {
-    console.log('Error adding user to Loops.so:', error);
     throw error;
   }
 };
@@ -164,16 +163,14 @@ supabase.auth.onAuthStateChange(async (event, session) => {
         location: country,
         language: language,
       });
-    } catch (error) {
-      console.log('Failed to add user to Loops.so:', error);
-    }
+    } catch (error) {}
   } else if (event === 'SIGNED_OUT') {
     try {
-      await supabase.auth.signOut();
-      await supabase.auth.setSession({
-        access_token: '',
-        refresh_token: '',
-      });
+      // await supabase.auth.signOut();
+      // await supabase.auth.setSession({
+      //   access_token: '',
+      //   refresh_token: '',
+      // });
       console.log('User signed out, identities reset');
     } catch (error) {
       console.log('Error resetting user identities on sign out:', error);

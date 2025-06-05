@@ -334,7 +334,7 @@ export default function NotesListScreen() {
     );
   };
 
-  const fetchNotes = useCallback(async () => {
+  const fetchNotes = async () => {
     try {
       setIsLoading(true);
       const session = await checkAuthStatus();
@@ -348,6 +348,7 @@ export default function NotesListScreen() {
       }
       if (data) {
         dispatch(setNotes(data));
+        setIsLoading(false);
       }
     } catch (error) {
       console.error('Error fetching notes:', error);
@@ -363,9 +364,9 @@ export default function NotesListScreen() {
     } finally {
       setIsLoading(false);
     }
-  }, [user, dispatch]);
+  };
 
-  const fetchTotalRecordingsCount = useCallback(async () => {
+  const fetchTotalRecordingsCount = async () => {
     try {
       if (!user?.id) {
         return;
@@ -397,19 +398,49 @@ export default function NotesListScreen() {
       });
       setLoadingRecording(false);
     }
-  }, [user]);
+  };
 
   useFocusEffect(
     useCallback(() => {
       fetchTotalRecordingsCount();
-    }, [fetchNotes, fetchTotalRecordingsCount]),
+    }, []),
   );
+
   useEffect(() => {
+    fetchTotalRecordingsCount();
     fetchNotes();
-  }, [fetchNotes]);
+  }, [user]);
+
+  // Add this new useEffect to handle automatic paywall popup
+  useEffect(() => {
+    const showPaywallIfNeeded = async () => {
+      try {
+        if (!isSubscribed) {
+          trackEvent('subscription_viewed', {
+            totalRecordingsCreated,
+            user_id: user?.id,
+          });
+          await Superwall.shared.register({
+            placement: 'RecordNote',
+          });
+        }
+      } catch (error) {
+        console.error('Error showing paywall:', error);
+        Sentry.captureException(error, {
+          tags: {
+            component: 'notes-list',
+            action: 'auto-show-paywall',
+          },
+        });
+      }
+    };
+
+    showPaywallIfNeeded();
+  }, [isSubscribed, totalRecordingsCreated, user?.id]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
+    fetchTotalRecordingsCount();
     fetchNotes().finally(() => setRefreshing(false));
   }, [fetchNotes]);
 
