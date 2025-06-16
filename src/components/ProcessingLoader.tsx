@@ -1,9 +1,8 @@
-import React, {useEffect} from 'react';
-import {View, Text, StyleSheet, Animated, SafeAreaView} from 'react-native';
+import React from 'react';
+import {View, Text, StyleSheet, SafeAreaView} from 'react-native';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
 import CircularProgress from 'react-native-circular-progress-indicator';
-import {runOnJS} from 'react-native-reanimated';
 import LogoHeader from './Header/LogoHeader';
 
 interface ProcessingLoaderProps {
@@ -19,7 +18,7 @@ interface ProcessingLoaderProps {
 
 const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
   progress,
-  subMessage = 'You can leave the app open, we will notify you when the analysis is done',
+  subMessage = 'Longer audios may take a few minutes to process, please do not close the app while processing!',
   steps = [
     {label: 'Processing Your Recording', completed: false, current: false},
     {label: 'Creating Transcript', completed: false, current: true},

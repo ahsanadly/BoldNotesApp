@@ -9,7 +9,6 @@ import {setSubscriptionStatus} from '../store/slices/subscriptionSlice';
 import {SuperwallEventInfo} from '@superwall/react-native-superwall/lib/typescript/src/public/SuperwallEventInfo';
 import PostHog from 'posthog-react-native';
 import {POSTHOG_API_KEY, POSTHOG_HOST} from '../constants/API_KEYS';
-import {AppEventsLogger} from 'react-native';
 import appsFlyer from 'react-native-appsflyer';
 
 export const posthog = new PostHog(POSTHOG_API_KEY, {
@@ -66,14 +65,13 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
         price: event.event.product?.price,
       };
       posthog.identify(user.id);
+      identifyUserPackage(store.getState().auth.user.id, subscriptiondata);
       posthog.capture('subscription_purchased', subscriptiondata);
       appsFlyer.logEvent('af_purchase', {
         af_revenue: subscriptiondata.price,
         af_currency: 'USD',
         plan: subscriptiondata.plan_id,
       });
-      AppEventsLogger.logEvent('subscription_purchased', subscriptiondata);
-      identifyUserPackage(store.getState().auth.user.id, subscriptiondata);
     }
   }
   handleCustomPaywallAction(action: string): void {}

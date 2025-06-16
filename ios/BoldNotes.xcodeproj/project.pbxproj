@@ -14,6 +14,8 @@
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		981C62FC2DA72C5E0008A981 /* Rubik-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 981C62FB2DA72C5E0008A981 /* Rubik-ExtraBold.ttf */; };
 		9891A4E52DCAD5A20009B8C9 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 9891A4E42DCAD5A20009B8C9 /* GoogleService-Info.plist */; };
+		98D50E462DFA2E2800C08E8C /* StoreReviewModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 98D50E442DFA2E2800C08E8C /* StoreReviewModule.m */; };
+		98D50E472DFA2E2800C08E8C /* StoreReviewModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D50E452DFA2E2800C08E8C /* StoreReviewModule.swift */; };
 		98F1A9992DAEDD0700926F68 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 98F1A9982DAEDD0700926F68 /* StoreKit.framework */; };
 		C756D894633F2BC21E3F1A41 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		C8B875E2CE4FED568E79D24B /* Pods_BoldNotes.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 601D8C66225AF1023780AA37 /* Pods_BoldNotes.framework */; };
@@ -49,6 +51,8 @@
 		986C1F9A2DC2E063005F2DD7 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		986C1F9C2DC2E064005F2DD7 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		9891A4E42DCAD5A20009B8C9 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		98D50E442DFA2E2800C08E8C /* StoreReviewModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = StoreReviewModule.m; path = BoldNotes/StoreReviewModule.m; sourceTree = "<group>"; };
+		98D50E452DFA2E2800C08E8C /* StoreReviewModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StoreReviewModule.swift; path = BoldNotes/StoreReviewModule.swift; sourceTree = "<group>"; };
 		98F1A9982DAEDD0700926F68 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		EFE837F0DDA53287F48C6BCA /* Pods-BoldNotes.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BoldNotes.debug.xcconfig"; path = "Target Support Files/Pods-BoldNotes/Pods-BoldNotes.debug.xcconfig"; sourceTree = "<group>"; };
@@ -70,6 +74,8 @@
 		13B07FAE1A68108700A75B9A /* BoldNotes */ = {
 			isa = PBXGroup;
 			children = (
+				98D50E442DFA2E2800C08E8C /* StoreReviewModule.m */,
+				98D50E452DFA2E2800C08E8C /* StoreReviewModule.swift */,
 				986BD1F52DA4586000975167 /* BoldNotes.entitlements */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
@@ -317,6 +323,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				98D50E462DFA2E2800C08E8C /* StoreReviewModule.m in Sources */,
+				98D50E472DFA2E2800C08E8C /* StoreReviewModule.swift in Sources */,
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -333,7 +341,7 @@
 				CODE_SIGN_ENTITLEMENTS = BoldNotes/BoldNotes.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 139;
+				CURRENT_PROJECT_VERSION = 141;
 				DEVELOPMENT_TEAM = 265R83UVHF;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = BoldNotes/Info.plist;
@@ -344,7 +352,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.11;
+				MARKETING_VERSION = 1.7.29;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -372,7 +380,7 @@
 				CODE_SIGN_ENTITLEMENTS = BoldNotes/BoldNotes.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 139;
+				CURRENT_PROJECT_VERSION = 141;
 				DEVELOPMENT_TEAM = 265R83UVHF;
 				INFOPLIST_FILE = BoldNotes/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Bold Notes AI";
@@ -382,7 +390,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.11;
+				MARKETING_VERSION = 1.7.29;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",

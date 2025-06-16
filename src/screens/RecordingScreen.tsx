@@ -42,7 +42,6 @@ import * as Sentry from '@sentry/react-native';
 import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
 import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 import {CustomerIO} from 'customerio-reactnative';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {useTranslation} from 'react-i18next';
 import LogoHeader from '../components/Header/LogoHeader';
 import StartRecording from '../assets/Icons/Record.png';
@@ -129,69 +128,6 @@ export default function RecordingScreen({
     isPausedRef.current = newPausedState;
   };
 
-  // useEffect(() => {
-  //   if (!recording) return;
-
-  //   Voice.onSpeechResults = event => {
-  //     // Only update transcript if not paused
-  //     if (!isPausedRef.current) {
-  //       const newText = event.value?.[0] || '';
-  //       if (!savedTranscript?.includes(newText)) {
-  //         const updatedTranscript = savedTranscript
-  //           ? `${savedTranscript}\n${newText}`
-  //           : newText;
-  //         dispatch(updateTranscript(updatedTranscript));
-  //       }
-  //     }
-  //   };
-
-  //   // Clean up
-  //   return () => {
-  //     Voice.onSpeechResults = undefined;
-  //   };
-  // }, [recording, savedTranscript, dispatch]);
-
-  // const startSpeechToText = async () => {
-  //   try {
-  //     animationRef.current?.play();
-  //     // await Voice.start(language, {
-  //     //   continuous: true,
-  //     //   partialResults: true,
-  //     // });
-  //   } catch (e) {
-  //     console.error('Error starting Voice:', e);
-  //     Sentry.captureException(e, {
-  //       tags: {
-  //         component: 'recording-screen',
-  //         action: 'start-speech-to-text',
-  //       },
-  //       extra: {
-  //         language,
-  //       },
-  //     });
-  //     if (recording) {
-  //       setTimeout(() => {
-  //         animationRef.current?.play();
-  //       }, 100);
-  //     }
-  //   }
-  // };
-
-  // const stopSpeechToText = async () => {
-  //   try {
-  //     await Voice.stop();
-  //     await Voice.destroy();
-  //   } catch (e) {
-  //     console.error('Error stopping Voice:', e);
-  //     Sentry.captureException(e, {
-  //       tags: {
-  //         component: 'recording-screen',
-  //         action: 'stop-speech-to-text',
-  //       },
-  //     });
-  //   }
-  // };
-
   const handleRecord = async () => {
     if (!hasPermissions) {
       return;
@@ -231,17 +167,6 @@ export default function RecordingScreen({
     } else {
       setRecording(false);
       animationRef.current?.pause();
-      // if (
-      //   transcriptArray.length === 0 &&
-      //   (!savedTranscript || savedTranscript.trim() === '')
-      // ) {
-      //   Alert.alert(t('no_speech_detected'), t('no_speech_detected_message'));
-      //   await cleanupRecording();
-      //   return;
-      // }
-      // if (savedTranscript && savedTranscript.trim() !== '') {
-      //   dispatch(addTranscriptSegment(savedTranscript));
-      // }
       setProcessingSteps([
         {label: 'Processing Your Recording', completed: false, current: true},
         {label: 'Creating Transcript', completed: false, current: false},
@@ -259,7 +184,6 @@ export default function RecordingScreen({
         audioRecorderPlayer.removeRecordBackListener();
         const result = await audioRecorderPlayer.stopRecorder();
         localAudioPath = result;
-        // await stopSpeechToText();
         setProcessingProgress(25);
         const fileName = `${user?.id}/${noteId}.m4a`;
         setProcessingProgress(40);
@@ -315,18 +239,9 @@ export default function RecordingScreen({
                 statusCode: storageError.statusCode,
                 fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
               });
-              AppEventsLogger.logEvent('audio_upload_failed', {
-                error: storageError.message,
-                statusCode: storageError.statusCode,
-                fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
-              });
               throw storageError; // Throw to trigger local saving
             } else {
               posthog.capture('audio_file_size', {
-                size_kb: fileStats.size / 1024,
-                duration_seconds: recordingDuration,
-              });
-              AppEventsLogger.logEvent('audio_file_size', {
                 size_kb: fileStats.size / 1024,
                 duration_seconds: recordingDuration,
               });
@@ -334,9 +249,6 @@ export default function RecordingScreen({
                 .from('audio-recordings')
                 .getPublicUrl(fileName);
               posthog.capture('audio_upload_success', {
-                url: publicURL.publicUrl,
-              });
-              AppEventsLogger.logEvent('audio_upload_success', {
                 url: publicURL.publicUrl,
               });
               audioPublicUrl = publicURL.publicUrl;
@@ -353,10 +265,6 @@ export default function RecordingScreen({
               },
             });
             posthog.capture('audio_upload_failed', {
-              error: uploadError.message,
-              fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
-            });
-            AppEventsLogger.logEvent('audio_upload_failed', {
               error: uploadError.message,
               fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
             });
@@ -442,10 +350,6 @@ export default function RecordingScreen({
                   recording_count: noteCount ? noteCount + 1 : 1,
                   id: noteData.id,
                 });
-                appsFlyer.logEvent('recording_added', {
-                  recording_count: noteCount ? noteCount + 1 : 1,
-                  id: noteData.id,
-                });
                 CustomerIO.setProfileAttributes({
                   recording_count: noteCount ? noteCount + 1 : 1,
                 });
@@ -521,10 +425,6 @@ export default function RecordingScreen({
             note_id: noteId,
             error_type: error?.message,
           });
-          AppEventsLogger.logEvent('note_saved_locally', {
-            note_id: noteId,
-            error_type: error?.message,
-          });
           setIsProcessing(false);
           setProcessingProgress(0);
           Alert.alert(t('connection_issue'), t('note_saved_locally_message'), [
@@ -592,9 +492,6 @@ export default function RecordingScreen({
               posthog.capture('recording_cancelled', {
                 duration: recordingDuration,
               });
-              AppEventsLogger.logEvent('recording_cancelled', {
-                duration: recordingDuration,
-              });
               navigation.goBack();
             } catch (error) {
               console.error('Error cancelling recording:', error);
@@ -619,9 +516,6 @@ export default function RecordingScreen({
           posthog.capture('recording_resumed', {
             duration: recordingDuration,
           });
-          AppEventsLogger.logEvent('recording_resumed', {
-            duration: recordingDuration,
-          });
         } catch (error) {
           console.error('Error resuming recording:', error);
           Sentry.captureException(error, {
@@ -638,9 +532,6 @@ export default function RecordingScreen({
           animationRef.current?.pause();
           console.log('Recording paused');
           posthog.capture('recording_paused', {
-            duration: recordingDuration,
-          });
-          AppEventsLogger.logEvent('recording_paused', {
             duration: recordingDuration,
           });
         } catch (error) {
@@ -711,7 +602,7 @@ export default function RecordingScreen({
         <ProcessingLoader
           progress={processingProgress}
           steps={processingSteps}
-          // subMessage="You can leave the app open, we will notify you when the analysis is done"
+          subMessage="Longer audios may take a few minutes to process, please do not close the app while processing!"
         />
       ) : hasPermissions === null ? (
         <View style={styles.container}>

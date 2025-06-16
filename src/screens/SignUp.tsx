@@ -16,7 +16,6 @@ import {supabase} from '../lib/supabase';
 import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {useTranslation} from 'react-i18next';
 
 type Props = {
@@ -97,9 +96,6 @@ export default function SignupScreen({navigation}: Props) {
       posthog.capture('signup_started', {
         email: email.toLowerCase(),
       });
-      AppEventsLogger.logEvent('signup_started', {
-        email: email.toLowerCase(),
-      });
       const {error} = await supabase.auth.signUp({
         email,
         password,
@@ -112,9 +108,6 @@ export default function SignupScreen({navigation}: Props) {
       // Show verification message
       setVerificationSent(true);
       posthog.capture('signup_completed', {
-        email: email.toLowerCase(),
-      });
-      AppEventsLogger.logEvent('signup_completed', {
         email: email.toLowerCase(),
       });
       // Navigate to login after 3 seconds
@@ -135,9 +128,6 @@ export default function SignupScreen({navigation}: Props) {
       });
 
       posthog.capture('signup_error', {
-        error: error.message,
-      });
-      AppEventsLogger.logEvent('signup_error', {
         error: error.message,
       });
       setErrors({

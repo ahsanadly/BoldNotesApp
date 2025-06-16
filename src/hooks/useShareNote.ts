@@ -2,11 +2,7 @@ import {useState} from 'react';
 import {Platform, Share, Alert} from 'react-native';
 import RNHTMLtoPDF from 'react-native-html-to-pdf';
 import RNFS from 'react-native-fs';
-import {
-  APP_STORE_URL,
-  PLAY_STORE_URL,
-  SHARE_WEBSITE_URL,
-} from '../constants/API_KEYS';
+import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 
 export type ShareNoteOptions = {
   summary?: string;
@@ -252,8 +248,6 @@ export const useShareNote = () => {
     }
     const url = `${SHARE_WEBSITE_URL}${currentOptions.id}`;
     const message = `${url}`;
-    // Download Bold Notes App
-    // App Store: ${APP_STORE_URL}
 
     await Share.share({
       url,

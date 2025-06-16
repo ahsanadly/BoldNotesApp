@@ -46,12 +46,10 @@ import {generateSummary} from '../utils/generateGeminiSummary';
 import {transcribeText} from '../utils/transcriptionGenerator';
 import {addNote} from '../store/slices/notesSlice';
 import messaging from '@react-native-firebase/messaging';
-import analytics from '@react-native-firebase/analytics';
 import {CustomerIO} from 'customerio-reactnative';
 import {setFolders} from '../store/slices/foldersSlice';
 import SwipeableFolderCard from '../components/SwipeableFolderCard';
 import {useTranslation} from 'react-i18next';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
 import StartRecordingButtons from '../components/StartRecordingButtons';
 import LogoHeader from '../components/Header/LogoHeader';
 import SortIcon from '../assets/Icons/Sort.png';
@@ -193,14 +191,23 @@ export default function NotesListScreen() {
             CustomerIO.setProfileAttributes({
               isPushEnabled: true,
             });
+            posthog.identify(user?.id, {
+              isPushEnabled: true,
+            });
             break;
           case 'DENIED':
             CustomerIO.setProfileAttributes({
               isPushEnabled: false,
             });
+            posthog.identify(user?.id, {
+              isPushEnabled: false,
+            });
             break;
           case 'NOTDETERMINED':
             CustomerIO.setProfileAttributes({
+              isPushEnabled: false,
+            });
+            posthog.identify(user?.id, {
               isPushEnabled: false,
             });
             break;
@@ -213,7 +220,6 @@ export default function NotesListScreen() {
   };
 
   useEffect(() => {
-    analytics().logEvent('app_opened');
     messaging().setBackgroundMessageHandler(async remoteMessage => {
       console.log('Background message received:', remoteMessage);
       // Handle background notifications here
@@ -322,9 +328,10 @@ export default function NotesListScreen() {
         // @ts-ignore
         onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
         onShare={() => {
+          console.log(item);
           openShareModal({
             id: item.id,
-            summary: item.text,
+            summary: item.summary,
             audioUrl: item.audio_url,
             title: item.title,
           });
@@ -403,6 +410,7 @@ export default function NotesListScreen() {
   useFocusEffect(
     useCallback(() => {
       fetchTotalRecordingsCount();
+      fetchNotes();
     }, []),
   );
 
@@ -413,29 +421,31 @@ export default function NotesListScreen() {
 
   // Add this new useEffect to handle automatic paywall popup
   useEffect(() => {
-    const showPaywallIfNeeded = async () => {
-      try {
-        if (!isSubscribed) {
-          trackEvent('subscription_viewed', {
-            totalRecordingsCreated,
-            user_id: user?.id,
-          });
-          await Superwall.shared.register({
-            placement: 'RecordNote',
+    console.log('🚀 ~ useEffect ~ user?.id:', user?.id);
+    if (user?.id) {
+      const showPaywallIfNeeded = async () => {
+        try {
+          if (!isSubscribed) {
+            trackEvent('subscription_viewed', {
+              user_id: user?.id,
+            });
+            await Superwall.shared.register({
+              placement: 'RecordNote',
+            });
+          }
+        } catch (error) {
+          console.error('Error showing paywall:', error);
+          Sentry.captureException(error, {
+            tags: {
+              component: 'notes-list',
+              action: 'auto-show-paywall',
+            },
           });
         }
-      } catch (error) {
-        console.error('Error showing paywall:', error);
-        Sentry.captureException(error, {
-          tags: {
-            component: 'notes-list',
-            action: 'auto-show-paywall',
-          },
-        });
-      }
-    };
+      };
 
-    showPaywallIfNeeded();
+      showPaywallIfNeeded();
+    }
   }, [isSubscribed, totalRecordingsCreated, user?.id]);
 
   const onRefresh = useCallback(() => {
@@ -492,9 +502,6 @@ export default function NotesListScreen() {
       });
 
       posthog.capture('note_resync_attempt', {
-        note_id: localNote.id,
-      });
-      AppEventsLogger.logEvent('note_resync_attempt', {
         note_id: localNote.id,
       });
 
@@ -612,10 +619,6 @@ export default function NotesListScreen() {
         note_id: localNote.id,
         new_note_id: noteData.id,
       });
-      AppEventsLogger.logEvent('note_resync_success', {
-        note_id: localNote.id,
-        new_note_id: noteData.id,
-      });
 
       Alert.alert(
         'Success',
@@ -639,10 +642,6 @@ export default function NotesListScreen() {
       });
 
       posthog.capture('note_resync_failed', {
-        note_id: localNote.id,
-        error: error?.message,
-      });
-      AppEventsLogger.logEvent('note_resync_failed', {
         note_id: localNote.id,
         error: error?.message,
       });
@@ -686,9 +685,6 @@ export default function NotesListScreen() {
               dispatch(removeLocalNote(noteId));
 
               posthog.capture('local_note_deleted', {
-                note_id: noteId,
-              });
-              AppEventsLogger.logEvent('local_note_deleted', {
                 note_id: noteId,
               });
             } catch (error) {
@@ -787,7 +783,6 @@ export default function NotesListScreen() {
             onPress={async () => {
               try {
                 trackEvent('subscription_viewed', {
-                  totalRecordingsCreated,
                   user_id: user?.id,
                 });
                 await Superwall.shared.register({

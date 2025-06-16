@@ -29,7 +29,6 @@ import {generateSummary} from '../utils/generateGeminiSummary';
 import {transcribeText} from '../utils/transcriptionGenerator';
 import {incrementNoteCount, checkNoteCount} from '../lib/notes.counthelper';
 import type {RootState} from '../store';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
 
 import Header from '../components/Header';
 import ProcessingLoader from '../components/ProcessingLoader';
@@ -114,14 +113,6 @@ export default function FileUploadScreen() {
         fileUri: destPath,
       });
       posthog.capture('file_selected', {
-        fileType: result[0].type,
-        fileSize: result[0].size,
-      });
-      appsFlyer.logEvent('af_file_selected', {
-        fileType: result[0].type,
-        fileSize: result[0].size,
-      });
-      AppEventsLogger.logEvent('file_selected', {
         fileType: result[0].type,
         fileSize: result[0].size,
       });
@@ -244,32 +235,12 @@ export default function FileUploadScreen() {
             statusCode: storageError.statusCode,
             fileSize: fileStats.size,
           });
-          appsFlyer.logEvent('af_audio_upload_failed', {
-            error: storageError.message,
-            statusCode: storageError.statusCode,
-            fileSize: fileStats.size,
-          });
-          AppEventsLogger.logEvent('audio_upload_failed', {
-            error: storageError.message,
-            statusCode: storageError.statusCode,
-            fileSize: fileStats.size,
-          });
           throw storageError;
         }
         posthog.capture('audio_file_size', {
           size_kb: fileStats.size / 1024,
           file_name: selectedFile.name,
         });
-        appsFlyer.logEvent('af_audio_file_size', {
-          size_kb: fileStats.size / 1024,
-          file_name: selectedFile.name,
-        });
-        AppEventsLogger.logEvent('audio_file_size', {
-          size_kb: fileStats.size / 1024,
-          file_name: selectedFile.name,
-        });
-
-        // Get the public URL if upload was successful
         const {data: publicURL} = supabase.storage
           .from('audio-recordings')
           .getPublicUrl(fileName);
@@ -277,13 +248,6 @@ export default function FileUploadScreen() {
         posthog.capture('audio_upload_success', {
           url: publicURL.publicUrl,
         });
-        appsFlyer.logEvent('af_audio_upload_success', {
-          url: publicURL.publicUrl,
-        });
-        AppEventsLogger.logEvent('audio_upload_success', {
-          url: publicURL.publicUrl,
-        });
-
         audioPublicUrl = publicURL.publicUrl;
 
         setProcessingProgress(60);
@@ -356,10 +320,6 @@ export default function FileUploadScreen() {
           recording_count: noteCount ? noteCount + 1 : 1,
           id: noteData.id,
         });
-        appsFlyer.logEvent('recording_added', {
-          recording_count: noteCount ? noteCount + 1 : 1,
-          id: noteData.id,
-        });
         CustomerIO.setProfileAttributes({
           recording_count: noteCount ? noteCount + 1 : 1,
         });
@@ -391,16 +351,6 @@ export default function FileUploadScreen() {
         );
 
         posthog.capture('note_created_from_upload', {
-          note_id: noteData.id,
-          note_title: noteData.title,
-          has_audio: !!audioPublicUrl,
-        });
-        appsFlyer.logEvent('af_note_created_from_upload', {
-          note_id: noteData.id,
-          note_title: noteData.title,
-          has_audio: !!audioPublicUrl,
-        });
-        AppEventsLogger.logEvent('note_created_from_upload', {
           note_id: noteData.id,
           note_title: noteData.title,
           has_audio: !!audioPublicUrl,
@@ -491,7 +441,7 @@ export default function FileUploadScreen() {
         <ProcessingLoader
           progress={processingProgress}
           steps={processingSteps}
-          subMessage="You can leave the app open, we will notify you when the analysis is done"
+          subMessage="Longer audios may take a few minutes to process, please do not close the app while processing!"
         />
       ) : (
         <KeyboardAvoidingView

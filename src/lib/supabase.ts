@@ -1,11 +1,10 @@
-import {AppState, Platform, NativeModules} from 'react-native';
+import {AppState, Platform} from 'react-native';
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {createClient} from '@supabase/supabase-js';
 import axios from 'axios';
 import {identifyUserStandalone} from './useMarketingServiceHooks';
 import Superwall from '@superwall/react-native-superwall';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
 import * as RNLocalize from 'react-native-localize';
 const LOOPS_API_KEY = 'ab2eb47b91049737e6a50ccccb5ae399';
 const supabaseUrl = 'https://hwdfktdtqtoketbohsuz.supabase.co';
@@ -49,24 +48,20 @@ export const checkAuthStatus = async () => {
 };
 
 const addUserToLoops = async (email: string, userId: string) => {
-  try {
-    const response = await axios.post(
-      'https://app.loops.so/api/v1/contacts/create',
-      {
-        email,
-        userId,
+  const response = await axios.post(
+    'https://app.loops.so/api/v1/contacts/create',
+    {
+      email,
+      userId,
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${LOOPS_API_KEY}`,
       },
-      {
-        headers: {
-          Authorization: `Bearer ${LOOPS_API_KEY}`,
-        },
-      },
-    );
-    console.log('User added to Loops.so:', response.data);
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
+    },
+  );
+  console.log('User added to Loops.so:', response.data);
+  return response.data;
 };
 
 function convertMarkdownToStyledHtml(markdown) {
@@ -133,37 +128,36 @@ export async function sendNoteEmailWithLoops(
   }
 }
 
-const identifyUserSuperWall = async (userId: string) => {
+const identifyUserSuperWall = async (userId: string, email: string) => {
+  await Superwall.shared.setUserAttributes({
+    userId,
+    email: email,
+  });
   await Superwall.shared.identify({
     userId,
-    options: {
-      restorePaywallAssignments: true,
-    },
   });
 };
 
 supabase.auth.onAuthStateChange(async (event, session) => {
   console.log('Auth state changed:', event, session?.user?.id);
-
-  if (event === 'SIGNED_IN' && session?.user) {
+  if (event === 'SIGNED_IN' && session?.user.id) {
     try {
       await addUserToLoops(session.user.email!, session.user.id);
-      await identifyUserSuperWall(session.user.id);
-      AppEventsLogger.logEvent('AppLaunched');
+    } catch (error) {
+      await identifyUserSuperWall(session.user.id, session.user.email!);
       const locales = RNLocalize.getLocales();
       const language = locales[0]?.languageTag;
       const country = RNLocalize.getCountry();
       identifyUserStandalone(session.user.id, {
         email: session.user.email,
         name: session.user.user_metadata?.name,
-        // accountType: 'google',
         signup_date: session.user.created_at,
         last_login: session.user.last_sign_in_at,
         device_type: Platform.OS,
         location: country,
         language: language,
       });
-    } catch (error) {}
+    }
   } else if (event === 'SIGNED_OUT') {
     try {
       // await supabase.auth.signOut();

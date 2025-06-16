@@ -21,7 +21,6 @@ import Superwall from '@superwall/react-native-superwall';
 import * as Sentry from '@sentry/react-native';
 import {checkNoteCount} from '../lib/notes.counthelper';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {usePostHog} from 'posthog-react-native';
 import {useState} from 'react';
 import appsFlyer from 'react-native-appsflyer';
@@ -49,32 +48,14 @@ const StartRecordingButtons = ({
       posthog.capture('recording_started', {
         user_id: user?.id || '',
       });
-      appsFlyer.logEvent('af_recording_started', {
-        user_id: user?.id || '',
-      });
-      AppEventsLogger.logEvent('recording_started', {
-        user_id: user?.id || '',
-      });
       navigation.navigate('Recording' as never);
     } else if (type === 'upload') {
       posthog.capture('file_upload_pressed', {
         user_id: user?.id || '',
       });
-      appsFlyer.logEvent('af_file_upload_pressed', {
-        user_id: user?.id || '',
-      });
-      AppEventsLogger.logEvent('file_upload_pressed', {
-        user_id: user?.id || '',
-      });
       navigation.navigate('FileUpload' as never);
     } else if (type === 'youtube') {
       posthog.capture('youtube_link_pressed', {
-        user_id: user?.id || '',
-      });
-      appsFlyer.logEvent('af_youtube_link_pressed', {
-        user_id: user?.id || '',
-      });
-      AppEventsLogger.logEvent('youtube_link_pressed', {
         user_id: user?.id || '',
       });
       navigation.navigate('YoutubeLink' as never);

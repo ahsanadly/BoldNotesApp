@@ -28,7 +28,6 @@ import * as Sentry from '@sentry/react-native';
 import {authorize} from 'react-native-app-auth';
 import * as RNLocalize from 'react-native-localize';
 import {useFeatureFlag, usePostHog} from 'posthog-react-native';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
 import Logo from '../assets/Logo/Logo.png';
 import {FONTS} from '../constants/fonts';
 import appsFlyer from 'react-native-appsflyer';
@@ -149,12 +148,6 @@ const IntroSlider = () => {
       posthog.capture('auth_started', {
         provider: 'google',
       });
-      appsFlyer.logEvent('af_auth_started', {
-        provider: 'google',
-      });
-      AppEventsLogger.logEvent('auth_started', {
-        provider: 'google',
-      });
       const authState = await authorize(config);
       const {idToken} = authState;
       const {data, error} = await supabase.auth.signInWithIdToken({
@@ -177,16 +170,6 @@ const IntroSlider = () => {
         const language = locales[0]?.languageTag;
         const country = RNLocalize.getCountry();
         posthog.capture('auth_completed', {
-          provider: 'google',
-          email: user.email || '',
-          signup_date: user.created_at,
-        });
-        appsFlyer.logEvent('af_auth_completed', {
-          provider: 'google',
-          email: user.email || '',
-          signup_date: user.created_at,
-        });
-        AppEventsLogger.logEvent('auth_completed', {
           provider: 'google',
           email: user.email || '',
           signup_date: user.created_at,
@@ -233,13 +216,6 @@ const IntroSlider = () => {
       posthog.capture('auth_started', {
         provider: 'apple',
       });
-      appsFlyer.logEvent('af_auth_started', {
-        provider: 'apple',
-      });
-      AppEventsLogger.logEvent('auth_started', {
-        provider: 'apple',
-      });
-      // Track Apple sign-in attempt
       Sentry.addBreadcrumb({
         category: 'auth',
         message: 'Apple sign-in initiated',
@@ -267,7 +243,7 @@ const IntroSlider = () => {
             nonce: nonce,
           });
           if (error) {
-            console.error('Supabase sign in error:', error);
+            console.log('Supabase sign in error:', error);
             Sentry.captureException(error, {
               tags: {
                 component: 'intro-slider',
@@ -283,16 +259,6 @@ const IntroSlider = () => {
             const country = RNLocalize.getCountry();
 
             posthog.capture('auth_completed', {
-              provider: 'apple',
-              email: user.email || '',
-              signup_date: user.created_at,
-            });
-            appsFlyer.logEvent('af_auth_completed', {
-              provider: 'apple',
-              email: user.email || '',
-              signup_date: user.created_at,
-            });
-            AppEventsLogger.logEvent('auth_completed', {
               provider: 'apple',
               email: user.email || '',
               signup_date: user.created_at,

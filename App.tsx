@@ -21,7 +21,7 @@ import SignupScreen from './src/screens/SignUp';
 import ForgotPasswordScreen from './src/screens/ForgotPassword';
 import {supabase} from './src/lib/supabase';
 import {useDispatch} from 'react-redux';
-import {logout, setUser} from './src/store/slices/authSlice';
+import {logout} from './src/store/slices/authSlice';
 import BootSplash from 'react-native-bootsplash';
 import {PostHogProvider} from 'posthog-react-native';
 import Settings from './src/screens/Settings';
@@ -55,27 +55,31 @@ import appsFlyer from 'react-native-appsflyer';
 import {useSubscription} from './src/hooks/useSubscription';
 import FolderScreen from './src/screens/FolderScreen';
 import Toast from 'react-native-toast-message';
-import {Settings as FacebookSettings} from 'react-native-fbsdk-next';
+// import {Settings as FacebookSettings} from 'react-native-fbsdk-next';
 import YoutubeLinkScreen from './src/screens/YoutubeLinkScreen';
 import './src/lib/i18n';
 import {requestTrackingPermission} from 'react-native-tracking-transparency';
 
-appsFlyer.initSdk(
-  {
-    devKey: APPSFLYER_DEV_KEY,
-    isDebug: true,
-    appId: APPSFLYER_APP_ID,
-    onInstallConversionDataListener: true,
-    onDeepLinkListener: true,
-    timeToWaitForATTUserAuthorization: 10, // iOS 14.5+ only
-  },
-  result => {
-    console.log('AppsFlyer SDK initialized:', result);
-  },
-  error => {
-    console.error('AppsFlyer SDK initialization error:', error);
-  },
-);
+if (__DEV__) {
+  console.log('AppsFlyer disabled in development mode');
+} else {
+  appsFlyer.initSdk(
+    {
+      devKey: APPSFLYER_DEV_KEY,
+      isDebug: false,
+      appId: APPSFLYER_APP_ID,
+      onInstallConversionDataListener: true,
+      onDeepLinkListener: true,
+      timeToWaitForATTUserAuthorization: 10, // iOS 14.5+ only
+    },
+    result => {
+      console.log('AppsFlyer SDK initialized:', result);
+    },
+    error => {
+      console.error('AppsFlyer SDK initialization error:', error);
+    },
+  );
+}
 
 if (__DEV__) {
   // Skip Sentry initialization in development
@@ -201,7 +205,7 @@ function RootNavigator() {
 
     init().finally(async () => {
       try {
-        FacebookSettings.initializeSDK();
+        // FacebookSettings.initializeSDK();
         await refreshSubscription();
         await BootSplash.hide({fade: true});
         console.log('BootSplash has been hidden successfully');
@@ -421,29 +425,5 @@ export default Sentry.wrap(function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  bottomLinks: {
-    borderTopWidth: 1,
-    borderTopColor: '#E5E5E5',
-    paddingTop: 20,
-    marginTop: 'auto',
-    alignItems: 'center',
-  },
-  topRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    // marginBottom: 12,
-  },
-  bottomLink: {
-    paddingTop: 0,
-    paddingBottom: 20,
-    paddingHorizontal: 12,
-  },
-  contactLink: {},
-  bottomLinkText: {
-    color: '#666666',
-    fontSize: 14,
-    opacity: 0.8,
-    textAlign: 'center',
   },
 });

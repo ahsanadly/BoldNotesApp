@@ -39,17 +39,13 @@ import {
   setNotesLanguage,
   setShowAppLogo,
 } from '../store/slices/settingsSlice';
-import {useSubscription} from '../hooks/useSubscription';
 import * as Sentry from '@sentry/react-native';
-import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {languages} from '../lib/i18n';
 import {useTranslation} from 'react-i18next';
 import {resetSubscription} from '../store/slices/subscriptionSlice';
 import {SUPPORTED_LANGUAGES} from '../constants/languages';
 import AppLogo from '../assets/Icons/LogoOption.png';
 import CustomAlert from '../components/CustomAlert';
-import Superwall from '@superwall/react-native-superwall';
 
 export const getCurrentLanguageName = (code: string) => {
   const languageName = Object.entries(SUPPORTED_LANGUAGES).find(
@@ -102,7 +98,6 @@ const Settings = () => {
                 level: 'info',
               });
               Sentry.setUser(null);
-              AppEventsLogger.setUserID(null);
               dispatch(logout());
               dispatch(resetNotes());
               dispatch(resetTranscript());
@@ -436,62 +431,6 @@ const Settings = () => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
-        {/* Usage Section */}
-        {/* <View style={styles.section}>
-          <View style={styles.usageCard}>
-            {!isSubscribed ? (
-              <View style={styles.usageInfo}>
-                <View style={styles.usageTextContainer}>
-                  <Text style={styles.usageText}>
-                    {t('usage')}: {totalNotes} of{' '}
-                    {isSubscribed ? t('unlimited') : 3} {t('notes')}
-                  </Text>
-                  <Text style={styles.welcomeText}>{t('welcome')}</Text>
-                </View>
-              </View>
-            ) : (
-              <View style={styles.usageInfo}>
-                <Text style={styles.usageText}>{t('current_plan')}</Text>
-              </View>
-            )}
-            <TouchableOpacity
-              style={styles.freeButton}
-              disabled={isUpgradeLoading || subscriptionLoading || isSubscribed}
-              onPress={async () => {
-                setIsUpgradeLoading(true);
-                try {
-                  await refreshSubscription();
-                  if (!isSubscribed) {
-                    trackEvent('subscription_viewed', {
-                      user_id: user?.id,
-                    });
-                    await Superwall.shared.register({
-                      placement: 'RecordNote',
-                    });
-                  }
-                } catch (error) {
-                  console.error('Error showing paywall:', error);
-                } finally {
-                  setIsUpgradeLoading(false);
-                }
-              }}>
-              {isUpgradeLoading || subscriptionLoading ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : isSubscribed ? (
-                <Text style={styles.freeButtonText}>
-                  {t('premium')} <Icon name="crown" size={16} color="#FFFFFF" />
-                </Text>
-              ) : (
-                <>
-                  <Text style={styles.freeButtonText}>{t('upgrade')}</Text>
-                  <Icon name="chevron-right" size={16} color="#FFFFFF" />
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View> */}
-
-        {/* Profile Section */}
         <View style={styles.profileSection}>
           <Text style={styles.sectionTitle}>{t('personal_info')}</Text>
           <SettingItem

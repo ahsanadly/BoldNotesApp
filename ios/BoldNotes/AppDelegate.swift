@@ -42,7 +42,7 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager, UNUserNoti
 
   override func applicationDidBecomeActive(_ application: UIApplication) {
     // ✅ Activate Facebook App Events
-    AppEvents.shared.activateApp()
+    // AppEvents.shared.activateApp()
   }
 
   override func sourceURL(for bridge: RCTBridge) -> URL? {

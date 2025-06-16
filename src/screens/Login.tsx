@@ -18,7 +18,6 @@ import AuthHeader from '../components/AuthHeader';
 import * as RNLocalize from 'react-native-localize';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {usePostHog} from 'posthog-react-native';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {useTranslation} from 'react-i18next';
 // import Icon from 'react-native-vector-icons/MaterialCommunityIcons';  // Commented as not needed right now
 
@@ -73,9 +72,6 @@ export default function LoginScreen({navigation}: Props) {
       posthog.capture('auth_started', {
         provider: 'email',
       });
-      AppEventsLogger.logEvent('auth_started', {
-        provider: 'email',
-      });
       // Track login attempt
       Sentry.addBreadcrumb({
         category: 'auth',
@@ -101,11 +97,6 @@ export default function LoginScreen({navigation}: Props) {
         const language = locales[0]?.languageTag;
         const country = RNLocalize.getCountry();
         posthog.capture('auth_completed', {
-          provider: 'email',
-          email: user.email || '',
-          signup_date: user.created_at,
-        });
-        AppEventsLogger.logEvent('auth_completed', {
           provider: 'email',
           email: user.email || '',
           signup_date: user.created_at,

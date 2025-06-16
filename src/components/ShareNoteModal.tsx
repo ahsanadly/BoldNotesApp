@@ -11,7 +11,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
-import {useShareNote, ShareNoteOptions} from '../hooks/useShareNote';
+import {ShareNoteOptions} from '../hooks/useShareNote';
 import {useTranslation} from 'react-i18next';
 
 type ShareNoteModalProps = {

@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useState, useEffect, act, useMemo} from 'react';
+import React, {useState, useEffect, useMemo} from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
   TextInput,
   ActivityIndicator,
   KeyboardAvoidingView,
+  Linking,
 } from 'react-native';
 import {useSelector, useDispatch} from 'react-redux';
 import {
@@ -33,10 +34,7 @@ import AudioPlayer from '../components/AudioPlayer';
 import ShareNoteModal from '../components/ShareNoteModal';
 import {useShareNote} from '../hooks/useShareNote';
 import * as Sentry from '@sentry/react-native';
-import InAppReview from 'react-native-in-app-review';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {formatMarkdownHeadings} from '../utils/generateGeminiSummary';
-import {useFeatureFlag} from 'posthog-react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {setFolders} from '../store/slices/foldersSlice';
@@ -49,6 +47,12 @@ import LogoHeader from '../components/Header/LogoHeader';
 import ShareIcon from '../assets/Icons/Share.png';
 import {Note, setNotes} from '../store/slices/notesSlice';
 import SaveIcon from '../assets/Icons/SaveIcon.png';
+import {checkNoteCount} from '../lib/notes.counthelper';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {requestReview} from '../native/StoreReviewModule';
+
+const LAST_REVIEW_DISMISSED_COUNT_KEY = 'last_review_dismissed_count';
+const APP_STORE_ID = '6745902872';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -77,7 +81,7 @@ const TabContent = ({
 }) => {
   const {t} = useTranslation();
   const user = useSelector((state: RootState) => state.auth.user);
-  const showRatingModal = useFeatureFlag('user-rating-modal-enabled');
+  const [isSavingFeedback, setIsSavingFeedback] = useState(false);
   const renderTranscriptWithSpeakers = useMemo(() => {
     return (transcript: any) => {
       const speakerColors: any = {};
@@ -279,12 +283,6 @@ const TabContent = ({
     }
   };
 
-  const promptReviewIfEligible = async () => {
-    if (showRatingModal) {
-      setShowReviewModal(true);
-    }
-  };
-
   switch (activeTab) {
     case 'summary':
       return currentNote.summary ? (
@@ -309,11 +307,58 @@ const TabContent = ({
                 style={[
                   styles.feedbackButton,
                   {borderColor: '#4CD964', marginLeft: 12},
+                  isSavingFeedback && styles.feedbackButtonDisabled,
                 ]}
-                onPress={() => {
-                  promptReviewIfEligible();
-                }}>
-                <MaterialIcon name="thumb-up" size={28} color="#4CD964" />
+                onPress={async () => {
+                  if (isSavingFeedback) return;
+                  setIsSavingFeedback(true);
+                  try {
+                    // Check if user has already given satisfied feedback
+                    const hasSatisfiedFeedback =
+                      await hasGivenSatisfiedFeedback(user?.id);
+
+                    // Record positive feedback
+                    const {error} = await supabase.from('feedback').insert({
+                      user_id: user?.id,
+                      note_id: currentNote?.id,
+                      feedback_text: 'Satisfied',
+                    });
+
+                    if (error) throw error;
+
+                    // Only show review modal if user hasn't given satisfied feedback before
+                    if (!hasSatisfiedFeedback) {
+                      setShowReviewModal(true);
+                    } else {
+                      Toast.show({
+                        type: 'success',
+                        text1: 'Thank you for your feedback!',
+                        position: 'bottom',
+                        visibilityTime: 3500,
+                      });
+                    }
+                  } catch (error) {
+                    console.error('Error recording feedback:', error);
+                    Sentry.captureException(error, {
+                      tags: {
+                        component: 'note-view',
+                        action: 'record-positive-feedback',
+                      },
+                      extra: {
+                        noteId: currentNote?.id,
+                      },
+                    });
+                    // Don't show review modal on error
+                  } finally {
+                    setIsSavingFeedback(false);
+                  }
+                }}
+                disabled={isSavingFeedback}>
+                {isSavingFeedback ? (
+                  <ActivityIndicator size="small" color="#4CD964" />
+                ) : (
+                  <MaterialIcon name="thumb-up" size={28} color="#4CD964" />
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -359,6 +404,46 @@ const TabContent = ({
       );
     default:
       return null;
+  }
+};
+
+const openAppStoreReview = async () => {
+  try {
+    await Linking.openURL(
+      `https://apps.apple.com/app/id${APP_STORE_ID}?action=write-review`,
+    );
+  } catch (error) {
+    console.error('Error opening App Store:', error);
+    Sentry.captureException(error, {
+      tags: {
+        component: 'note-view',
+        action: 'open-app-store',
+      },
+    });
+  }
+};
+
+// Add this function before the NoteViewScreen component
+const hasGivenSatisfiedFeedback = async (userId: string): Promise<boolean> => {
+  try {
+    const {data, error} = await supabase
+      .from('feedback')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('feedback_text', 'Satisfied')
+      .limit(1);
+
+    if (error) throw error;
+    return data && data.length > 0;
+  } catch (error) {
+    console.error('Error checking satisfied feedback:', error);
+    Sentry.captureException(error, {
+      tags: {
+        component: 'note-view',
+        action: 'check-satisfied-feedback',
+      },
+    });
+    return false;
   }
 };
 
@@ -699,6 +784,10 @@ export default function NoteViewScreen() {
       });
     }
   };
+
+  useEffect(() => {
+    requestReview();
+  }, [user?.id]);
 
   if (!currentNote) {
     Sentry.captureMessage('Note not found', {
@@ -1266,7 +1355,9 @@ export default function NoteViewScreen() {
         {/* Review Modal */}
         <Modal
           isVisible={showReviewModal}
-          onBackdropPress={() => setShowReviewModal(false)}
+          onBackdropPress={async () => {
+            setShowReviewModal(false);
+          }}
           style={styles.feedbackModal}
           backdropOpacity={0.3}
           avoidKeyboard={true}>
@@ -1280,28 +1371,24 @@ export default function NoteViewScreen() {
             </View>
             <View style={styles.modalBody}>
               <Text style={styles.modalTitle}>
-                Hey! Would you like to drop us a review on App Store?
+                Are you enjoying the app so far?
               </Text>
               <View style={styles.reviewButtons}>
                 <TouchableOpacity
                   style={[styles.reviewButton, styles.noButton]}
-                  onPress={() => setShowReviewModal(false)}>
-                  <Text style={styles.reviewButtonText}>No, thanks</Text>
+                  onPress={async () => {
+                    setShowReviewModal(false);
+                  }}>
+                  <Text style={styles.reviewButtonText}>No</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.reviewButton, styles.yesButton]}
                   onPress={async () => {
                     setShowReviewModal(false);
-                    if (InAppReview.isAvailable()) {
-                      try {
-                        await InAppReview.RequestInAppReview();
-                      } catch (error) {
-                        console.warn('Review prompt error', error);
-                      }
-                    }
+                    openAppStoreReview();
                   }}>
                   <Text style={[styles.reviewButtonText, styles.yesButtonText]}>
-                    Yes, sure!
+                    Yes
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1857,6 +1944,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 8,
   },
+  feedbackButtonDisabled: {
+    opacity: 0.7,
+  },
   swipeToCloseButton: {
     backgroundColor: '#051D2B',
     width: 73,
@@ -1930,14 +2020,14 @@ const styles = StyleSheet.create({
 const markdownStyles = {
   heading1: {
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     color: '#000',
     marginBottom: 10,
     fontFamily: FONTS.MANROPE.REGULAR,
   },
   heading2: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     color: '#222',
     marginBottom: 8,
     marginTop: 16,
@@ -1945,7 +2035,7 @@ const markdownStyles = {
   },
   heading3: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     color: '#444',
     marginTop: 14,
     marginBottom: 6,
@@ -1953,7 +2043,7 @@ const markdownStyles = {
   },
   heading4: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     color: '#222',
     marginTop: 10,
     marginBottom: 4,
@@ -1967,7 +2057,7 @@ const markdownStyles = {
     fontFamily: FONTS.MANROPE.REGULAR,
   },
   strong: {
-    fontWeight: '700',
+    fontWeight: '700' as const,
     color: '#000',
   },
   bullet_list: {},

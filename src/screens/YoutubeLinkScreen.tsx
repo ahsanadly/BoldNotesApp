@@ -34,7 +34,6 @@ import {FONTS} from '../constants/fonts';
 import LanguageSelector from '../components/LanguageSelector';
 import {theme} from '../constants/THEME';
 import {YOUTUBE_API_KEY, SHARE_WEBSITE_URL} from '../constants/API_KEYS';
-import {AppEventsLogger} from 'react-native-fbsdk-next';
 import {useTranslation} from 'react-i18next';
 import appsFlyer from 'react-native-appsflyer';
 import {CustomerIO} from 'customerio-reactnative';
@@ -209,10 +208,6 @@ export default function YoutubeLinkScreen() {
         recording_count: noteCount ? noteCount + 1 : 1,
         id: noteData.id,
       });
-      appsFlyer.logEvent('recording_added', {
-        recording_count: noteCount ? noteCount + 1 : 1,
-        id: noteData.id,
-      });
       CustomerIO.setProfileAttributes({
         recording_count: noteCount ? noteCount + 1 : 1,
       });
@@ -240,11 +235,6 @@ export default function YoutubeLinkScreen() {
       );
 
       posthog.capture('note_created_from_youtube', {
-        note_id: noteData.id,
-        note_title: noteData.title,
-        video_id: videoId,
-      });
-      AppEventsLogger.logEvent('note_created_from_youtube', {
         note_id: noteData.id,
         note_title: noteData.title,
         video_id: videoId,
@@ -277,7 +267,7 @@ export default function YoutubeLinkScreen() {
         <ProcessingLoader
           progress={processingProgress}
           steps={processingSteps}
-          subMessage="You can leave the app open, we will notify you when the analysis is done"
+          subMessage="Longer videos may take a few minutes to process, please do not close the app!"
         />
       ) : (
         <KeyboardAvoidingView
