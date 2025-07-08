@@ -1,8 +1,5 @@
-import Superwall from '@superwall/react-native-superwall';
 import {supabase} from './supabase';
-import {store} from '../store';
-import {identifyUserSuperwall} from './useMarketingServiceHooks';
-import {Platform} from 'react-native';
+import {SUPPORTED_LANGUAGES} from '../constants/languages';
 
 export const checkNoteCount = async (userId: string) => {
   try {
@@ -31,4 +28,11 @@ export const incrementNoteCount = async (userId: string) => {
     console.error('Failed to increment note count', error);
     throw error;
   }
+};
+
+export const getCurrentLanguageName = (code: string) => {
+  const languageName = Object.entries(SUPPORTED_LANGUAGES).find(
+    ([_, langCode]) => langCode === code,
+  )?.[0];
+  return languageName || 'Auto Detect';
 };

@@ -4,6 +4,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
+import CustomAlert from './CustomAlert';
 
 interface AudioPlayerProps {
   audioUrl?: string;
@@ -13,6 +14,9 @@ interface AudioPlayerProps {
   audioRecorderPlayer: AudioRecorderPlayer;
   onPlayPause: () => void;
   onSeek?: (position: number) => void;
+  messageAlert: string;
+  messageAlertVisible: boolean;
+  setMessageAlertVisible: (visible: boolean) => void;
 }
 
 const AudioPlayer = ({
@@ -21,6 +25,9 @@ const AudioPlayer = ({
   isPlaying,
   onPlayPause,
   onSeek,
+  messageAlert,
+  messageAlertVisible,
+  setMessageAlertVisible,
 }: AudioPlayerProps) => {
   // Create fixed waveform heights using useRef to prevent regeneration on each render
   const waveformHeights = React.useRef(
@@ -132,6 +139,13 @@ const AudioPlayer = ({
             />
           </TouchableOpacity>
         </View>
+        <CustomAlert
+          message={messageAlert}
+          visible={messageAlertVisible}
+          onClose={() => {
+            setMessageAlertVisible(false);
+          }}
+        />
       </View>
     </View>
   );

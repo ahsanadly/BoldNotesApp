@@ -7,11 +7,14 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
+  Image,
 } from 'react-native';
 import {useTranslation} from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {SUPPORTED_LANGUAGES} from '../constants/languages';
 import {languages} from '../lib/i18n';
+import {FONTS} from '../constants/fonts';
+import SearchIcon from '../assets/Icons/Search.png';
 
 interface LanguageSelectorProps {
   onSelectLanguage: (language: string) => void;
@@ -103,22 +106,25 @@ const LanguageSelector = ({
       onRequestClose={onCloseModal}>
       <View style={styles.modalContainer}>
         <View style={styles.modalContent}>
+          <View style={styles.swipeToCloseButton} />
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>
               {title ? title : t('select_language')}
             </Text>
             <TouchableOpacity onPress={onCloseModal} style={styles.closeButton}>
-              <Icon name="close" size={24} color="#000" />
+              <Icon name="close" size={20} color="#263556" />
             </TouchableOpacity>
           </View>
 
           <View style={styles.searchContainer}>
+            <Image source={SearchIcon} style={styles.searchIcon} />
             <TextInput
               style={styles.searchInput}
               placeholder={t('search_language')}
               value={searchQuery}
               onChangeText={setSearchQuery}
               clearButtonMode="while-editing"
+              placeholderTextColor="#EAEAEA"
             />
           </View>
 
@@ -144,33 +150,38 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     maxHeight: '80%',
   },
+  searchIcon: {
+    width: 15,
+    height: 15,
+  },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#000',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontWeight: '500',
+    color: '#263556',
   },
   closeButton: {
     padding: 4,
   },
   searchContainer: {
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    paddingHorizontal: 16,
+    marginHorizontal: 16,
+    marginBottom: 10,
+    borderWidth: 2,
+    borderColor: '#EAEAEA',
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   searchInput: {
     height: 40,
-    borderWidth: 1,
-    borderColor: '#DCDFE4',
-    borderRadius: 8,
-    paddingHorizontal: 16,
     fontSize: 16,
   },
   languageList: {
@@ -195,6 +206,14 @@ const styles = StyleSheet.create({
   languageNameEnglish: {
     fontSize: 14,
     color: '#666',
+  },
+  swipeToCloseButton: {
+    backgroundColor: '#051D2B',
+    width: 73,
+    height: 3,
+    borderRadius: 1000,
+    marginTop: 10,
+    alignSelf: 'center',
   },
 });
 

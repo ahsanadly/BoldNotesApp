@@ -46,12 +46,16 @@ import LogoHeader from '../components/Header/LogoHeader';
 import ShareIcon from '../assets/Icons/Share.png';
 import {Note, setNotes} from '../store/slices/notesSlice';
 import SaveIcon from '../assets/Icons/SaveIcon.png';
+import SaveSmallIcon from '../assets/Icons/SaveSmall.png';
 import {requestReview} from '../native/StoreReviewModule';
 import {formatMarkdownHeadings} from '../lib/markdown.helper';
 import {generateSummary} from '../utils/generateGeminiSummary';
 import DotsIcon from '../assets/Icons/Menu.png';
 
 const APP_STORE_ID = '6745902872';
+
+import CheckIcon from '../assets/Icons/Check.png';
+import PlusIcon from '../assets/Icons/Plus.png';
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -68,6 +72,7 @@ const TabContent = ({
   setIsChatLoading,
   setShowFeedbackModal,
   setShowReviewModal,
+  setShowAddToFolderAlert,
 }: {
   activeTab: string;
   currentNote: Note;
@@ -79,6 +84,7 @@ const TabContent = ({
   setIsChatLoading: (isChatLoading: boolean) => void;
   setShowFeedbackModal: (showFeedbackModal: boolean) => void;
   setShowReviewModal: (showReviewModal: boolean) => void;
+  setShowAddToFolderAlert: (showAddToFolderAlert: boolean) => void;
 }) => {
   const {t} = useTranslation();
   const user = useSelector((state: RootState) => state.auth.user);
@@ -671,6 +677,8 @@ export default function NoteViewScreen() {
   const [feedbackText, setFeedbackText] = useState('');
   const [isLoadingFeedback, setIsLoadingFeedback] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
+  const [messageAlert, setMessageAlert] = useState('');
+  const [messageAlertVisible, setMessageAlertVisible] = useState(false);
 
   useEffect(() => {
     // Track note view
@@ -823,12 +831,8 @@ export default function NoteViewScreen() {
     });
 
     setShowFolderModal(false);
-    Toast.show({
-      type: 'success',
-      text1: 'Added to collection',
-      position: 'bottom',
-      visibilityTime: 3500,
-    });
+    setMessageAlert('Added to collection');
+    setMessageAlertVisible(true);
     fetchNoteFolders();
   };
 
@@ -1265,6 +1269,9 @@ export default function NoteViewScreen() {
             audioRecorderPlayer={audioRecorderPlayer}
             onPlayPause={handlePlayRecording}
             onSeek={handleSeek}
+            messageAlert={messageAlert}
+            messageAlertVisible={messageAlertVisible}
+            setMessageAlertVisible={setMessageAlertVisible}
           />
         ) : (
           <View style={styles.placeholderContainer} />
@@ -1292,8 +1299,14 @@ export default function NoteViewScreen() {
           avoidKeyboard={true}>
           <View style={styles.folderModalContainer}>
             <View style={styles.folderModalHeader}>
-              <Text style={styles.folderModalTitle}>{t('collections')}</Text>
-              {folders.length > 0 && !showCreateFolder && (
+              <View style={styles.folderModalHeaderTitleContainer}>
+                <Image
+                  source={SaveSmallIcon}
+                  style={styles.folderModalTitleIcon}
+                />
+                <Text style={styles.folderModalTitle}>{t('collections')}</Text>
+              </View>
+              {/* {folders.length > 0 && !showCreateFolder && (
                 <TouchableOpacity
                   onPress={() => setShowCreateFolder(true)}
                   style={styles.folderModalPlusButton}>
@@ -1301,34 +1314,27 @@ export default function NoteViewScreen() {
                     {t('create_collection')}
                   </Text>
                 </TouchableOpacity>
-              )}
+              )} */}
+              <TouchableOpacity onPress={() => setShowFolderModal(false)}>
+                <MaterialIcon name="close" size={20} color="#212636" />
+              </TouchableOpacity>
             </View>
-            {showCreateFolder && (
-              <View style={styles.createFolderRow}>
-                <TextInput
-                  style={styles.createFolderInput}
-                  placeholder={t('new_collection_name')}
-                  value={newFolderName}
-                  onChangeText={setNewFolderName}
-                  returnKeyType="done"
-                  onSubmitEditing={handleCreateFolder}
-                />
-                <TouchableOpacity
-                  style={styles.createFolderButton}
-                  onPress={handleCreateFolder}>
-                  <Text style={styles.createFolderButtonText}>
-                    {t('create')}
-                  </Text>
-                </TouchableOpacity>
-                {folders.length > 0 && (
-                  <TouchableOpacity
-                    onPress={() => setShowCreateFolder(false)}
-                    style={styles.createFolderCloseButton}>
-                    <Icon name="close" size={18} color="#888" />
-                  </TouchableOpacity>
-                )}
-              </View>
-            )}
+            <View style={styles.createFolderRow}>
+              <TextInput
+                style={styles.createFolderInput}
+                placeholder={t('new_collection_name')}
+                value={newFolderName}
+                onChangeText={setNewFolderName}
+                returnKeyType="done"
+                onSubmitEditing={handleCreateFolder}
+                placeholderTextColor="#7E8180"
+              />
+              <TouchableOpacity
+                style={styles.createFolderButton}
+                onPress={handleCreateFolder}>
+                <Text style={styles.createFolderButtonText}>{t('create')}</Text>
+              </TouchableOpacity>
+            </View>
             <ScrollView style={styles.folderListScroll}>
               {folders.map(folder => {
                 const isInFolder = noteFolderIds.includes(folder.id);
@@ -1349,13 +1355,13 @@ export default function NoteViewScreen() {
                           .eq('folder_id', folder.id)
                           .then(() => {
                             fetchNoteFolders();
+                            setShowFolderModal(false);
                             setIsFolderStatusLoading(false);
-                            Toast.show({
-                              type: 'success',
-                              text1: 'Removed from collection',
-                              position: 'bottom',
-                              visibilityTime: 3500,
-                            });
+                            setMessageAlert('Removed from collection');
+                            setMessageAlertVisible(true);
+                            setTimeout(() => {
+                              setMessageAlertVisible(false);
+                            }, 3500);
                           });
                       } else {
                         supabase
@@ -1368,12 +1374,11 @@ export default function NoteViewScreen() {
                             fetchNoteFolders();
                             setShowFolderModal(false);
                             setIsFolderStatusLoading(false);
-                            Toast.show({
-                              type: 'success',
-                              text1: 'Added to collection',
-                              position: 'bottom',
-                              visibilityTime: 3500,
-                            });
+                            setMessageAlert('Added to collection');
+                            setMessageAlertVisible(true);
+                            setTimeout(() => {
+                              setMessageAlertVisible(false);
+                            }, 3500);
                           });
                       }
                     }}>
@@ -1385,17 +1390,9 @@ export default function NoteViewScreen() {
                     />
                     <Text style={styles.folderListName}>{folder.name}</Text>
                     {isInFolder ? (
-                      <Icon
-                        name="check"
-                        size={16}
-                        color={theme.colors.primary}
-                      />
+                      <Image source={CheckIcon} style={styles.checkIcons} />
                     ) : (
-                      <Icon
-                        name="plus"
-                        size={16}
-                        color={theme.colors.primary}
-                      />
+                      <Image source={PlusIcon} style={styles.checkIcons} />
                     )}
                   </TouchableOpacity>
                 );
@@ -1592,6 +1589,20 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     margin: 0,
     backgroundColor: 'transparent',
+  },
+  checkIcons: {
+    width: 15,
+    height: 15,
+  },
+  folderModalHeaderTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  folderModalTitleIcon: {
+    width: 16,
+    height: 20,
+    tintColor: theme.colors.primary,
   },
   mainHeaderContainer: {
     backgroundColor: '#fff',
@@ -1953,18 +1964,20 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
-    maxHeight: '70%',
+    // maxHeight: '70%',
     paddingBottom: 40,
   },
   folderModalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    paddingRight: 20,
     marginBottom: 16,
   },
   folderModalTitle: {
-    fontSize: 18,
-    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontWeight: '600',
+    color: '#212636',
     flex: 1,
   },
   folderModalCreateFolderText: {
@@ -1979,26 +1992,28 @@ const styles = StyleSheet.create({
   },
   createFolderRow: {
     flexDirection: 'row',
+    marginTop: 10,
     marginBottom: 16,
     alignItems: 'center',
   },
   createFolderInput: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: '#eee',
-    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#EAEAEA',
+    borderRadius: 12,
     padding: 10,
     marginRight: 8,
   },
   createFolderButton: {
     backgroundColor: theme.colors.primary,
-    borderRadius: 8,
-    paddingVertical: 10,
+    borderRadius: 16,
+    paddingVertical: 12,
     paddingHorizontal: 16,
   },
   createFolderButtonText: {
+    fontSize: 12,
     color: '#fff',
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
   createFolderCloseButton: {
     marginLeft: 8,
@@ -2010,8 +2025,10 @@ const styles = StyleSheet.create({
   folderListItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: 10,
     opacity: 1,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EBEAED',
   },
   folderListItemInFolder: {
     opacity: 0.7,

@@ -54,6 +54,7 @@ import StartRecordingButtons from '../components/StartRecordingButtons';
 import LogoHeader from '../components/Header/LogoHeader';
 import SortIcon from '../assets/Icons/Sort.png';
 import FloatingActionButtons from '../components/FloatingActionButtons';
+import SortModal from '../components/SortModal';
 
 type SortOption = 'newest' | 'oldest' | 'az' | 'za';
 
@@ -776,50 +777,13 @@ export default function NotesListScreen() {
     ]);
   };
 
-  const SortModal = () => (
-    <Modal
-      visible={isSortModalVisible}
-      transparent
-      animationType="fade"
-      onRequestClose={() => setIsSortModalVisible(false)}>
-      <TouchableOpacity
-        style={styles.modalOverlay}
-        activeOpacity={1}
-        onPress={() => setIsSortModalVisible(false)}>
-        <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>{t('sort_by')}</Text>
-          {[
-            {label: t('newest_to_oldest'), value: 'newest'},
-            {label: t('oldest_to_newest'), value: 'oldest'},
-            {label: t('a_to_z'), value: 'az'},
-            {label: t('z_to_a'), value: 'za'},
-          ].map(option => (
-            <TouchableOpacity
-              key={option.value}
-              style={[
-                styles.sortOption,
-                sortOption === option.value && styles.activeSortOption,
-              ]}
-              onPress={() => {
-                setSortOption(option.value as SortOption);
-                setIsSortModalVisible(false);
-              }}>
-              <Text
-                style={[
-                  styles.sortOptionText,
-                  sortOption === option.value && styles.activeSortOptionText,
-                ]}>
-                {option.label}
-              </Text>
-              {sortOption === option.value && (
-                <Icon name="check" size={20} color={theme.colors.primary} />
-              )}
-            </TouchableOpacity>
-          ))}
-        </View>
-      </TouchableOpacity>
-    </Modal>
-  );
+  // Add the sort options array
+  const sortOptions = [
+    {label: t('newest_to_oldest'), value: 'newest'},
+    {label: t('oldest_to_newest'), value: 'oldest'},
+    {label: t('a_to_z'), value: 'az'},
+    {label: t('z_to_a'), value: 'za'},
+  ];
 
   // Enhanced keyboard dismiss handler
   const dismissKeyboard = useCallback(() => {
@@ -1108,7 +1072,14 @@ export default function NotesListScreen() {
             onDownloadAudio={downloadAudio}
             onShareURL={shareURL}
           />
-          <SortModal />
+          <SortModal
+            isModalVisible={isSortModalVisible}
+            onCloseModal={() => setIsSortModalVisible(false)}
+            currentSortOption={sortOption}
+            onSelectSortOption={option => setSortOption(option as SortOption)}
+            sortOptions={sortOptions}
+            title={t('sort_by')}
+          />
         </Screen>
       </TouchableWithoutFeedback>
       {shouldShowSearchUI && (
@@ -1550,44 +1521,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 10,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    backgroundColor: '#FFF',
-    borderRadius: 16,
-    padding: 20,
-    width: '80%',
-    maxWidth: 400,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontFamily: FONTS.MANROPE.BOLD,
-    color: '#212636',
-    marginBottom: 16,
-  },
-  sortOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-  },
-  activeSortOption: {
-    backgroundColor: '#F5F5F5',
-  },
-  sortOptionText: {
-    fontSize: 16,
-    fontFamily: FONTS.MANROPE.REGULAR,
-    color: '#212636',
-  },
-  activeSortOptionText: {
-    fontFamily: FONTS.MANROPE.SEMI_BOLD,
-    color: theme.colors.primary,
   },
 });

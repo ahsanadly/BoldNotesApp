@@ -123,6 +123,7 @@ const styles = StyleSheet.create({
     color: '#7E8180',
     fontFamily: FONTS?.INTER?.MEDIUM,
     fontWeight: '500',
+    marginRight: 5,
   },
   chevronIcon: {
     width: 20,

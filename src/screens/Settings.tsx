@@ -43,17 +43,17 @@ import * as Sentry from '@sentry/react-native';
 import {languages} from '../lib/i18n';
 import {useTranslation} from 'react-i18next';
 import {resetSubscription} from '../store/slices/subscriptionSlice';
-import {SUPPORTED_LANGUAGES} from '../constants/languages';
 import AppLogo from '../assets/Icons/LogoOption.png';
 import CustomAlert from '../components/CustomAlert';
 import DeviceInfo from 'react-native-device-info';
-
-export const getCurrentLanguageName = (code: string) => {
-  const languageName = Object.entries(SUPPORTED_LANGUAGES).find(
-    ([_, langCode]) => langCode === code,
-  )?.[0];
-  return languageName || 'Auto Detect';
-};
+import {getCurrentLanguageName} from '../lib/notes.counthelper';
+import nameIcon from '../assets/Settings/name.png';
+import emailIcon from '../assets/Settings/email.png';
+import transcriptionIcon from '../assets/Settings/transcription.png';
+import summaryIcon from '../assets/Settings/summary.png';
+import logoIcon from '../assets/Settings/logo.png';
+import deleteIcon from '../assets/Settings/delete.png';
+import signoutIcon from '../assets/Settings/signout.png';
 
 const Settings = () => {
   const dispatch = useDispatch();
@@ -434,115 +434,142 @@ const Settings = () => {
         contentContainerStyle={styles.scrollContent}>
         <View style={styles.profileSection}>
           <Text style={styles.sectionTitle}>{t('personal_info')}</Text>
-          <SettingItem
-            iconName="account-outline"
-            label={t('name')}
-            value={name ?? '-'}
-            onPress={() => setIsNameModalVisible(true)}
-          />
+          <View style={styles.settingsItemContainer}>
+            <SettingItem
+              iconName="account-outline"
+              icon={nameIcon}
+              label={t('name')}
+              value={name ?? '-'}
+              onPress={() => setIsNameModalVisible(true)}
+            />
+            <View style={styles.divider} />
 
-          <SettingItem
-            iconName="email-outline"
-            label={t('email')}
-            value={email}
-            disabled={true}
-          />
+            <SettingItem
+              iconName="email-outline"
+              label={t('email')}
+              icon={emailIcon}
+              iconStyle={{width: 20, height: 18}}
+              value={email}
+              disabled={true}
+            />
+          </View>
         </View>
 
         {/* Preference Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('preferences')}</Text>
-          <SettingItem
-            iconName="microphone-settings"
-            label={t('recording_language')}
-            value={getCurrentLanguageName(language)}
-            onPress={() => setIsLanguageModalVisible(true)}
-          />
-          <SettingItem
-            iconName="note-outline"
-            label={t('output_language')}
-            value={getCurrentLanguageName(notesLanguage)}
-            onPress={() => setIsNotesLanguageModalVisible(true)}
-          />
-          <SettingItem
-            iconName="translate"
-            label={t('app_language')}
-            value={getCurrentAppLanguageName(i18n.language)}
-            onPress={() => setIsAppLanguageModalVisible(true)}
-          />
-          <SettingItem
-            label={t('show_app_logo')}
-            image={AppLogo}
-            rightContent={
-              <Switch
-                onValueChange={value => {
-                  dispatch(setShowAppLogo(value));
-                }}
-                value={showAppLogo}
-              />
-            }
-          />
+          <View style={styles.settingsItemContainer}>
+            <SettingItem
+              icon={transcriptionIcon}
+              iconName="microphone-settings"
+              label={t('recording_language')}
+              value={getCurrentLanguageName(language)}
+              onPress={() => setIsLanguageModalVisible(true)}
+            />
+            <View style={styles.divider} />
+            <SettingItem
+              iconName="note-outline"
+              icon={summaryIcon}
+              label={t('output_language')}
+              value={getCurrentLanguageName(notesLanguage)}
+              onPress={() => setIsNotesLanguageModalVisible(true)}
+            />
+            <View style={styles.divider} />
+
+            <SettingItem
+              iconName="translate"
+              icon={transcriptionIcon}
+              label={t('app_language')}
+              value={getCurrentAppLanguageName(i18n.language)}
+              onPress={() => setIsAppLanguageModalVisible(true)}
+            />
+            <View style={styles.divider} />
+
+            <SettingItem
+              label={t('show_app_logo')}
+              icon={logoIcon}
+              image={AppLogo}
+              rightContent={
+                <Switch
+                  onValueChange={value => {
+                    dispatch(setShowAppLogo(value));
+                  }}
+                  value={showAppLogo}
+                />
+              }
+            />
+          </View>
         </View>
 
         {/* Others Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('support')}</Text>
-          <SettingItem
-            iconName="help-circle-outline"
-            label={t('help')}
-            onPress={() => {
-              Linking.openURL('mailto:support@boldnotes.ai');
-            }}
-          />
+          <View style={styles.settingsItemContainer}>
+            <SettingItem
+              icon={logoIcon}
+              iconName="help-circle-outline"
+              label={t('help')}
+              onPress={() => {
+                Linking.openURL('mailto:support@boldnotes.ai');
+              }}
+            />
+            <View style={styles.divider} />
 
-          <SettingItem
-            iconName="message-reply-outline"
-            label={t('send_us_feedback')}
-            onPress={() => setIsFeedbackModalVisible(true)}
-          />
+            <SettingItem
+              iconName="message-reply-outline"
+              icon={logoIcon}
+              label={t('send_us_feedback')}
+              onPress={() => setIsFeedbackModalVisible(true)}
+            />
+            <View style={styles.divider} />
 
-          <SettingItem
-            iconName="file-document-outline"
-            label={t('terms_of_service')}
-            onPress={() => {
-              Linking.openURL('https://www.boldnotes.ai/terms');
-            }}
-          />
+            <SettingItem
+              iconName="file-document-outline"
+              icon={logoIcon}
+              label={t('terms_of_service')}
+              onPress={() => {
+                Linking.openURL('https://www.boldnotes.ai/terms');
+              }}
+            />
+            <View style={styles.divider} />
 
-          <SettingItem
-            iconName="shield-account-outline"
-            label={t('privacy_policy')}
-            onPress={() => {
-              Linking.openURL('https://www.boldnotes.ai/privacy');
-            }}
-          />
+            <SettingItem
+              iconName="shield-account-outline"
+              icon={logoIcon}
+              label={t('privacy_policy')}
+              onPress={() => {
+                Linking.openURL('https://www.boldnotes.ai/privacy');
+              }}
+            />
+          </View>
 
           <Text style={styles.sectionTitle}>{t('account')}</Text>
+          <View style={styles.settingsItemContainer}>
+            <SettingItem
+              iconName="exit-to-app"
+              label={isLoggingOut ? t('signing_out') : t('sign_out')}
+              labelColor="#FF3B30"
+              iconColor="#FF3B30"
+              iconContainerStyle={styles.signOutIconContainer}
+              disabled={isLoggingOut}
+              icon={signoutIcon}
+              rightContent={
+                isLoggingOut ? (
+                  <ActivityIndicator size="small" color="#FF3B30" />
+                ) : null
+              }
+              onPress={handleLogout}
+            />
+            <View style={styles.divider} />
 
-          <SettingItem
-            iconName="exit-to-app"
-            label={isLoggingOut ? t('signing_out') : t('sign_out')}
-            labelColor="#FF3B30"
-            // image={Logout}
-            iconColor="#FF3B30"
-            iconContainerStyle={styles.signOutIconContainer}
-            disabled={isLoggingOut}
-            rightContent={
-              isLoggingOut ? (
-                <ActivityIndicator size="small" color="#FF3B30" />
-              ) : null
-            }
-            onPress={handleLogout}
-          />
-
-          <SettingItem
-            iconName="delete-outline"
-            label={t('delete_account')}
-            labelColor="#FF0000"
-            iconColor="#FF0000"
-            iconContainerStyle={styles.deleteAccountIconContainer}
-            onPress={handleDeleteAccount}
-          />
+            <SettingItem
+              icon={deleteIcon}
+              iconName="delete-outline"
+              label={t('delete_account')}
+              iconContainerStyle={styles.deleteAccountIconContainer}
+              onPress={handleDeleteAccount}
+            />
+          </View>
         </View>
 
         {/* Version Section */}
@@ -573,13 +600,16 @@ const Settings = () => {
                 </View>
                 <View style={styles.modalBody}>
                   <Text style={styles.modalLabel}>{t('display_name')}</Text>
-                  <TextInput
-                    style={styles.modalInput}
-                    value={newName}
-                    onChangeText={setNewName}
-                    placeholder={t('enter_your_name')}
-                    autoCapitalize="words"
-                  />
+                  <View style={styles.modalInputContainer}>
+                    <Image source={nameIcon} style={styles.modalInputIcon} />
+                    <TextInput
+                      style={styles.modalInput}
+                      value={newName}
+                      onChangeText={setNewName}
+                      placeholder={t('enter_your_name')}
+                      autoCapitalize="words"
+                    />
+                  </View>
                   <TouchableOpacity
                     style={[
                       styles.saveChangesButton,
@@ -685,6 +715,10 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.MEDIUM,
     fontSize: 18,
   },
+  modalInputIcon: {
+    width: 20,
+    height: 20,
+  },
   swipeToCloseButton: {
     backgroundColor: '#051D2B',
     width: 73,
@@ -693,6 +727,17 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 20,
   },
+  settingsItemContainer: {
+    borderWidth: 1,
+    borderColor: '#EBEAED',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#EBEAED',
+  },
   keyboardAvoidView: {
     flex: 1,
   },
@@ -700,15 +745,8 @@ const styles = StyleSheet.create({
     tintColor: theme.icon.dark,
   },
   headerBackButton: {
-    backgroundColor: theme.button.text,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#EBEAED',
   },
 
   // New styles
@@ -719,8 +757,10 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontFamily: FONTS.MANROPE.BOLD,
-    color: '#545454',
+    color: '#263556',
+    fontWeight: '700',
     marginBottom: 12,
+    marginTop: 12,
   },
   usageCard: {
     flexDirection: 'row',
@@ -813,9 +853,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
     fontWeight: '600',
-    color: '#000',
+    color: '#263556',
   },
   closeButton: {
     padding: 4,
@@ -824,21 +865,28 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   modalLabel: {
-    fontSize: 16,
+    fontSize: 14,
     fontFamily: FONTS.MANROPE.MEDIUM,
-    color: '#1C1C1C',
+    fontWeight: '500',
+    color: '#263556',
     marginBottom: 10,
     marginTop: 10,
   },
-  modalInput: {
+  modalInputContainer: {
     height: 50,
-    borderWidth: 1,
-    borderColor: '#DCDFE4',
-    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#EAEAEA',
+    borderRadius: 12,
+    marginBottom: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+  },
+  modalInput: {
     paddingHorizontal: 16,
     fontSize: 16,
     fontFamily: FONTS.MANROPE.REGULAR,
-    marginBottom: 20,
+    width: '100%',
   },
   saveChangesButton: {
     backgroundColor: theme.colors.primary,

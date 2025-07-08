@@ -13,12 +13,13 @@ import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import FloatingMic from '../assets/Icons/NewRecording.png';
 import StartRecordingButtons from './StartRecordingButtons';
-import {getCurrentLanguageName} from '../screens/Settings';
+import {getCurrentLanguageName} from '../lib/notes.counthelper';
 import {useDispatch, useSelector} from 'react-redux';
 import {RootState} from '../store';
 import LanguageSelector from './LanguageSelector';
 import {setLanguage} from '../store/slices/settingsSlice';
 import * as Sentry from '@sentry/react-native';
+import {usePostHog} from 'posthog-react-native';
 
 const FloatingActionButtons = ({
   totalRecordingsCreated,
@@ -30,6 +31,8 @@ const FloatingActionButtons = ({
   const {language} = useSelector((state: RootState) => state.settings);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const dispatch = useDispatch();
+  const posthog = usePostHog();
+  const user = useSelector((state: RootState) => state.auth.user);
 
   const handleLanguageChange = (newLanguage: string) => {
     try {
@@ -93,14 +96,18 @@ const FloatingActionButtons = ({
     </Modal>
   );
 
+  const openModal = () => {
+    posthog.capture('recording_types_opened', {
+      user_id: user?.id || '',
+    });
+    setIsModalVisible(true);
+  };
   return (
     <>
       <TouchableOpacity
         style={styles.newRecordingButtonContainer}
-        onPress={() => setIsModalVisible(true)}>
-        <TouchableOpacity
-          style={styles.newRecordingButton}
-          onPress={() => setIsModalVisible(true)}>
+        onPress={openModal}>
+        <TouchableOpacity style={styles.newRecordingButton} onPress={openModal}>
           <View style={styles.newRecordingButtonContent}>
             <Image source={FloatingMic} style={styles.floatingMicIcon} />
             <Text style={styles.newRecordingText}>{t('new_note')}</Text>
@@ -129,8 +136,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   floatingMicIcon: {
-    width: 44,
-    height: 44,
+    width: 35,
+    height: 35,
   },
   settingsIcon: {
     width: 24,

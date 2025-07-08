@@ -1,7 +1,7 @@
 import React from 'react';
 import {View, Text, StyleSheet, Image, TouchableOpacity} from 'react-native';
 import MaterialIcon from 'react-native-vector-icons/MaterialIcons';
-import {theme} from '../constants/THEME';
+import {FONTS} from '../constants/fonts';
 
 const AlertCheck = require('../assets/Icons/AlertCheck.png');
 
@@ -16,7 +16,9 @@ const CustomAlert: React.FC<CustomAlertProps> = ({
   visible,
   onClose,
 }) => {
-  if (!visible) return null;
+  if (!visible) {
+    return null;
+  }
   return (
     <View style={styles.container}>
       <View style={styles.iconContainer}>
@@ -27,7 +29,7 @@ const CustomAlert: React.FC<CustomAlertProps> = ({
         onPress={onClose}
         style={styles.closeButton}
         hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-        <MaterialIcon name="close" size={22} color="#fff" />
+        <MaterialIcon name="close" size={22} color="#263556" />
       </TouchableOpacity>
     </View>
   );
@@ -37,13 +39,12 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.primary,
-    borderRadius: 24,
+    backgroundColor: '#E5FFF1',
+    borderRadius: 10,
     paddingVertical: 7,
     paddingHorizontal: 15,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 17, 2, 0.16)',
-    marginHorizontal: 16,
+    width: '100%',
+    marginTop: 10,
   },
   iconContainer: {
     width: 28,
@@ -60,9 +61,10 @@ const styles = StyleSheet.create({
   },
   message: {
     flex: 1,
-    color: '#fff',
-    fontSize: 16,
+    color: '#263556',
+    fontSize: 14,
     fontWeight: '500',
+    fontFamily: FONTS.MANROPE.MEDIUM,
   },
   closeButton: {
     marginLeft: 12,

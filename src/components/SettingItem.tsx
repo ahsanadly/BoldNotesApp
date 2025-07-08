@@ -23,20 +23,22 @@ interface SettingItemProps {
   onPress?: () => void;
   rightContent?: React.ReactNode;
   disabled?: boolean;
+  icon?: any;
+  iconStyle?: object;
 }
 
 const SettingItem = ({
   iconName,
   label,
   value,
-  image,
   iconColor = '#212636',
-  labelColor = '#212636',
   containerStyle,
   iconContainerStyle,
   onPress,
   rightContent,
   disabled,
+  icon,
+  iconStyle,
 }: SettingItemProps) => {
   return (
     <TouchableOpacity
@@ -44,14 +46,16 @@ const SettingItem = ({
       style={[styles.settingItem, containerStyle]}
       onPress={onPress}>
       <View style={styles.settingItemLeft}>
-        <View style={[styles.iconContainer, iconContainerStyle]}>
-          {image ? (
-            <Image source={image} style={styles.iconImage} />
-          ) : (
+        {icon ? (
+          <View style={styles.imageContainer}>
+            <Image source={icon} style={[styles.iconImage, iconStyle]} />
+          </View>
+        ) : (
+          <View style={[styles.iconContainer, iconContainerStyle]}>
             <Icon name={iconName!} size={22} color={iconColor} />
-          )}
-        </View>
-        <Text style={[styles.settingLabel, {color: labelColor}]}>{label}</Text>
+          </View>
+        )}
+        <Text style={[styles.settingLabel]}>{label}</Text>
       </View>
       {rightContent ? (
         rightContent
@@ -72,11 +76,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.1)',
+  },
+  imageContainer: {
+    justifyContent: 'center',
+    gap: 10,
   },
   iconImage: {
     width: 20,
@@ -85,6 +88,7 @@ const styles = StyleSheet.create({
   settingItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
   },
   iconContainer: {
     width: 40,
@@ -97,17 +101,18 @@ const styles = StyleSheet.create({
   },
   settingLabel: {
     fontSize: 14,
-    fontFamily: FONTS.MANROPE.MEDIUM,
-    color: '#212636',
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#7E8180',
   },
   settingItemRight: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   settingValue: {
-    fontSize: 12,
-    fontFamily: FONTS.MANROPE.REGULAR,
-    color: '#BFBFBF',
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontWeight: '600',
+    color: '#263556',
     marginRight: 8,
   },
   chevronRightIcon: {

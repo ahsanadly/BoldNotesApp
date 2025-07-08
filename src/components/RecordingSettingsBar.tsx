@@ -10,15 +10,17 @@ import {
 import SettingItem from './SettingItem'; // Adjust path as needed
 import {useSelector, useDispatch} from 'react-redux';
 import {RootState} from '../store';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {setShowAppLogo, setNotesLanguage} from '../store/slices/settingsSlice';
 import {FONTS} from '../constants/fonts';
 import TranscriptionIcon from '../assets/Icons/Transcript.png';
 import AppLogoIcon from '../assets/Icons/LogoOption.png';
 import LanguageSelector from './LanguageSelector';
 import * as Sentry from '@sentry/react-native';
-import {getCurrentLanguageName} from '../screens/Settings';
+import {getCurrentLanguageName} from '../lib/notes.counthelper';
 import ArrowUpdown from '../assets/Icons/up-down.png';
+import transcriptionIcon from '../assets/Settings/transcription.png';
+import logoIcon from '../assets/Settings/logo.png';
+import {theme} from '../constants/THEME';
 
 const RecordingSettingsBar = () => {
   const [expanded, setExpanded] = useState(false);
@@ -97,27 +99,34 @@ const RecordingSettingsBar = () => {
             activeOpacity={0.7}>
             <MaterialIcons name="keyboard-arrow-up" size={24} color="#0A1A2A" />
           </TouchableOpacity> */}
-          <SettingItem
-            image={TranscriptionIcon}
-            label="Transcription"
-            value={getCurrentLanguageName(notesLanguage)}
-            onPress={() => {
-              setIsNotesLanguageModalVisible(true);
-            }}
-          />
-          <SettingItem
-            image={AppLogoIcon}
-            label="Show app logo while recording"
-            rightContent={
-              <Switch
-                trackColor={{false: '#B7B7BA', true: '#64CDFF'}}
-                value={showAppLogo}
-                onValueChange={value => {
-                  dispatch(setShowAppLogo(value));
+          <View style={styles.settingsItemContainer}>
+            <View>
+              <SettingItem
+                icon={transcriptionIcon}
+                label="Transcription"
+                value={getCurrentLanguageName(notesLanguage)}
+                onPress={() => {
+                  setIsNotesLanguageModalVisible(true);
                 }}
               />
-            }
-          />
+              <View style={styles.divider} />
+
+              <SettingItem
+                image={AppLogoIcon}
+                label="Show app logo while recording"
+                icon={logoIcon}
+                rightContent={
+                  <Switch
+                    trackColor={{false: '#B7B7BA', true: theme.colors.primary}}
+                    value={showAppLogo}
+                    onValueChange={value => {
+                      dispatch(setShowAppLogo(value));
+                    }}
+                  />
+                }
+              />
+            </View>
+          </View>
         </View>
         <LanguageSelector
           onSelectLanguage={handleNotesLanguageChange}
@@ -167,6 +176,13 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
     color: '#051D2B',
   },
+  settingsItemContainer: {
+    borderWidth: 1,
+    borderColor: '#EBEAED',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
   languageContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -194,6 +210,10 @@ const styles = StyleSheet.create({
     shadowColor: '#000',
     shadowOpacity: 0.06,
     shadowRadius: 8,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#EBEAED',
   },
   expandedContent: {width: '100%', marginTop: 20},
   collapseButton: {

@@ -167,6 +167,9 @@ export default function RecordingScreen({
     } else {
       setRecording(false);
       animationRef.current?.pause();
+      posthog.capture('recording_save_initiated', {
+        duration: recordingDuration,
+      });
       setProcessingSteps([
         {label: 'Processing Your Recording', completed: false, current: true},
         {label: 'Creating Transcript', completed: false, current: false},
@@ -358,6 +361,9 @@ export default function RecordingScreen({
                 });
                 await incrementNoteCount(session?.user.id);
                 setProcessingProgress(95);
+                posthog.capture('recording_saved_successfully', {
+                  duration: recordingDuration,
+                });
                 setTimeout(() => {
                   if (hideHeader) {
                     // @ts-ignore
@@ -379,6 +385,12 @@ export default function RecordingScreen({
         } catch (error) {
           console.error('Upload error:', error);
           Sentry.captureException(error, {
+            tags: {
+              component: 'recording-screen',
+              action: 'process-recording',
+            },
+          });
+          Sentry.captureException('note_upload_failed', {
             tags: {
               component: 'recording-screen',
               action: 'process-recording',
@@ -481,11 +493,19 @@ export default function RecordingScreen({
   }, []);
 
   const handleCancel = async () => {
+    posthog.capture('recording_cancel_pressed', {
+      duration: recordingDuration,
+    });
     if (hasPermissions) {
       Alert.alert(t('cancel_recording'), t('cancel_recording_message'), [
         {
           text: t('no_continue'),
           style: 'cancel',
+          onPress: () => {
+            posthog.capture('recording_close_canceled', {
+              duration: recordingDuration,
+            });
+          },
         },
         {
           text: t('yes_cancel'),
@@ -493,7 +513,7 @@ export default function RecordingScreen({
           onPress: async () => {
             try {
               await cleanupRecording();
-              posthog.capture('recording_cancelled', {
+              posthog.capture('recording_close_confirmed', {
                 duration: recordingDuration,
               });
               navigation.goBack();
@@ -516,6 +536,9 @@ export default function RecordingScreen({
         handlePauseStateChange(false);
         try {
           animationRef.current?.play();
+          posthog.capture('recording_resumed', {
+            duration: recordingDuration,
+          });
           await audioRecorderPlayer.resumeRecorder();
         } catch (error) {
           console.error('Error resuming recording:', error);
@@ -529,6 +552,9 @@ export default function RecordingScreen({
       } else {
         handlePauseStateChange(true);
         try {
+          posthog.capture('recording_paused', {
+            duration: recordingDuration,
+          });
           await audioRecorderPlayer.pauseRecorder();
           animationRef.current?.pause();
           console.log('Recording paused');
