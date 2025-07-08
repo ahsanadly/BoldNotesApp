@@ -27,8 +27,4 @@ class MainActivity : ReactActivity() {
     super.onCreate(savedInstanceState) // super.onCreate(null) with react-native-screens
   }
 
-  override fun onNewIntent(intent: Intent?) {
-    super.onNewIntent(intent)
-    setIntent(intent) // Necessary for React Native to pick up the intent
-  }
 }

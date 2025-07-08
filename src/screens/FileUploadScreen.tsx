@@ -118,7 +118,6 @@ export default function FileUploadScreen() {
       });
     } catch (err) {
       console.error('Document picker error:', err);
-      Alert.alert('File Error', 'Unable to process selected file. Try again.');
     }
   };
 
@@ -441,7 +440,7 @@ export default function FileUploadScreen() {
         <ProcessingLoader
           progress={processingProgress}
           steps={processingSteps}
-          subMessage="Longer audios may take a few minutes to process, please do not close the app while processing!"
+          subMessage="Longer recordings may take a few minutes to process, please do not close the app while processing!"
         />
       ) : (
         <KeyboardAvoidingView

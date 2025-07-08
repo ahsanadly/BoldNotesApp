@@ -5,8 +5,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   Image,
-  Alert,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import {Swipeable, RectButton} from 'react-native-gesture-handler';
 import {FONTS} from '../constants/fonts';
@@ -15,6 +15,7 @@ import {theme} from '../constants/THEME';
 import MicrophoneIcon from '../assets/Icons/MicList.png';
 import ShareIcon from '../assets/Icons/Share.png';
 import TrashIcon from '../assets/Icons/Bin.png';
+import BookmarkIcon from '../assets/Icons/Bookmark.png';
 
 interface SwipeableNoteCardProps {
   title: string;
@@ -25,6 +26,7 @@ interface SwipeableNoteCardProps {
   isLocalNote?: boolean;
   isLoading?: boolean;
   transcript?: string;
+  folderName?: string | null;
 }
 
 const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
@@ -36,6 +38,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
   isLocalNote,
   isLoading,
   transcript,
+  folderName,
 }) => {
   const swipeableRef = useRef<Swipeable>(null);
 
@@ -43,7 +46,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
     swipeableRef.current?.close();
   };
 
-  const renderRightActions = (progress: any, dragX: any) => {
+  const renderRightActions = (_progress: any, _dragX: any) => {
     return (
       <View style={styles.rightActionsContainer}>
         <RectButton
@@ -71,51 +74,56 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
           style={styles.container}
           onPress={onPress}
           activeOpacity={0.7}>
-          <View style={styles.gapContent}>
-            <View style={styles.content}>
-              <View style={styles.iconContainer}>
-                <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
+          <View style={styles.content}>
+            <View style={styles.iconContainer}>
+              <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
+              <View style={styles.nameContainer}>
                 <Text
                   style={[styles.title, isLocalNote && styles.localNoteTitle]}>
                   {title.length > 25 ? title.slice(0, 25) + '...' : title}
                 </Text>
+                <View style={styles.textContainer}>
+                  {isLocalNote ? (
+                    <Text style={styles.date}>{transcript}</Text>
+                  ) : (
+                    <View style={styles.dateAndFolderContainer}>
+                      <Text style={styles.date}>{date}</Text>
+                    </View>
+                  )}
+                </View>
               </View>
-              {isLocalNote ? (
-                isLoading ? (
-                  <ActivityIndicator
-                    size="small"
-                    color={theme.colors.primary}
-                  />
-                ) : (
-                  <TouchableOpacity onPress={onPress}>
-                    <Icon
-                      name="chevron-right"
-                      size={25}
-                      color="#FF6B6B"
-                      style={styles.settingsIcon}
-                    />
-                  </TouchableOpacity>
-                )
+            </View>
+            {isLocalNote ? (
+              isLoading ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} />
               ) : (
+                <TouchableOpacity onPress={onPress}>
+                  <Icon
+                    name="chevron-right"
+                    size={25}
+                    color="#FF6B6B"
+                    style={styles.settingsIcon}
+                  />
+                </TouchableOpacity>
+              )
+            ) : (
+              <View style={styles.shareAndFolderContainer}>
                 <TouchableOpacity
-                  style={styles.shareButton}
                   onPress={() => {
                     if (onShare) {
                       onShare();
                     }
-                  }}
-                  hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                  }}>
                   <Image source={ShareIcon} style={styles.shareIcon} />
                 </TouchableOpacity>
-              )}
-            </View>
-            <View style={styles.textContainer}>
-              {isLocalNote ? (
-                <Text style={styles.date}>{transcript}</Text>
-              ) : (
-                <Text style={styles.date}>{date}</Text>
-              )}
-            </View>
+                {folderName && (
+                  <View style={styles.folderContainer}>
+                    <Image source={BookmarkIcon} style={styles.bookmarkIcon} />
+                    <Text style={styles.folderName}>{folderName}</Text>
+                  </View>
+                )}
+              </View>
+            )}
           </View>
         </TouchableOpacity>
       </Swipeable>
@@ -126,69 +134,63 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
 const styles = StyleSheet.create({
   swipeableContainer: {
     marginBottom: 12,
-    borderRadius: 6,
+    borderRadius: 10,
     overflow: 'hidden',
   },
+  bookmarkIcon: {
+    width: 11,
+    height: 12,
+  },
   swipeableInnerContainer: {
-    borderRadius: 6,
-    backgroundColor: '#FF3B30',
+    borderRadius: 10,
+    backgroundColor: Platform.OS === 'android' ? '' : '#FF3B30',
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 2,
   },
   container: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 6,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 1},
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 17, 2, 0.04)',
-    height: 100,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 18,
   },
   gapContent: {
     flex: 1,
-    gap: 16,
   },
   content: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
     justifyContent: 'space-between',
   },
   iconContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
   microphoneIcon: {
-    width: 17,
-    height: 26.27,
-    tintColor: '#64CDFF',
+    width: 50,
+    height: 50,
   },
   textContainer: {
     flex: 1,
   },
   title: {
     fontSize: 16,
-    color: '#212636',
+    color: '#263556',
     fontFamily: FONTS?.INTER?.MEDIUM || 'System',
+    fontWeight: '500',
   },
   date: {
     fontSize: 14,
-    color: '#8E8E93',
+    color: '#7E8180',
+    fontWeight: '500',
     fontFamily: FONTS?.INTER?.MEDIUM || 'System',
-  },
-  shareButton: {
-    padding: 4,
   },
   shareIcon: {
     width: 24,
     height: 24,
-    tintColor: '#8C8C8C',
+    tintColor: '#7E8180',
   },
   rightActionsContainer: {
     width: 100,
@@ -207,14 +209,15 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 12,
   },
   actionIcon: {
-    width: 24,
+    width: 20,
     height: 24,
     tintColor: '#FFFFFF',
   },
   actionText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 14,
     fontFamily: FONTS.MANROPE.BOLD,
+    fontWeight: '700',
   },
   localNoteTitle: {
     color: '#FF6B6B',
@@ -235,6 +238,34 @@ const styles = StyleSheet.create({
   },
   settingsIcon: {
     marginRight: 4,
+  },
+  dateAndFolderContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  folderContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+  },
+  folderName: {
+    fontSize: 10,
+    color: theme.colors.primary,
+    fontFamily: FONTS?.INTER?.MEDIUM || 'System',
+    fontWeight: '500',
+  },
+  nameContainer: {
+    gap: 15,
+  },
+  shareAndFolderContainer: {
+    alignItems: 'flex-end',
+    gap: 10,
   },
 });
 

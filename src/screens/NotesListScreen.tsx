@@ -13,6 +13,9 @@ import {
   TextInput,
   Image,
   Modal,
+  KeyboardAvoidingView,
+  Keyboard,
+  TouchableWithoutFeedback,
 } from 'react-native';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {useSelector, useDispatch} from 'react-redux';
@@ -36,10 +39,7 @@ import {useSubscription} from '../hooks/useSubscription';
 import Superwall from '@superwall/react-native-superwall';
 import * as Sentry from '@sentry/react-native';
 import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
-import {
-  useMarketingServiceHooks,
-  identifyUserSuperwall,
-} from '../lib/useMarketingServiceHooks';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import RNFS from 'react-native-fs';
 import {decode} from 'base64-arraybuffer';
 import {generateSummary} from '../utils/generateGeminiSummary';
@@ -61,14 +61,27 @@ const EmptyStateComponent = ({
   activeView,
   localNotes,
   totalRecordingsCreated,
+  searchQuery,
 }: {
   activeView: 'all' | 'folders';
   localNotes: Note[];
   totalRecordingsCreated: number;
+  searchQuery: string;
 }) => {
   const {t} = useTranslation();
   if (localNotes.length > 0) {
     return null;
+  }
+
+  // If user is searching, show search-specific empty state
+  if (searchQuery.length > 0) {
+    return (
+      <View style={styles.emptyState}>
+        <Icon name="magnify" size={101} color="#212636" />
+        <Text style={styles.emptyStateTitle}>No results found</Text>
+        <Text style={styles.emptyStateText}>Try a different search term</Text>
+      </View>
+    );
   }
 
   return (
@@ -163,21 +176,6 @@ export default function NotesListScreen() {
   useEffect(() => {
     fetchFolders();
   }, [fetchFolders]);
-
-  const updateUserPlan = useCallback(async () => {
-    const status = (await Superwall.shared.getSubscriptionStatus()).status;
-    if (user?.id) {
-      identifyUserSuperwall(user.id, {
-        plan: status === 'ACTIVE' ? 'premium' : 'free',
-        subscription_status: status,
-        subscription_type: 'superwall',
-      });
-    }
-  }, [user]);
-
-  useEffect(() => {
-    updateUserPlan();
-  }, [user, updateUserPlan]);
 
   const checkForPushNotifications = async () => {
     var options = {ios: {sound: true, badge: true}};
@@ -306,10 +304,15 @@ export default function NotesListScreen() {
     if (isLocalNote) {
       return (
         <SwipeableNoteCard
-          title={item.title ? item.title : 'Unsynced Note'}
-          date={moment(item.created_at).format('Do MMM, YYYY')}
+          title={item.title ? item?.title : 'Unsynced Note'}
+          date={
+            item.created_at
+              ? moment(item.created_at).format('Do MMM, YYYY')
+              : '-'
+          }
           isLocalNote={true}
-          transcript={item.text.substring(0, 50) + '...'}
+          transcript={item.text ? item.text.substring(0, 50) + '...' : '-'}
+          folderName={null} // Local notes don't have folders
           onPress={() => {
             handleResyncNote(item);
           }}
@@ -323,8 +326,11 @@ export default function NotesListScreen() {
     // This is a note, not a folder!
     return (
       <SwipeableNoteCard
-        title={item.title}
-        date={moment(item.created_at).format('Do MMM, YYYY')}
+        title={item?.title || 'Untitled Note'}
+        date={
+          item.created_at ? moment(item.created_at).format('Do MMM, YYYY') : '-'
+        }
+        folderName={item?.folder_name}
         // @ts-ignore
         onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
         onShare={() => {
@@ -345,16 +351,41 @@ export default function NotesListScreen() {
     try {
       setIsLoading(true);
       const session = await checkAuthStatus();
+
+      // Fetch notes with folder information
       const {data, error} = await supabase
         .from('notes')
-        .select('*')
+        .select(
+          `
+          *,
+          folder_notes(
+            folder_id,
+            folders(
+              id,
+              name
+            )
+          )
+        `,
+        )
         .eq('user_id', session?.user.id)
         .order('created_at', {ascending: false});
+
       if (error) {
         throw error;
       }
+
       if (data) {
-        dispatch(setNotes(data));
+        // Process the data to extract folder names
+        const notesWithFolders = data.map(note => {
+          const folderInfo = note.folder_notes?.[0]?.folders;
+          return {
+            ...note,
+            folder_name: folderInfo?.name || null,
+            folder_notes: undefined, // Remove the nested data
+          };
+        });
+
+        dispatch(setNotes(notesWithFolders));
         setIsLoading(false);
       }
     } catch (error) {
@@ -421,7 +452,6 @@ export default function NotesListScreen() {
 
   // Add this new useEffect to handle automatic paywall popup
   useEffect(() => {
-    console.log('🚀 ~ useEffect ~ user?.id:', user?.id);
     if (user?.id) {
       const showPaywallIfNeeded = async () => {
         try {
@@ -459,12 +489,15 @@ export default function NotesListScreen() {
       return notes;
     }
     const query = searchQuery.toLowerCase();
+    console.log('🚀 ~ filteredNotes ~ query:', query);
     return notes.filter(
       note =>
         note.title.toLowerCase().includes(query) ||
         note.text.toLowerCase().includes(query),
     );
   }, [notes, searchQuery]);
+
+  console.log('🚀 ~ filteredNotes ~ filteredNotes:', filteredNotes);
 
   const getSortedNotes = useCallback(() => {
     const notesToSort = [...filteredNotes];
@@ -542,36 +575,46 @@ export default function NotesListScreen() {
 
       // If we don't have a transcript or summary, generate them
       let finalTranscript = localNote.transcript || [];
-      let summary;
-      let title;
+      let summary = localNote.summary || '';
+      let title = localNote.title || 'Untitled Note';
 
       if (!localNote.transcript || localNote.transcript.length === 0) {
-        const transcription = await transcribeText(audioPublicUrl);
-        if (
-          transcription &&
-          transcription.utterances &&
-          transcription.utterances.length > 0
-        ) {
-          finalTranscript = transcription.utterances.map((item: any) => {
-            return {
-              text: item.text,
-              speaker: item.speaker,
-            };
-          });
+        try {
+          const transcription = await transcribeText(audioPublicUrl);
+          if (
+            transcription &&
+            transcription.utterances &&
+            transcription.utterances.length > 0
+          ) {
+            finalTranscript = transcription.utterances.map((item: any) => {
+              return {
+                text: item.text,
+                speaker: item.speaker,
+              };
+            });
 
-          const transcriptText = finalTranscript
-            .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
-            .join('\n\n');
+            const transcriptText = finalTranscript
+              .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
+              .join('\n\n');
 
-          if (!localNote.summary) {
-            const summaryResult = await generateSummary(
-              transcriptText,
-              notesLanguage,
-            );
-            summary = summaryResult?.markdown || '';
-            title =
-              summaryResult?.heading || localNote.title || 'Untitled Note';
+            if (!localNote.summary) {
+              try {
+                const summaryResult = await generateSummary(
+                  transcriptText,
+                  notesLanguage,
+                );
+                summary = summaryResult?.markdown || '';
+                title =
+                  summaryResult?.heading || localNote.title || 'Untitled Note';
+              } catch (summaryError) {
+                console.error('Error generating summary:', summaryError);
+                // Continue with empty summary
+              }
+            }
           }
+        } catch (transcriptionError) {
+          console.error('Error generating transcription:', transcriptionError);
+          // Continue with empty transcript
         }
       }
 
@@ -581,10 +624,10 @@ export default function NotesListScreen() {
         .insert({
           user_id: session?.user.id,
           title: title,
-          text: localNote.text,
+          text: localNote.text || '', // Ensure it's not undefined
           summary: summary,
           audio_url: audioPublicUrl,
-          duration: localNote.duration,
+          duration: localNote.duration || 0,
           transcript: finalTranscript,
         })
         .select()
@@ -608,6 +651,7 @@ export default function NotesListScreen() {
           duration: noteData.duration,
           summary: noteData.summary,
           transcript: finalTranscript,
+          folder_name: undefined, // New notes don't have folders initially
         }),
       );
 
@@ -647,8 +691,8 @@ export default function NotesListScreen() {
       });
 
       Alert.alert(
-        'Sync Failed',
-        'Failed to sync your note. Please try again later.',
+        'Connection is Unstable',
+        "Don't worry your recording is saved.  We will try and sync it again later.",
         [{text: 'OK'}],
       );
     } finally {
@@ -713,6 +757,11 @@ export default function NotesListScreen() {
     return filteredNotes.length > 0 || localNotes.length > 0;
   }, [filteredNotes.length, localNotes.length]);
 
+  // Add a new condition to show UI when searching
+  const shouldShowSearchUI = useMemo(() => {
+    return hasAnyNotes || searchQuery.length > 0;
+  }, [hasAnyNotes, searchQuery.length]);
+
   const handleDeleteFolder = async (folderId: string) => {
     Alert.alert(t('delete_collection'), t('delete_collection_description'), [
       {text: t('cancel'), style: 'cancel'},
@@ -772,209 +821,302 @@ export default function NotesListScreen() {
     </Modal>
   );
 
-  return (
-    <Screen style={styles.container}>
-      <View style={styles.header}>
-        {isSubscribed || loadingRecording ? (
-          <LogoHeader />
-        ) : (
-          <TouchableOpacity
-            style={styles.recordingBadge}
-            onPress={async () => {
-              try {
-                trackEvent('subscription_viewed', {
-                  user_id: user?.id,
-                });
-                await Superwall.shared.register({
-                  placement: 'RecordNote',
-                });
-              } catch (error) {
-                console.error('Error opening paywall:', error);
-                Sentry.captureException(error, {
-                  tags: {
-                    component: 'notes-list',
-                    action: 'open-paywall-from-badge',
-                  },
-                });
-              }
-            }}>
-            {totalRecordingsCreated >= 3 ? (
-              <Text style={styles.badgeText}>
-                {t('upgrade_to_pro')}{' '}
-                <Icon name="crown" size={16} color="#FFFFFF" />
-              </Text>
-            ) : (
-              <Text style={styles.badgeText}>
-                {`${3 - totalRecordingsCreated} ${t('remaining')}`}
-              </Text>
-            )}
-          </TouchableOpacity>
-        )}
-        <View style={styles.headerRight}>
-          <TouchableOpacity
-            style={styles.settingsIconContainer}
-            onPress={() => navigation.navigate('Settings' as never)}>
-            <Image source={ProfileIcon} style={styles.settingsIcon} />
-          </TouchableOpacity>
-        </View>
-      </View>
+  // Enhanced keyboard dismiss handler
+  const dismissKeyboard = useCallback(() => {
+    console.log('Dismissing keyboard');
+    Keyboard.dismiss();
+  }, []);
 
-      {hasAnyNotes && (
-        <View style={styles.topContainer}>
-          <View style={styles.searchWrapper}>
-            <View style={styles.searchContainer}>
-              <Image source={SearchIcon} style={styles.searchIcon} />
-              <TextInput
-                style={styles.searchInput}
-                placeholder={t('search_notes')}
-                placeholderTextColor="#4E4E4E"
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-              {searchQuery.length > 0 && (
+  // Test if any events are firing
+  const testEvent = useCallback(
+    (eventName: string) => {
+      console.log(`${eventName} fired!`);
+      dismissKeyboard();
+    },
+    [dismissKeyboard],
+  );
+
+  // Add keyboard listeners for debugging
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener(
+      'keyboardDidShow',
+      () => {
+        console.log('Keyboard showed');
+      },
+    );
+    const keyboardDidHideListener = Keyboard.addListener(
+      'keyboardDidHide',
+      () => {
+        console.log('Keyboard hid');
+      },
+    );
+
+    return () => {
+      keyboardDidShowListener?.remove();
+      keyboardDidHideListener?.remove();
+    };
+  }, []);
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}>
+      <TouchableWithoutFeedback onPress={dismissKeyboard}>
+        <Screen style={styles.container}>
+          <View style={shouldShowSearchUI ? styles.headerContainer : {}}>
+            <View style={styles.header}>
+              {isSubscribed || loadingRecording ? (
+                <LogoHeader />
+              ) : (
                 <TouchableOpacity
-                  onPress={() => setSearchQuery('')}
-                  style={styles.clearButton}>
-                  <Icon name="close" size={20} color="#666" />
+                  style={styles.recordingBadge}
+                  onPress={async () => {
+                    try {
+                      trackEvent('subscription_viewed', {
+                        user_id: user?.id,
+                      });
+                      await Superwall.shared.register({
+                        placement: 'RecordNote',
+                      });
+                    } catch (error) {
+                      console.error('Error opening paywall:', error);
+                      Sentry.captureException(error, {
+                        tags: {
+                          component: 'notes-list',
+                          action: 'open-paywall-from-badge',
+                        },
+                      });
+                    }
+                  }}>
+                  {totalRecordingsCreated >= 3 ? (
+                    <Text style={styles.badgeText}>
+                      {t('upgrade_to_pro')}{' '}
+                      <Icon name="crown" size={16} color="#FFFFFF" />
+                    </Text>
+                  ) : (
+                    <Text style={styles.badgeText}>
+                      {`${3 - totalRecordingsCreated} ${t('remaining')}`}
+                    </Text>
+                  )}
                 </TouchableOpacity>
               )}
+              <View style={styles.headerRight}>
+                <TouchableOpacity
+                  style={styles.settingsIconContainer}
+                  onPress={() => navigation.navigate('Settings' as never)}>
+                  <Image source={ProfileIcon} style={styles.settingsIcon} />
+                </TouchableOpacity>
+              </View>
             </View>
-            <TouchableOpacity
-              style={styles.filterIconContainer}
-              onPress={() => setIsSortModalVisible(true)}>
-              <Image source={SortIcon} style={styles.sortIcon} />
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.welcomeText}>{t('welcome')}</Text>
-          <View style={styles.viewSelector}>
-            <TouchableOpacity
-              style={[
-                styles.viewOption,
-                activeView === 'all' && styles.activeView,
-              ]}
-              onPress={() => setActiveView('all')}>
-              <Text
-                style={[
-                  styles.viewOptionText,
-                  activeView === 'all' && styles.activeViewText,
-                ]}>
-                {t('all_notes')}
-              </Text>
-              <Text
-                style={[
-                  styles.countText,
-                  activeView === 'all' && styles.activeCountText,
-                ]}>
-                {filteredNotes.length}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.viewOption,
-                activeView === 'folders' && styles.activeView,
-              ]}
-              onPress={() => setActiveView('folders')}>
-              <Text
-                style={[
-                  styles.viewOptionText,
-                  activeView === 'folders' && styles.activeViewText,
-                ]}>
-                {t('collections')}
-              </Text>
-              <Text
-                style={[
-                  styles.countText,
-                  activeView === 'folders' && styles.activeCountText,
-                ]}>
-                {folders.length}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
 
-      {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={
-            activeView === 'all'
-              ? [
-                  ...localNotes.map(note => ({...note, isLocal: true})),
-                  ...getSortedNotes(),
-                ]
-              : folders
-          }
-          renderItem={({item}) =>
-            activeView === 'all' ? (
-              // @ts-ignore
-              renderItem({item, isLocalNote: item.isLocal})
-            ) : (
-              <SwipeableFolderCard
-                folder={item}
-                onPress={() =>
-                  // @ts-ignore
-                  navigation.navigate('FolderScreen', {folderId: item.id})
+            {shouldShowSearchUI && (
+              <View style={styles.topContainer}>
+                <View style={styles.searchWrapper}>
+                  <View style={styles.searchContainer}>
+                    <Image source={SearchIcon} style={styles.searchIcon} />
+                    <TextInput
+                      style={styles.searchInput}
+                      placeholder={t('search_notes')}
+                      placeholderTextColor="#7E8180"
+                      value={searchQuery}
+                      onChangeText={setSearchQuery}
+                      returnKeyType="search"
+                      onSubmitEditing={dismissKeyboard}
+                      blurOnSubmit={true}
+                      autoCorrect={false}
+                      autoCapitalize="none"
+                    />
+                    {searchQuery.length > 0 && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setSearchQuery('');
+                          dismissKeyboard();
+                        }}
+                        style={styles.clearButton}>
+                        <Icon name="close" size={20} color="#666" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                  <TouchableOpacity
+                    style={styles.filterIconContainer}
+                    onPress={() => {
+                      dismissKeyboard();
+                      setIsSortModalVisible(true);
+                    }}>
+                    <Image source={SortIcon} style={styles.sortIcon} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          </View>
+          {shouldShowSearchUI && (
+            <View style={styles.tabViewContainer}>
+              <Text style={styles.welcomeText}>
+                {activeView === 'all'
+                  ? t('welcome')
+                  : t('Collection - Bold Notes')}
+              </Text>
+              <View style={styles.viewSelector}>
+                <TouchableOpacity
+                  style={[
+                    styles.viewOption,
+                    activeView === 'all' && styles.activeView,
+                  ]}
+                  onPress={() => {
+                    setActiveView('all');
+                    dismissKeyboard();
+                  }}>
+                  <Text
+                    style={[
+                      styles.viewOptionText,
+                      activeView === 'all' && styles.activeViewText,
+                    ]}>
+                    {t('all_notes')}
+                  </Text>
+                  <View
+                    style={[
+                      styles.countContainer,
+                      activeView === 'all' && styles.activeCountContainer,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.countText,
+                        activeView === 'all' && styles.activeCountText,
+                      ]}>
+                      {filteredNotes.length}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.viewOption,
+                    activeView === 'folders' && styles.activeView,
+                  ]}
+                  onPress={() => {
+                    setActiveView('folders');
+                    dismissKeyboard();
+                  }}>
+                  <Text
+                    style={[
+                      styles.viewOptionText,
+                      activeView === 'folders' && styles.activeViewText,
+                    ]}>
+                    {t('collections')}
+                  </Text>
+                  <View
+                    style={[
+                      styles.countContainer,
+                      activeView === 'folders' && styles.activeCountContainer,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.countText,
+                        activeView === 'folders' && styles.activeCountText,
+                      ]}>
+                      {folders.length}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+          {isLoading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+            </View>
+          ) : (
+            <View style={{flex: 1}}>
+              <FlatList
+                data={
+                  activeView === 'all'
+                    ? ([
+                        ...localNotes.map(note => ({...note, isLocal: true})),
+                        ...getSortedNotes(),
+                      ] as any[])
+                    : folders
                 }
-                onDelete={handleDeleteFolder}
+                renderItem={({item}) =>
+                  activeView === 'all' ? (
+                    // @ts-ignore
+                    renderItem({item, isLocalNote: item.isLocal})
+                  ) : (
+                    <SwipeableFolderCard
+                      folder={item}
+                      onPress={() => {
+                        dismissKeyboard();
+                        // @ts-ignore
+                        navigation.navigate('FolderScreen', {
+                          folderId: item.id,
+                        });
+                      }}
+                      onDelete={handleDeleteFolder}
+                    />
+                  )
+                }
+                keyExtractor={item =>
+                  activeView === 'all'
+                    ? // @ts-ignore
+                      item.isLocal
+                      ? `local-${item.id}`
+                      : item.id
+                    : item.id
+                }
+                scrollEnabled={shouldShowSearchUI}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                onScroll={() => testEvent('onScroll')}
+                onScrollBeginDrag={() => testEvent('onScrollBeginDrag')}
+                onMomentumScrollBegin={() => testEvent('onMomentumScrollBegin')}
+                onMomentumScrollEnd={() => testEvent('onMomentumScrollEnd')}
+                onScrollEndDrag={() => testEvent('onScrollEndDrag')}
+                scrollEventThrottle={16}
+                showsVerticalScrollIndicator={true}
+                contentContainerStyle={[
+                  styles.listContainer,
+                  styles.contentBottomPadding,
+                ]}
+                ListEmptyComponent={
+                  <EmptyStateComponent
+                    activeView={activeView}
+                    localNotes={localNotes}
+                    totalRecordingsCreated={totalRecordingsCreated}
+                    searchQuery={searchQuery}
+                  />
+                }
+                refreshControl={
+                  <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={onRefresh}
+                    colors={[theme.colors.primary]}
+                    tintColor={theme.colors.primary}
+                  />
+                }
               />
-            )
-          }
-          keyExtractor={item =>
-            activeView === 'all'
-              ? // @ts-ignore
-                item.isLocal
-                ? `local-${item.id}`
-                : item.id
-              : item.id
-          }
-          scrollEnabled={hasAnyNotes}
-          contentContainerStyle={[
-            styles.listContainer,
-            styles.contentBottomPadding,
-            // (!hasAnyNotes ||
-            // (activeView === 'folders' && folders.length === 0)) &&
-            // styles.emptyListContainer,
-          ]}
-          ListEmptyComponent={
-            <EmptyStateComponent
-              activeView={activeView}
-              localNotes={localNotes}
-              totalRecordingsCreated={totalRecordingsCreated}
-            />
-          }
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[theme.colors.primary]}
-              tintColor={theme.colors.primary}
-            />
-          }
-        />
-      )}
-      {hasAnyNotes && (
+            </View>
+          )}
+          <ShareNoteModal
+            isVisible={isModalVisible}
+            onClose={closeShareModal}
+            options={currentOptions}
+            isGeneratingPDF={isGeneratingPDF}
+            isShareAudioLoading={isShareAudioLoading}
+            isDownloadAudioLoading={isDownloadAudioLoading}
+            onGeneratePDF={generatePDF}
+            onShareAsText={shareAsText}
+            onShareAudio={shareAudio}
+            onDownloadAudio={downloadAudio}
+            onShareURL={shareURL}
+          />
+          <SortModal />
+        </Screen>
+      </TouchableWithoutFeedback>
+      {shouldShowSearchUI && (
         <FloatingActionButtons
           totalRecordingsCreated={totalRecordingsCreated}
         />
       )}
-      <ShareNoteModal
-        isVisible={isModalVisible}
-        onClose={closeShareModal}
-        options={currentOptions}
-        isGeneratingPDF={isGeneratingPDF}
-        isShareAudioLoading={isShareAudioLoading}
-        isDownloadAudioLoading={isDownloadAudioLoading}
-        onGeneratePDF={generatePDF}
-        onShareAsText={shareAsText}
-        onShareAudio={shareAudio}
-        onDownloadAudio={downloadAudio}
-        onShareURL={shareURL}
-      />
-      <SortModal />
-    </Screen>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -982,13 +1124,26 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  tabViewContainer: {
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+  },
+  headerContainer: {
+    backgroundColor: '#FFF',
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.05,
+  },
   settingsIcon: {
     width: 24,
     height: 24,
+    tintColor: theme.colors.primary,
   },
   sortIcon: {
-    width: 24,
-    height: 24,
+    width: 30,
+    height: 30,
   },
   microphoneIcon: {
     width: 24,
@@ -1005,12 +1160,15 @@ const styles = StyleSheet.create({
   },
   topContainer: {
     marginHorizontal: 16,
+    marginTop: 10,
   },
   welcomeText: {
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontWeight: '600',
     fontSize: 16,
-    color: '#212636',
-    marginVertical: 10,
+    color: '#263556',
+    marginTop: 20,
+    marginBottom: 15,
   },
   microphoneIconContainer: {
     flexDirection: 'row',
@@ -1024,20 +1182,20 @@ const styles = StyleSheet.create({
   },
   settingsIconContainer: {
     backgroundColor: '#FFF',
-    width: 48,
-    height: 48,
+    width: 40,
+    height: 40,
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#EAECF0',
+    borderColor: theme.colors.primary,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'ios' ? 70 : 50,
+    paddingTop: Platform.OS === 'ios' ? 70 : 70,
   },
   menuButton: {
     padding: 8,
@@ -1174,8 +1332,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 12,
     height: 42,
-    borderWidth: 1,
-    borderColor: '#E1E1E1',
+    borderWidth: 2,
+    borderColor: '#EAEAEA',
     width: '87%',
   },
   searchInput: {
@@ -1188,6 +1346,7 @@ const styles = StyleSheet.create({
   noRecordingIcon: {
     width: 147,
     height: 125,
+    tintColor: theme.colors.primary,
   },
   clearButton: {
     padding: 4,
@@ -1336,43 +1495,48 @@ const styles = StyleSheet.create({
   viewSelector: {
     flexDirection: 'row',
     marginTop: 10,
-    gap: 10,
+    gap: 20,
   },
   viewOption: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    backgroundColor: 'rgba(33, 38, 54, 0.1)',
     gap: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(33, 38, 54, 0.1)',
   },
   activeView: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primary,
+    borderBottomWidth: 2,
+    borderBottomColor: theme.colors.primary,
   },
   viewOptionText: {
     fontSize: 14,
     fontFamily: FONTS.MANROPE.BOLD,
-    color: '#051D2B',
+    fontWeight: '700',
+    color: '#7E8180',
   },
   activeViewText: {
-    color: '#fff',
+    color: theme.colors.primary,
+  },
+  countContainer: {
+    width: 24,
+    height: 24,
+    borderRadius: 1000,
+    borderWidth: 1,
+    borderColor: '#7E8180',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   countText: {
     fontSize: 12,
-    fontFamily: FONTS.MANROPE.MEDIUM,
-    backgroundColor: '#D7D7D7',
-    color: '#495057',
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 1000,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontWeight: '600',
+    color: '#7E8180',
   },
   activeCountText: {
-    color: theme.colors.primary,
-    backgroundColor: '#FFF',
+    color: '#fff',
+  },
+  activeCountContainer: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
   },
   contentBottomPadding: {
     paddingBottom: 130,

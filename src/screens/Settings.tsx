@@ -46,12 +46,13 @@ import {resetSubscription} from '../store/slices/subscriptionSlice';
 import {SUPPORTED_LANGUAGES} from '../constants/languages';
 import AppLogo from '../assets/Icons/LogoOption.png';
 import CustomAlert from '../components/CustomAlert';
+import DeviceInfo from 'react-native-device-info';
 
 export const getCurrentLanguageName = (code: string) => {
   const languageName = Object.entries(SUPPORTED_LANGUAGES).find(
     ([_, langCode]) => langCode === code,
   )?.[0];
-  return languageName || 'English (US)';
+  return languageName || 'Auto Detect';
 };
 
 const Settings = () => {
@@ -543,6 +544,13 @@ const Settings = () => {
             onPress={handleDeleteAccount}
           />
         </View>
+
+        {/* Version Section */}
+        <View style={styles.versionSection}>
+          <Text style={styles.versionText}>
+            Version {DeviceInfo.getVersion()} ({DeviceInfo.getBuildNumber()})
+          </Text>
+        </View>
       </ScrollView>
 
       {/* Name Edit Modal */}
@@ -916,6 +924,18 @@ const styles = StyleSheet.create({
   languageNameEnglish: {
     fontSize: 14,
     color: '#666',
+  },
+  versionSection: {
+    marginHorizontal: 16,
+    marginTop: 30,
+    marginBottom: 20,
+    alignItems: 'center',
+  },
+  versionText: {
+    fontSize: 12,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#999999',
+    textAlign: 'center',
   },
 });
 

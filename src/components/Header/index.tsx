@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import {FONTS} from '../../constants/fonts';
 import ShareIcon from '../../assets/Icons/Share.png';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import BackIcon from '../../assets/Icons/ChevronBack.png';
 
 interface HeaderProps {
   title: string;
@@ -51,7 +51,7 @@ const Header: React.FC<HeaderProps> = ({
             onPress={onBackPress}
             style={[styles.backButton, backButtonStyle]}
             disabled={disabled}>
-            <Icon name="chevron-left" size={30} color="#051D2B" />
+            <Image source={BackIcon} style={styles.backIcon} />
           </TouchableOpacity>
         ) : (
           <View style={styles.headerSpacer} />
@@ -119,13 +119,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   backIcon: {
-    width: 24,
-    height: 24,
+    width: 7.5,
+    height: 13.33,
+    tintColor: '#212636',
   },
   backButton: {
-    padding: 12,
     backgroundColor: 'rgba(255,255,255,0.2)',
     borderRadius: 10,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerSpacer: {
     width: 24,

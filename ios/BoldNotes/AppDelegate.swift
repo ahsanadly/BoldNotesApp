@@ -3,13 +3,10 @@ import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
 import RNBootSplash
-import FBSDKCoreKit
 import AVFoundation
 import MediaPlayer
 import Firebase
 import UserNotifications
-
-
 
 @main
 class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager, UNUserNotificationCenterDelegate {
@@ -19,12 +16,13 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager, UNUserNoti
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil
   ) -> Bool {
-    FirebaseApp.configure() // ✅ Add this
+    // Configure Firebase AFTER React Native bridge is ready
+    // This prevents conflicts during app initialization
+    DispatchQueue.main.async {
+      FirebaseApp.configure()
+    }
+    
     UNUserNotificationCenter.current().delegate = self
-    ApplicationDelegate.shared.application(
-      application,
-      didFinishLaunchingWithOptions: launchOptions
-    )
 
     // ✅ Audio background setup
     setupAudioSession()
@@ -41,8 +39,7 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager, UNUserNoti
   }
 
   override func applicationDidBecomeActive(_ application: UIApplication) {
-    // ✅ Activate Facebook App Events
-    // AppEvents.shared.activateApp()
+    // App became active
   }
 
   override func sourceURL(for bridge: RCTBridge) -> URL? {
@@ -70,11 +67,6 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager, UNUserNoti
     // ✅ Handle AppAuth
     if let delegate = authorizationFlowManagerDelegate {
       return delegate.resumeExternalUserAgentFlow(with: url)
-    }
-
-    // ✅ Handle Facebook links (optional but recommended)
-    if ApplicationDelegate.shared.application(application, open: url, options: options) {
-      return true
     }
 
     // ✅ Handle other deep links

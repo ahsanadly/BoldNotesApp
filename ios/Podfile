@@ -33,6 +33,7 @@ target 'BoldNotes' do
   # pod 'GoogleUtilities', :modular_headers => true
   pod 'FirebaseAnalytics'
   pod 'FirebaseMessaging'
+  pod 'SuperwallKit', '4.5.0'
 
   use_react_native!(
     :path => config[:reactNativePath],

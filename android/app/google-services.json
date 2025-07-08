@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "994740121388",
+    "project_id": "boldnotes-34b16",
+    "storage_bucket": "boldnotes-34b16.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:994740121388:android:ac5a86f9db6a066d468689",
+        "android_client_info": {
+          "package_name": "com.boldnotes.ai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQNxblWVQ5cvY0K8QK3pzatOiw6-PA_KI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

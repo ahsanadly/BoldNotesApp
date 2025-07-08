@@ -1,4 +1,5 @@
 export const SUPPORTED_LANGUAGES = {
+  'Auto Detect': 'Auto Detect',
   'English (US)': 'en-US',
   'English (UK)': 'en-GB',
   'English (Australia)': 'en-AU',

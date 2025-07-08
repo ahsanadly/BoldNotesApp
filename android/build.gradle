@@ -5,7 +5,7 @@ buildscript {
         compileSdkVersion = 35
         targetSdkVersion = 35
         ndkVersion = "27.1.12297006"
-        kotlinVersion = "2.0.21"
+        kotlinVersion = "1.9.24"   // downgrade kotlin to stable
     }
     repositories {
         google()
@@ -13,10 +13,10 @@ buildscript {
         maven { url 'https://mvn.superwall.com/release' }
     }
     dependencies {
-        classpath("com.android.tools.build:gradle")
+        classpath("com.android.tools.build:gradle:8.2.0")
         classpath("com.facebook.react:react-native-gradle-plugin")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
-        // classpath 'com.google.gms:google-services:4.4.1'
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24")
+        classpath 'com.google.gms:google-services:4.4.1'
     }
 }
 

@@ -5,12 +5,12 @@
   "all_notes": "All notes",
   "collections": "Collections",
   "typing": "Typing...",
-  "new_recording": "Start recording",
+  "new_recording": "New Bold Note",
   "new_collection_name": "New collection name",
-  "start_audio": "Start Audio Recording",
+  "start_audio": "Start audio recording",
   "create": "Create",
   "upload_from_files": "Upload from Files",
-  "youtube_video": "Youtube Video",
+  "youtube_video": "Summarize YouTube Video",
   "remaining": "Remaining",
   "share_note": "Share Note",
   "share_as_pdf": "Share as PDF",
@@ -150,5 +150,8 @@
   "checking_permissions": "Checking permissions...",
   "permissions_message_ios": "Bold Notes needs access to your microphone and speech recognition to record and transcribe your notes. Please enable these permissions in your device settings.",
   "permissions_message_android": "Bold Notes needs access to your microphone to record and transcribe your notes. Please enable this permission in your device settings.",
-  "summarize_meeting": "Summarize Meeting"
+  "summarize_meeting": "Summarize Meeting",
+  "summary_generation_failed": "Summary Generation Failed",
+  "summary_generation_failed_message": "We had trouble creating a summary for your note. This might be due to a temporary issue with our AI service.",
+  "try_again": "Try Again"
 }

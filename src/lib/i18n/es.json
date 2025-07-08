@@ -138,6 +138,19 @@
   "no_speech_detected": "No se detectó habla",
   "no_speech_detected_message": "No se detectó habla durante la grabación. Por favor, inténtalo de nuevo.",
   "connection_issue": "Problema de conexión",
-  "note_saved_locally_message": "Tu nota se ha guardado localmente. Puedes sincronizarla más tarde cuando tu conexión mejore.",
-  "ok": "Aceptar"
+  "note_saved_locally_message": "Tu nota se ha guardado localmente. Puedes sincronizarla más tarde cuando mejore tu conexión.",
+  "ok": "OK",
+  "personal_info": "Información personal",
+  "show_app_logo": "Mostrar logo de la aplicación mientras grabas",
+  "permissions_required": "Permisos requeridos",
+  "permissions_message": "Bold Notes necesita acceso a tu micrófono y reconocimiento de voz para grabar y transcribir tus notas. Por favor, habilita estos permisos en la configuración de tu dispositivo.",
+  "open_settings": "Abrir configuración",
+  "new_note": "Nueva nota",
+  "checking_permissions": "Verificando permisos...",
+  "permissions_message_ios": "Bold Notes necesita acceso a tu micrófono y reconocimiento de voz para grabar y transcribir tus notas. Por favor, habilita estos permisos en la configuración de tu dispositivo.",
+  "permissions_message_android": "Bold Notes necesita acceso a tu micrófono para grabar y transcribir tus notas. Por favor, habilita este permiso en la configuración de tu dispositivo.",
+  "summarize_meeting": "Resumir reunión",
+  "summary_generation_failed": "Error al generar el resumen",
+  "summary_generation_failed_message": "Tuvimos problemas para crear un resumen de tu nota. Esto podría deberse a un problema temporal con nuestro servicio de IA.",
+  "try_again": "Intentar de nuevo"
 }

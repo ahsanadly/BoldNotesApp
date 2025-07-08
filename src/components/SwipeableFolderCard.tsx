@@ -1,13 +1,22 @@
 import {Swipeable, RectButton} from 'react-native-gesture-handler';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Feather from 'react-native-vector-icons/MaterialCommunityIcons';
-import {View, TouchableOpacity, Text, StyleSheet, Image} from 'react-native';
+import {
+  View,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  Image,
+  Platform,
+} from 'react-native';
 import {useRef} from 'react';
 import {theme} from '../constants/THEME';
 
 import moment from 'moment';
 import {FONTS} from '../constants/fonts';
 import TrashIcon from '../assets/Icons/Bin.png';
+import BookmarkIcon from '../assets/Icons/BookmarkFolder.png';
+import ChevronIcon from '../assets/Icons/ChevronRight.png';
 
 const SwipeableFolderCard = ({
   folder,
@@ -48,24 +57,19 @@ const SwipeableFolderCard = ({
           style={styles.folderItem}
           onPress={onPress}
           activeOpacity={0.7}>
-          <MaterialIcon
-            name="bookmark"
-            size={28}
-            color="#64CDFF"
-            style={styles.folderIcon}
-          />
-          <View style={styles.folderTextContainer}>
-            <Text style={styles.folderName}>{folder.name}</Text>
-            <Text style={styles.folderDate}>
-              {moment(folder.created_at).format('Do MMMM YYYY')}
-            </Text>
+          <View style={styles.folderItemsContainer}>
+            <Image source={BookmarkIcon} style={styles.folderIcon} />
+            <View style={styles.folderTextContainer}>
+              <Text style={styles.folderName}>{folder.name}</Text>
+              <Text style={styles.folderDate}>
+                {moment(folder.created_at).format('Do MMMM YYYY')}
+              </Text>
+            </View>
+            <View style={styles.folderActionContainer}>
+              <Image source={ChevronIcon} style={styles.chevronIcon} />
+              <Text style={styles.folderDate}>Total Notes: 5</Text>
+            </View>
           </View>
-          <Feather
-            name="chevron-right"
-            size={24}
-            color="#B0B0B0"
-            style={styles.chevronIcon}
-          />
         </TouchableOpacity>
       </Swipeable>
     </View>
@@ -80,7 +84,7 @@ const styles = StyleSheet.create({
   },
   swipeableInnerContainer: {
     borderRadius: 12,
-    backgroundColor: '#FF3B30',
+    backgroundColor: Platform.OS === 'android' ? '' : '#FF3B30',
   },
   folderItem: {
     flexDirection: 'row',
@@ -93,35 +97,36 @@ const styles = StyleSheet.create({
   },
   folderIcon: {
     marginRight: 12,
+    width: 50,
+    height: 50,
   },
   folderTextContainer: {
     flex: 1,
+    gap: 10,
+    alignItems: 'flex-start',
   },
-
+  folderActionContainer: {
+    alignItems: 'flex-end',
+    gap: 10,
+  },
+  folderItemsContainer: {
+    flexDirection: 'row',
+  },
   folderName: {
     fontSize: 16,
-    color: '#212636',
+    color: '#263556',
     fontFamily: FONTS?.INTER?.MEDIUM || 'System',
+    fontWeight: '500',
   },
   folderDate: {
-    fontSize: 12,
-    color: '#71717A',
-    marginTop: 2,
-  },
-  folderNoteCountBadge: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginRight: 8,
-  },
-  folderNoteCountText: {
-    color: '#fff',
-    fontSize: 12,
-    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontSize: 14,
+    color: '#7E8180',
+    fontFamily: FONTS?.INTER?.MEDIUM,
+    fontWeight: '500',
   },
   chevronIcon: {
-    marginLeft: 8,
+    width: 20,
+    height: 20,
   },
   rightActionsContainer: {
     width: 100,

@@ -9,6 +9,7 @@ export interface Note {
   duration: number;
   summary?: string;
   transcript: any;
+  folder_name?: string;
 }
 
 interface NotesState {

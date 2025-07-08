@@ -1,6 +1,6 @@
 export const theme = {
   colors: {
-    primary: '#1DD344',
+    primary: '#34CB76',
     background: '#FFFFFF',
     overlay: 'rgba(52, 168, 83, 0.05)',
   },

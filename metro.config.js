@@ -1,8 +1,6 @@
 const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
 
-const {
- withSentryConfig
-} = require("@sentry/react-native/metro");
+const {withSentryConfig} = require('@sentry/react-native/metro');
 
 /**
  * Metro configuration
@@ -10,6 +8,19 @@ const {
  *
  * @type {import('@react-native/metro-config').MetroConfig}
  */
-const config = {};
+const config = {
+  resolver: {
+    // Ensure proper module resolution
+    unstable_enableSymlinks: false,
+  },
+  transformer: {
+    // Enable Hermes optimizations
+    unstable_allowRequireContext: true,
+  },
+  // Add memory management settings
+  maxWorkers: 2, // Reduce worker count to prevent memory pressure
+};
 
-module.exports = withSentryConfig(mergeConfig(getDefaultConfig(__dirname), config));
+module.exports = withSentryConfig(
+  mergeConfig(getDefaultConfig(__dirname), config),
+);

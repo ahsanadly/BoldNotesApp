@@ -1,4 +1,8 @@
+import Superwall from '@superwall/react-native-superwall';
 import {supabase} from './supabase';
+import {store} from '../store';
+import {identifyUserSuperwall} from './useMarketingServiceHooks';
+import {Platform} from 'react-native';
 
 export const checkNoteCount = async (userId: string) => {
   try {

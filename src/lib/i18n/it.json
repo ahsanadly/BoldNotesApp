@@ -139,5 +139,18 @@
   "no_speech_detected_message": "Non è stato rilevato alcun parlato durante la registrazione. Riprova.",
   "connection_issue": "Problema di connessione",
   "note_saved_locally_message": "La tua nota è stata salvata localmente. Potrai sincronizzarla più tardi quando la tua connessione migliorerà.",
-  "ok": "OK"
+  "ok": "OK",
+  "personal_info": "Informazioni personali",
+  "show_app_logo": "Mostra logo dell'app durante la registrazione",
+  "permissions_required": "Permessi richiesti",
+  "permissions_message": "Bold Notes ha bisogno di accesso al tuo microfono e al riconoscimento vocale per registrare e trascrivere le tue note. Abilita questi permessi nelle impostazioni del tuo dispositivo.",
+  "open_settings": "Apri impostazioni",
+  "new_note": "Nuova nota",
+  "checking_permissions": "Controllo permessi...",
+  "permissions_message_ios": "Bold Notes ha bisogno di accesso al tuo microfono e al riconoscimento vocale per registrare e trascrivere le tue note. Abilita questi permessi nelle impostazioni del tuo dispositivo.",
+  "permissions_message_android": "Bold Notes ha bisogno di accesso al tuo microfono per registrare e trascrivere le tue note. Abilita questo permesso nelle impostazioni del tuo dispositivo.",
+  "summarize_meeting": "Riassumi riunione",
+  "summary_generation_failed": "Generazione riassunto fallita",
+  "summary_generation_failed_message": "Abbiamo avuto problemi a creare un riassunto per la tua nota. Questo potrebbe essere dovuto a un problema temporaneo con il nostro servizio AI.",
+  "try_again": "Riprova"
 }

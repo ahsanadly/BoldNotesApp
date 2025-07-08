@@ -24,7 +24,7 @@ const Screen: React.FC<ScreenProps> = ({children, style, ...props}) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FEFEFE', // Light background base
+    backgroundColor: '#FAFAFA', // Light background base
   },
   backgroundGradient: {
     position: 'absolute',

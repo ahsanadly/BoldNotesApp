@@ -81,21 +81,7 @@ PODS:
     - CustomerIOCommon (= 3.10.4)
   - DoubleConversion (1.1.6)
   - fast_float (6.1.4)
-  - FBAEMKit (18.0.0):
-    - FBSDKCoreKit_Basics (= 18.0.0)
   - FBLazyVector (0.78.1)
-  - FBSDKCoreKit (18.0.0):
-    - FBAEMKit (= 18.0.0)
-    - FBSDKCoreKit_Basics (= 18.0.0)
-  - FBSDKCoreKit_Basics (18.0.0)
-  - FBSDKGamingServicesKit (18.0.0):
-    - FBSDKCoreKit (= 18.0.0)
-    - FBSDKCoreKit_Basics (= 18.0.0)
-    - FBSDKShareKit (= 18.0.0)
-  - FBSDKLoginKit (18.0.0):
-    - FBSDKCoreKit (= 18.0.0)
-  - FBSDKShareKit (18.0.0):
-    - FBSDKCoreKit (= 18.0.0)
   - Firebase/CoreOnly (11.12.0):
     - FirebaseCore (~> 11.12.0)
   - Firebase/Messaging (11.12.0):
@@ -143,8 +129,6 @@ PODS:
     - nanopb (~> 3.30910.0)
   - fmt (11.0.2)
   - glog (0.3.5)
-  - Google-Mobile-Ads-SDK (12.4.0):
-    - GoogleUserMessagingPlatform (>= 1.1)
   - GoogleAppMeasurement (11.12.0):
     - GoogleAppMeasurement/AdIdSupport (= 11.12.0)
     - GoogleUtilities/AppDelegateSwizzler (~> 8.0)
@@ -168,7 +152,6 @@ PODS:
   - GoogleDataTransport (10.1.0):
     - nanopb (~> 3.30910.0)
     - PromisesObjC (~> 2.4)
-  - GoogleUserMessagingPlatform (3.0.0)
   - GoogleUtilities/AppDelegateSwizzler (8.1.0):
     - GoogleUtilities/Environment
     - GoogleUtilities/Logger
@@ -1470,27 +1453,6 @@ PODS:
   - react-native-appsflyer (6.16.2):
     - AppsFlyerFramework (= 6.16.2)
     - React
-  - react-native-audio-waveform (2.1.5):
-    - DoubleConversion
-    - glog
-    - hermes-engine
-    - RCT-Folly (= 2024.11.18.00)
-    - RCTRequired
-    - RCTTypeSafety
-    - React-Core
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-ImageManager
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/bridging
-    - ReactCommon/turbomodule/core
-    - Yoga
   - react-native-document-picker (10.1.3):
     - DoubleConversion
     - glog
@@ -1512,21 +1474,6 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - react-native-fbsdk-next (13.4.1):
-    - React-Core
-    - react-native-fbsdk-next/Core (= 13.4.1)
-    - react-native-fbsdk-next/Login (= 13.4.1)
-    - react-native-fbsdk-next/Share (= 13.4.1)
-  - react-native-fbsdk-next/Core (13.4.1):
-    - FBSDKCoreKit (~> 18.0)
-    - React-Core
-  - react-native-fbsdk-next/Login (13.4.1):
-    - FBSDKLoginKit (~> 18.0)
-    - React-Core
-  - react-native-fbsdk-next/Share (13.4.1):
-    - FBSDKGamingServicesKit (~> 18.0)
-    - FBSDKShareKit (~> 18.0)
-    - React-Core
   - react-native-get-random-values (1.11.0):
     - React-Core
   - react-native-html-to-pdf (0.12.0):
@@ -2033,29 +1980,6 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNGoogleMobileAds (15.3.1):
-    - DoubleConversion
-    - glog
-    - Google-Mobile-Ads-SDK (= 12.4.0)
-    - GoogleUserMessagingPlatform (= 3.0.0)
-    - hermes-engine
-    - RCT-Folly (= 2024.11.18.00)
-    - RCTRequired
-    - RCTTypeSafety
-    - React-Core
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-ImageManager
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/bridging
-    - ReactCommon/turbomodule/core
-    - Yoga
   - RNLocalize (3.4.1):
     - DoubleConversion
     - glog
@@ -2384,8 +2308,8 @@ PODS:
   - Sentry/HybridSDK (8.52.0)
   - SocketRocket (0.7.1)
   - Sovran (1.1.2)
-  - Superscript (0.2.4)
-  - superwall-react-native (2.1.4):
+  - Superscript (0.2.8)
+  - superwall-react-native (2.1.7):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2405,10 +2329,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - SuperwallKit (= 4.4.1)
+    - SuperwallKit (= 4.5.0)
     - Yoga
-  - SuperwallKit (4.4.1):
-    - Superscript (= 0.2.4)
+  - SuperwallKit (4.5.0):
+    - Superscript (= 0.2.8)
   - Yoga (0.0.0)
 
 DEPENDENCIES:
@@ -2458,9 +2382,7 @@ DEPENDENCIES:
   - React-microtasksnativemodule (from `../node_modules/react-native/ReactCommon/react/nativemodule/microtasks`)
   - react-native-app-auth (from `../node_modules/react-native-app-auth`)
   - react-native-appsflyer (from `../node_modules/react-native-appsflyer`)
-  - "react-native-audio-waveform (from `../node_modules/@simform_solutions/react-native-audio-waveform`)"
   - "react-native-document-picker (from `../node_modules/@react-native-documents/picker`)"
-  - react-native-fbsdk-next (from `../node_modules/react-native-fbsdk-next`)
   - react-native-get-random-values (from `../node_modules/react-native-get-random-values`)
   - react-native-html-to-pdf (from `../node_modules/react-native-html-to-pdf`)
   - react-native-safe-area-context (from `../node_modules/react-native-safe-area-context`)
@@ -2504,7 +2426,6 @@ DEPENDENCIES:
   - "RNFBMessaging (from `../node_modules/@react-native-firebase/messaging`)"
   - RNFS (from `../node_modules/react-native-fs`)
   - RNGestureHandler (from `../node_modules/react-native-gesture-handler`)
-  - RNGoogleMobileAds (from `../node_modules/react-native-google-mobile-ads`)
   - RNLocalize (from `../node_modules/react-native-localize`)
   - RNPaywalls (from `../node_modules/react-native-purchases-ui`)
   - RNPermissions (from `../node_modules/react-native-permissions`)
@@ -2517,6 +2438,7 @@ DEPENDENCIES:
   - RNSVG (from `../node_modules/react-native-svg`)
   - RNVectorIcons (from `../node_modules/react-native-vector-icons`)
   - "superwall-react-native (from `../node_modules/@superwall/react-native-superwall`)"
+  - SuperwallKit (= 4.5.0)
   - Yoga (from `../node_modules/react-native/ReactCommon/yoga`)
 
 SPEC REPOS:
@@ -2530,12 +2452,6 @@ SPEC REPOS:
     - CustomerIOMessagingInApp
     - CustomerIOMessagingPush
     - CustomerIOTrackingMigration
-    - FBAEMKit
-    - FBSDKCoreKit
-    - FBSDKCoreKit_Basics
-    - FBSDKGamingServicesKit
-    - FBSDKLoginKit
-    - FBSDKShareKit
     - Firebase
     - FirebaseAnalytics
     - FirebaseCore
@@ -2543,10 +2459,8 @@ SPEC REPOS:
     - FirebaseCoreInternal
     - FirebaseInstallations
     - FirebaseMessaging
-    - Google-Mobile-Ads-SDK
     - GoogleAppMeasurement
     - GoogleDataTransport
-    - GoogleUserMessagingPlatform
     - GoogleUtilities
     - JSONSafeEncoding
     - lottie-ios
@@ -2648,12 +2562,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-app-auth"
   react-native-appsflyer:
     :path: "../node_modules/react-native-appsflyer"
-  react-native-audio-waveform:
-    :path: "../node_modules/@simform_solutions/react-native-audio-waveform"
   react-native-document-picker:
     :path: "../node_modules/@react-native-documents/picker"
-  react-native-fbsdk-next:
-    :path: "../node_modules/react-native-fbsdk-next"
   react-native-get-random-values:
     :path: "../node_modules/react-native-get-random-values"
   react-native-html-to-pdf:
@@ -2740,8 +2650,6 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-fs"
   RNGestureHandler:
     :path: "../node_modules/react-native-gesture-handler"
-  RNGoogleMobileAds:
-    :path: "../node_modules/react-native-google-mobile-ads"
   RNLocalize:
     :path: "../node_modules/react-native-localize"
   RNPaywalls:
@@ -2784,13 +2692,7 @@ SPEC CHECKSUMS:
   CustomerIOTrackingMigration: 213d422ec5abe829d7be9a6254dd76f4dfe53e03
   DoubleConversion: cb417026b2400c8f53ae97020b2be961b59470cb
   fast_float: 06eeec4fe712a76acc9376682e4808b05ce978b6
-  FBAEMKit: e34530df538b8eb8aeb53c35867715ba6c63ef0c
   FBLazyVector: bba368dacede4c9dec7a58c9be5a2d3e9ea30cc7
-  FBSDKCoreKit: d3f479a69127acebb1c6aad91c1a33907bcf6c2f
-  FBSDKCoreKit_Basics: 017b6dc2a1862024815a8229e75661e627ac1e29
-  FBSDKGamingServicesKit: cdb625419879a651d07906d8f874fc76291be660
-  FBSDKLoginKit: 5875762d1fe09ddcb05d03365d4f5dc34413843d
-  FBSDKShareKit: 082d1b087d6481af36f8d8433542f25f2fc2c8dd
   Firebase: 735108d2d0b67827cd929bfe8254983907c4479f
   FirebaseAnalytics: 2979c21ead00c520feff30db97ebadd669442f2a
   FirebaseCore: 9d7a0caf39ec7317fbe13b3c7864c8c2acc60da8
@@ -2800,10 +2702,8 @@ SPEC CHECKSUMS:
   FirebaseMessaging: 3a5de79d8dce82b70815123c05dfb8825111f15d
   fmt: a40bb5bd0294ea969aaaba240a927bd33d878cdd
   glog: eb93e2f488219332457c3c4eafd2738ddc7e80b8
-  Google-Mobile-Ads-SDK: db00a3836f288f94e52114f312b56fe066699d82
   GoogleAppMeasurement: 6ee0ee888bb1db802c49049001adb4013d7fe41b
   GoogleDataTransport: aae35b7ea0c09004c3797d53c8c41f66f219d6a7
-  GoogleUserMessagingPlatform: f8d0cdad3ca835406755d0a69aa634f00e76d576
   GoogleUtilities: 00c88b9a86066ef77f0da2fab05f65d7768ed8e1
   hermes-engine: f493b0a600aed5dc06532141603688a30a5b2f61
   JSONSafeEncoding: 54722ebc4fe1482e3e60a8450e1287481e32dd8b
@@ -2845,9 +2745,7 @@ SPEC CHECKSUMS:
   React-microtasksnativemodule: c552278ee39f89a9fc4ffbe0bf9316d1cf3c8729
   react-native-app-auth: 149f01d2c824758453c9e7815217ded451974683
   react-native-appsflyer: d52a08a5e687e4c2aca78519b0e258e1a82fad0a
-  react-native-audio-waveform: 3da0988507944bef422699a098ab3807db99ee87
   react-native-document-picker: a49b394a9e00c036bb7ff1e13ec90c90d05c3439
-  react-native-fbsdk-next: 1baeeacf0ecdeb839cca16ca75cb16a9bbbf8e03
   react-native-get-random-values: 21325b2244dfa6b58878f51f9aa42821e7ba3d06
   react-native-html-to-pdf: 4c5c6e26819fe202971061594058877aa9b25265
   react-native-safe-area-context: 52678968e2d1e05ecdd6246348d7f1c4259aa6e1
@@ -2893,7 +2791,6 @@ SPEC CHECKSUMS:
   RNFBMessaging: 32a107c0463048f1c03df06ab235bf56e976299a
   RNFS: 4ac0f0ea233904cb798630b3c077808c06931688
   RNGestureHandler: 3ca128bc8b8f15f04ba00dbbd05b90df34404b05
-  RNGoogleMobileAds: 5084aea07f08d4c42fcfcd80551add7794f6f024
   RNLocalize: 530c85d94ac53e0ce316f6fdf5d47545a687fca9
   RNPaywalls: 7d22afda474e5402e1f380cbff7d1009e9b4cbe9
   RNPermissions: 4bee044cd9ee2b22771d6c16d2b31c869771b4ff
@@ -2908,11 +2805,11 @@ SPEC CHECKSUMS:
   Sentry: 6838d39e8bfc183a8bb6eb1c5e1b730c773ef1c1
   SocketRocket: d4aabe649be1e368d1318fdf28a022d714d65748
   Sovran: 117d186f9e9cd47a231ee48dace5cd064a4b8ec8
-  Superscript: ede1cf73124c02ba1e120fbe5e15d3c4b12020a0
-  superwall-react-native: 296a5c4ca62b5fbbaf671da11af7daae4e7b9785
-  SuperwallKit: 643979a6e0c8fea3967f6bbd561398ef8ca5f847
+  Superscript: 82dbb40f502823160e75503ebc1b6bac756a503d
+  superwall-react-native: b51cc2950893b1c7741945ac083d10acc9ebbe9d
+  SuperwallKit: 3ab5d4b65bf0b90da96aefc2bab31d3492c97d96
   Yoga: 464c847c822847c88560af530ca15273b8e45261
 
-PODFILE CHECKSUM: 8b7222212021550d3b1337d2093d2c292350f8ca
+PODFILE CHECKSUM: 90f9256e8e57613f8170fc69b3f672f624fb3bd6
 
 COCOAPODS: 1.15.2

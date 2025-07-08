@@ -47,10 +47,10 @@ import LogoHeader from '../components/Header/LogoHeader';
 import StartRecording from '../assets/Icons/Record.png';
 import PauseRecording from '../assets/Icons/Pause.png';
 import RecordingSettingsBar from '../components/RecordingSettingsBar';
-import appsFlyer from 'react-native-appsflyer';
 import LottieView from 'lottie-react-native';
 import VoiceRecording from '../assets/Animations/VoiceRecording.json';
 import {check, PERMISSIONS, request, RESULTS} from 'react-native-permissions';
+import FloatingMic from '../assets/Icons/NewRecording.png';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -427,14 +427,18 @@ export default function RecordingScreen({
           });
           setIsProcessing(false);
           setProcessingProgress(0);
-          Alert.alert(t('connection_issue'), t('note_saved_locally_message'), [
-            {
-              text: t('ok'),
-              onPress: () => {
-                navigation.goBack();
+          Alert.alert(
+            'Connection is Unstable',
+            "Don't worry your recording is saved.  We will try and sync it again later.",
+            [
+              {
+                text: t('ok'),
+                onPress: () => {
+                  navigation.goBack();
+                },
               },
-            },
-          ]);
+            ],
+          );
         } catch (localSaveError) {
           console.error('Error saving locally:', localSaveError);
           Sentry.captureException(localSaveError, {
@@ -504,7 +508,7 @@ export default function RecordingScreen({
     }
   };
 
-  // Update the handlePauseResume function
+  // Update the handlePauseResume function to handle interruption state
   const handlePauseResume = async () => {
     if (recording) {
       if (paused) {
@@ -513,9 +517,6 @@ export default function RecordingScreen({
         try {
           animationRef.current?.play();
           await audioRecorderPlayer.resumeRecorder();
-          posthog.capture('recording_resumed', {
-            duration: recordingDuration,
-          });
         } catch (error) {
           console.error('Error resuming recording:', error);
           Sentry.captureException(error, {
@@ -531,9 +532,6 @@ export default function RecordingScreen({
           await audioRecorderPlayer.pauseRecorder();
           animationRef.current?.pause();
           console.log('Recording paused');
-          posthog.capture('recording_paused', {
-            duration: recordingDuration,
-          });
         } catch (error) {
           console.error('Error pausing recording:', error);
           Sentry.captureException(error, {
@@ -602,13 +600,15 @@ export default function RecordingScreen({
         <ProcessingLoader
           progress={processingProgress}
           steps={processingSteps}
-          subMessage="Longer audios may take a few minutes to process, please do not close the app while processing!"
+          subMessage="Longer recordings may take a few minutes to process, please do not close the app while processing!"
         />
       ) : hasPermissions === null ? (
         <View style={styles.container}>
           <Header
             title="Bold Notes - AI"
             onBackPress={() => handleCancel()}
+            backIconStyle={styles.headerBackIcon}
+            backButtonStyle={styles.headerBackButton}
             disabled={isProcessing}
             showRightComponent={false}
             middleContent={<LogoHeader showLogo={showAppLogo} />}
@@ -625,6 +625,8 @@ export default function RecordingScreen({
             title="Bold Notes - AI"
             onBackPress={() => handleCancel()}
             disabled={isProcessing}
+            backIconStyle={styles.headerBackIcon}
+            backButtonStyle={styles.headerBackButton}
             showRightComponent={false}
             middleContent={<LogoHeader showLogo={showAppLogo} />}
           />
@@ -653,6 +655,8 @@ export default function RecordingScreen({
             onBackPress={() => handleCancel()}
             disabled={isProcessing}
             showRightComponent={false}
+            backIconStyle={styles.headerBackIcon}
+            backButtonStyle={styles.headerBackButton}
             middleContent={<LogoHeader showLogo={showAppLogo} />}
           />
           <View style={styles.timerContainer}>
@@ -664,16 +668,11 @@ export default function RecordingScreen({
             style={styles.startRecordingContainer}
             onPress={() => handlePauseResume()}
             activeOpacity={0.5}>
-            <View style={styles.startRecordingContainerInner}>
-              <Image
-                source={paused ? StartRecording : PauseRecording}
-                style={styles.startRecording}
-              />
-            </View>
+            <Image
+              source={paused ? StartRecording : PauseRecording}
+              style={paused ? styles.pauseRecording : styles.startRecording}
+            />
           </TouchableOpacity>
-          <Text style={styles.tapToPauseRecording}>
-            {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
-          </Text>
           <LottieView
             ref={animationRef}
             source={VoiceRecording}
@@ -681,16 +680,24 @@ export default function RecordingScreen({
             loop={true}
             style={styles.lottieAnimation}
           />
+          <Text style={styles.tapToPauseRecording}>
+            {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
+          </Text>
           {paused ? (
             <View style={styles.bottomContainer}>
               <TouchableOpacity
-                style={styles.saveButton}
-                onPress={handleRecord}
-                disabled={isProcessing}>
-                <Image source={DownloadIcon} style={styles.buttonIcon} />
-                <Text style={styles.saveButtonText}>
-                  {t('summarize_meeting')}
-                </Text>
+                style={styles.newRecordingButtonContainer}
+                onPress={handleRecord}>
+                <TouchableOpacity
+                  style={styles.newRecordingButton}
+                  onPress={handleRecord}>
+                  <View style={styles.newRecordingButtonContent}>
+                    <Image source={DownloadIcon} style={styles.buttonIcon} />
+                    <Text style={styles.saveButtonText}>
+                      {t('summarize_meeting')}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
               </TouchableOpacity>
             </View>
           ) : (
@@ -710,16 +717,56 @@ const styles = StyleSheet.create({
   waveformContainer: {
     marginTop: 100,
   },
+  headerBackIcon: {
+    tintColor: theme.icon.dark,
+  },
+  headerBackButton: {
+    backgroundColor: theme.button.text,
+    borderWidth: 1,
+    borderColor: '#EAECF0',
+  },
+  newRecordingButtonContainer: {
+    alignSelf: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(29, 211, 68, 0.3)',
+    borderRadius: 100,
+    padding: 5,
+    borderColor: 'rgba(24, 177, 57, 0.14)',
+    borderWidth: 1,
+    width: '93%',
+  },
+  newRecordingButton: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 100,
+    borderWidth: 1,
+    borderColor: '#1DC240',
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  newRecordingButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  newRecordingText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.BOLD,
+    fontWeight: '700',
+  },
   startRecordingContainer: {
     marginTop: 50,
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFF',
+    backgroundColor: theme.colors.primary,
     padding: 10,
     borderRadius: 1000,
-    width: 115,
-    height: 115,
+    width: 85,
+    height: 85,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -727,27 +774,23 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.1,
     shadowRadius: 4.84,
+    zIndex: 1000,
   },
   tapToPauseRecording: {
     fontSize: 14,
-    color: '#B7B7BA',
+    color: '#7E8180',
     fontFamily: FONTS.MANROPE.BOLD,
     textAlign: 'center',
-    marginTop: 40,
-  },
-  startRecordingContainerInner: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#64CDFF',
-    borderRadius: 1000,
-    width: 92,
-    height: 92,
-    borderWidth: 3,
-    borderColor: 'rgba(0, 17, 2, 0.16)',
+    fontWeight: '700',
+    marginTop: 10,
   },
   startRecording: {
-    width: 27,
-    height: 42,
+    width: 60,
+    height: 60,
+  },
+  pauseRecording: {
+    width: 44.5,
+    height: 44.5,
   },
   header: {
     flexDirection: 'row',
@@ -837,16 +880,14 @@ const styles = StyleSheet.create({
   },
   timerText: {
     fontSize: 42,
-    color: '#64CDFF',
+    color: theme.colors.primary,
     fontFamily: FONTS.MANROPE.BOLD,
+    fontWeight: '700',
   },
   bottomContainer: {
     position: 'absolute',
     bottom: 40,
-    left: 20,
-    right: 20,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    width: '100%',
     alignItems: 'center',
     backgroundColor: '#F9F9F920',
     borderRadius: 16,
@@ -1000,6 +1041,7 @@ const styles = StyleSheet.create({
   lottieAnimation: {
     width: Dimensions.get('window').width,
     height: 250,
+    marginTop: -60,
   },
   permissionsContainer: {
     flex: 1,

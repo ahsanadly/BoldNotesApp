@@ -9,10 +9,13 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
   Keyboard,
+  Modal,
 } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import Toast from 'react-native-toast-message';
 import Icon from 'react-native-vector-icons/FontAwesome';
+import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
+import Markdown from 'react-native-markdown-display';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
 import {useTranslation} from 'react-i18next';
@@ -27,17 +30,20 @@ export type Message = {
 type AIChatProps = {
   messages: Message[];
   onSendMessage: (message: string) => void;
+  onClearHistory?: () => void;
   isLoading?: boolean;
 };
 
 export default function AIChat({
   messages: externalMessages,
   onSendMessage,
+  onClearHistory,
   isLoading,
 }: AIChatProps) {
   const [inputText, setInputText] = useState('');
   const [shouldAutoScroll, setShouldAutoScroll] = useState(true);
   const [internalMessages, setInternalMessages] = useState<Message[]>([]);
+  const [showClearModal, setShowClearModal] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
 
   // When external messages change, append them after the welcome message
@@ -81,6 +87,21 @@ export default function AIChat({
     });
   };
 
+  const handleClearHistory = () => {
+    setShowClearModal(true);
+  };
+
+  const confirmClearHistory = () => {
+    if (onClearHistory) {
+      onClearHistory();
+    }
+    setShowClearModal(false);
+  };
+
+  const cancelClearHistory = () => {
+    setShowClearModal(false);
+  };
+
   const renderMessage = (message: Message) => {
     const isUser = message.sender === 'user';
     return (
@@ -98,13 +119,13 @@ export default function AIChat({
             styles.messageBubble,
             isUser ? styles.userMessageBubble : styles.aiMessageBubble,
           ]}>
-          <Text
-            style={[
-              styles.messageText,
-              isUser ? styles.userMessageText : styles.aiMessageText,
-            ]}>
-            {message.text}
-          </Text>
+          {isUser ? (
+            <Text style={[styles.messageText, styles.userMessageText]}>
+              {message.text}
+            </Text>
+          ) : (
+            <Markdown style={markdownStyles}>{message.text}</Markdown>
+          )}
         </View>
         <Text style={styles.timestamp}>
           {message.timestamp.toLocaleTimeString([], {
@@ -117,6 +138,9 @@ export default function AIChat({
   };
 
   const {t} = useTranslation();
+
+  // Only show clear button if there are messages beyond the welcome message
+  const hasChatHistory = internalMessages.length > 1;
 
   return (
     <View style={styles.flexColumnContainer}>
@@ -139,6 +163,19 @@ export default function AIChat({
           </View>
         )}
       </ScrollView>
+
+      {/* Floating Clear History Button */}
+      {hasChatHistory && (
+        <View style={styles.floatingClearContainer}>
+          <TouchableOpacity
+            style={styles.floatingClearButton}
+            onPress={handleClearHistory}>
+            <MaterialIcon name="delete-sweep" size={18} color="#FF3B30" />
+            <Text style={styles.floatingClearButtonText}>Clear</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       <View style={styles.inputContainer}>
         <TextInput
           style={styles.input}
@@ -168,6 +205,44 @@ export default function AIChat({
           />
         </TouchableOpacity>
       </View>
+
+      {/* Custom Clear History Modal */}
+      <Modal
+        visible={showClearModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={cancelClearHistory}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <View style={styles.modalIconContainer}>
+                <MaterialIcon name="alert-circle" size={24} color="#FF6B35" />
+              </View>
+              <Text style={styles.modalTitle}>Attention</Text>
+            </View>
+
+            <Text style={styles.modalDescription}>
+              Clearing this history may improve response quality when history is
+              long. Be sure you have saved your responses before clearing, this
+              can not be undone.
+            </Text>
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.cancelButton]}
+                onPress={cancelClearHistory}>
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalButton, styles.confirmButton]}
+                onPress={confirmClearHistory}>
+                <Text style={styles.confirmButtonText}>Clear History</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -175,13 +250,12 @@ export default function AIChat({
 const styles = StyleSheet.create({
   flexColumnContainer: {
     flex: 1,
-    backgroundColor: '#fff',
   },
   messagesContainer: {
     flex: 1,
   },
   messagesContent: {
-    padding: 16,
+    // padding: 16,
     paddingBottom: 24,
   },
   messageContainer: {
@@ -204,6 +278,9 @@ const styles = StyleSheet.create({
   },
   aiMessageBubble: {
     backgroundColor: '#f0f0f0',
+    paddingHorizontal: 12,
+    paddingVertical: 15,
+    paddingTop: -10,
   },
   messageText: {
     fontSize: 16,
@@ -217,35 +294,45 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   timestamp: {
-    fontSize: 12,
-    color: '#999',
+    fontSize: 14,
+    color: '#051D2B',
     marginTop: 4,
     alignSelf: 'flex-end',
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
     backgroundColor: '#fff',
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
+    padding: 15,
+    borderRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 3,
   },
   input: {
     flex: 1,
-    backgroundColor: '#f8f8f8',
-    borderRadius: 20,
+    backgroundColor: '#FAFAFA',
+    borderRadius: 12,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 16,
     marginRight: 8,
     maxHeight: 100,
     fontFamily: FONTS.MANROPE.REGULAR,
     fontSize: 16,
+    borderWidth: 2,
+    borderColor: '#EAEAEA',
   },
   sendButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#f8f8f8',
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: '#EAEAEA',
+    padding: 16,
+    backgroundColor: '#FFF',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -256,4 +343,204 @@ const styles = StyleSheet.create({
     padding: 16,
     alignItems: 'center',
   },
+  floatingClearContainer: {
+    position: 'absolute',
+    bottom: 95,
+    left: 0,
+    zIndex: 10,
+  },
+  floatingClearButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    backgroundColor: '#FFF5F5',
+    borderWidth: 1,
+    borderColor: '#FFE5E5',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  floatingClearButtonText: {
+    fontSize: 12,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#FF3B30',
+    marginLeft: 4,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContainer: {
+    padding: 24,
+    borderRadius: 20,
+    width: '85%',
+    maxWidth: 400,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 10,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    elevation: 10,
+    backgroundColor: '#fff',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+    justifyContent: 'center',
+  },
+  modalIconContainer: {
+    marginRight: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFF5F5',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '700' as const,
+    color: '#333',
+    fontFamily: FONTS.MANROPE.BOLD,
+  },
+  modalDescription: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#666',
+    fontFamily: FONTS.MANROPE.REGULAR,
+    marginBottom: 24,
+    textAlign: 'center',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: 12,
+  },
+  modalButton: {
+    flex: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelButton: {
+    backgroundColor: '#F5F6F8',
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  cancelButtonText: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#333',
+  },
+  confirmButton: {
+    backgroundColor: '#FF3B30',
+    shadowColor: '#FF3B30',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  confirmButtonText: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#fff',
+  },
 });
+
+const markdownStyles = {
+  heading1: {
+    fontSize: 18,
+    fontWeight: '700' as const,
+    color: '#333',
+    // marginBottom: 8,
+    fontFamily: FONTS.MANROPE.BOLD,
+  },
+  heading2: {
+    fontSize: 16,
+    fontWeight: '700' as const,
+    color: '#333',
+    // marginBottom: 6,
+    // marginTop: 12,
+    fontFamily: FONTS.MANROPE.BOLD,
+  },
+  heading3: {
+    fontSize: 15,
+    fontWeight: '700' as const,
+    color: '#333',
+    // marginTop: 10,
+    // marginBottom: 4,
+    fontFamily: FONTS.MANROPE.BOLD,
+  },
+  paragraph: {
+    fontSize: 16,
+    lineHeight: 22,
+    color: '#333',
+    // marginBottom: 6,
+    fontFamily: FONTS.MANROPE.REGULAR,
+  },
+  strong: {
+    fontWeight: '700' as const,
+    color: '#333',
+    fontFamily: FONTS.MANROPE.BOLD,
+  },
+  em: {
+    fontStyle: 'italic' as const,
+    color: '#333',
+    fontFamily: FONTS.MANROPE.REGULAR,
+  },
+  bullet_list: {
+    // marginBottom: 6,
+  },
+  ordered_list: {
+    // marginBottom: 6,
+  },
+  list_item: {
+    fontSize: 16,
+    lineHeight: 22,
+    color: '#333',
+    // marginBottom: 2,
+    fontFamily: FONTS.MANROPE.REGULAR,
+  },
+  code_inline: {
+    backgroundColor: '#f0f0f0',
+    // paddingHorizontal: 4,
+    // paddingVertical: 2,
+    borderRadius: 4,
+    fontFamily: 'monospace',
+    fontSize: 14,
+  },
+  code_block: {
+    backgroundColor: '#f0f0f0',
+    // padding: 8,
+    borderRadius: 6,
+    // marginVertical: 4,
+    fontFamily: 'monospace',
+    fontSize: 14,
+  },
+  blockquote: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#ddd',
+    // paddingLeft: 12,
+    // marginVertical: 4,
+    fontStyle: 'italic' as const,
+    color: '#666',
+  },
+};

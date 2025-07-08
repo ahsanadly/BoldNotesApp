@@ -139,5 +139,18 @@
   "no_speech_detected_message": "Nenhuma fala foi detectada durante a gravação. Por favor, tente novamente.",
   "connection_issue": "Problema de conexão",
   "note_saved_locally_message": "Sua nota foi salva localmente. Você poderá sincronizá-la mais tarde quando sua conexão melhorar.",
-  "ok": "OK"
+  "ok": "OK",
+  "personal_info": "Informações pessoais",
+  "show_app_logo": "Mostrar logo do app durante a gravação",
+  "permissions_required": "Permissões necessárias",
+  "permissions_message": "O Bold Notes precisa de acesso ao seu microfone e reconhecimento de voz para gravar e transcrever suas notas. Ative essas permissões nas configurações do seu dispositivo.",
+  "open_settings": "Abrir configurações",
+  "new_note": "Nova nota",
+  "checking_permissions": "Verificando permissões...",
+  "permissions_message_ios": "O Bold Notes precisa de acesso ao seu microfone e reconhecimento de voz para gravar e transcrever suas notas. Ative essas permissões nas configurações do seu dispositivo.",
+  "permissions_message_android": "O Bold Notes precisa de acesso ao seu microfone para gravar e transcrever suas notas. Ative essa permissão nas configurações do seu dispositivo.",
+  "summarize_meeting": "Resumir reunião",
+  "summary_generation_failed": "Falha na geração do resumo",
+  "summary_generation_failed_message": "Tivemos problemas para criar um resumo para sua nota. Isso pode ser devido a um problema temporário com nosso serviço de IA.",
+  "try_again": "Tentar novamente"
 }

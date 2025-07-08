@@ -12,7 +12,7 @@ import {store, persistor, RootState} from './src/store';
 import 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {StyleSheet, Linking, StatusBar, Alert} from 'react-native';
+import {StyleSheet, Linking, StatusBar, Alert, Platform} from 'react-native';
 import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
 import NoteViewScreen from './src/screens/NoteViewScreen';
@@ -63,34 +63,40 @@ import {requestTrackingPermission} from 'react-native-tracking-transparency';
 if (__DEV__) {
   console.log('AppsFlyer disabled in development mode');
 } else {
-  appsFlyer.initSdk(
-    {
-      devKey: APPSFLYER_DEV_KEY,
-      isDebug: false,
-      appId: APPSFLYER_APP_ID,
-      onInstallConversionDataListener: true,
-      onDeepLinkListener: true,
-      timeToWaitForATTUserAuthorization: 10, // iOS 14.5+ only
-    },
-    result => {
-      console.log('AppsFlyer SDK initialized:', result);
-    },
-    error => {
-      console.error('AppsFlyer SDK initialization error:', error);
-    },
-  );
+  // Delay AppsFlyer initialization to prevent startup conflicts
+  setTimeout(() => {
+    try {
+      appsFlyer.initSdk(
+        {
+          devKey: APPSFLYER_DEV_KEY,
+          isDebug: false,
+          appId: APPSFLYER_APP_ID,
+          onInstallConversionDataListener: true,
+          onDeepLinkListener: true,
+          timeToWaitForATTUserAuthorization: 10, // iOS 14.5+ only
+        },
+        result => {
+          console.log('AppsFlyer SDK initialized:', result);
+        },
+        error => {
+          console.error('AppsFlyer SDK initialization error:', error);
+        },
+      );
+    } catch (error) {
+      console.error('Failed to initialize AppsFlyer:', error);
+    }
+  }, 1000); // Delay by 1 second
 }
 
-if (__DEV__) {
-  // Skip Sentry initialization in development
-  console.log('Sentry disabled in development mode');
-} else {
+try {
   Sentry.init({
     dsn: SENTRY_DSN,
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1,
     integrations: [Sentry.mobileReplayIntegration()],
   });
+} catch (error) {
+  console.error('Failed to initialize Sentry:', error);
 }
 
 const Stack = createNativeStackNavigator();
@@ -205,9 +211,9 @@ function RootNavigator() {
 
     init().finally(async () => {
       try {
-        // FacebookSettings.initializeSDK();
         await refreshSubscription();
         await BootSplash.hide({fade: true});
+        await requestTrackingPermission();
         console.log('BootSplash has been hidden successfully');
       } catch (error) {
         Sentry.captureException(error);
@@ -240,49 +246,29 @@ const customNavigationTheme: Theme = {
 };
 
 export default Sentry.wrap(function App() {
-  const updateUserPlan = async () => {
-    const status = (await Superwall.shared.getSubscriptionStatus()).status;
-    const user = store.getState().auth.user;
-    if (user?.id) {
-      if (status === 'ACTIVE') {
-        identifyUserSuperwall(user.id, {
-          plan: status === 'ACTIVE' ? 'premium' : 'free',
-          subscription_status: status,
-          subscription_type: 'superwall',
-        });
-      } else {
-        identifyUserSuperwall(user.id, {
-          plan: 'free',
-          subscription_status: status,
-          subscription_type: 'superwall',
-          plan_id: 'NONE',
-          subscription_id: 'NONE',
-          subscription_period: 'NONE',
-        });
-      }
-    }
-  };
-
   useEffect(() => {
-    const delegate = new SuperWallDelegateMain();
-    const options = new SuperwallOptions();
-    options.logging.level = LogLevel.Warn;
-    options.paywalls.shouldPreload = true;
-    Superwall.configure({
-      apiKey: SUPERWALL_API_KEY,
-      options: options,
-    });
-    const config: CioConfig = {
-      region: CioRegion.US, // Specify your region (US or EU)
-      logLevel: CioLogLevel.None, // Set to DEBUG during development
-      cdpApiKey: '9314520d771aad3d3c58',
-      inApp: {
-        siteId: 'b90d8d0f7a6ebdb4f122',
-      },
-    };
-    CustomerIO.initialize(config);
-    Superwall.shared.setDelegate(delegate);
-    updateUserPlan();
+    try {
+      const delegate = new SuperWallDelegateMain();
+      const options = new SuperwallOptions();
+      options.logging.level = LogLevel.Debug;
+      options.paywalls.shouldPreload = true;
+      Superwall.configure({
+        apiKey: SUPERWALL_API_KEY,
+        options: options,
+      });
+      const config: CioConfig = {
+        region: CioRegion.US, // Specify your region (US or EU)
+        logLevel: CioLogLevel.None, // Set to DEBUG during development
+        cdpApiKey: '9314520d771aad3d3c58',
+        inApp: {
+          siteId: 'b90d8d0f7a6ebdb4f122',
+        },
+      };
+      CustomerIO.initialize(config);
+      Superwall.shared.setDelegate(delegate);
+    } catch (error) {
+      console.error('🔍 App: Error initializing SuperWall:', error);
+    }
   }, []);
 
   useEffect(() => {
@@ -362,32 +348,6 @@ export default Sentry.wrap(function App() {
     });
 
     return () => sub.remove();
-  }, []);
-
-  useEffect(() => {
-    const unsubscribe = appsFlyer.onDeepLink(res => {
-      if (res.deepLinkStatus === 'FOUND') {
-        const screen = res.data.deep_link_value;
-        const params = res.data.click_event;
-        navigationRef.current?.navigate(screen, params);
-      } else {
-        console.warn('No deep link found:', res);
-      }
-    });
-
-    return () => {
-      // Clean up the listener when the component unmounts
-      unsubscribe && unsubscribe();
-    };
-  }, []);
-
-  useEffect(() => {
-    const requestATT = async () => {
-      const status = await requestTrackingPermission();
-      console.log('ATT Permission status:', status);
-    };
-
-    requestATT();
   }, []);
 
   return (

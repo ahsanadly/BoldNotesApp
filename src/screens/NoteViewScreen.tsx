@@ -34,7 +34,6 @@ import AudioPlayer from '../components/AudioPlayer';
 import ShareNoteModal from '../components/ShareNoteModal';
 import {useShareNote} from '../hooks/useShareNote';
 import * as Sentry from '@sentry/react-native';
-import {formatMarkdownHeadings} from '../utils/generateGeminiSummary';
 import Icon from 'react-native-vector-icons/FontAwesome';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {setFolders} from '../store/slices/foldersSlice';
@@ -47,11 +46,11 @@ import LogoHeader from '../components/Header/LogoHeader';
 import ShareIcon from '../assets/Icons/Share.png';
 import {Note, setNotes} from '../store/slices/notesSlice';
 import SaveIcon from '../assets/Icons/SaveIcon.png';
-import {checkNoteCount} from '../lib/notes.counthelper';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {requestReview} from '../native/StoreReviewModule';
+import {formatMarkdownHeadings} from '../lib/markdown.helper';
+import {generateSummary} from '../utils/generateGeminiSummary';
+import DotsIcon from '../assets/Icons/Menu.png';
 
-const LAST_REVIEW_DISMISSED_COUNT_KEY = 'last_review_dismissed_count';
 const APP_STORE_ID = '6745902872';
 
 type RootStackParamList = {
@@ -74,7 +73,9 @@ const TabContent = ({
   currentNote: Note;
   messages: Message[];
   isChatLoading: boolean;
-  setMessages: (messages: Message[]) => void;
+  setMessages: (
+    messages: Message[] | ((prevMessages: Message[]) => Message[]),
+  ) => void;
   setIsChatLoading: (isChatLoading: boolean) => void;
   setShowFeedbackModal: (showFeedbackModal: boolean) => void;
   setShowReviewModal: (showReviewModal: boolean) => void;
@@ -82,6 +83,12 @@ const TabContent = ({
   const {t} = useTranslation();
   const user = useSelector((state: RootState) => state.auth.user);
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
+  const [isRegeneratingSummary, setIsRegeneratingSummary] = useState(false);
+  const notesLanguage = useSelector(
+    (state: RootState) => state.settings.notesLanguage,
+  );
+  const dispatch = useDispatch();
+  const notes = useSelector((state: RootState) => state.notes.notes);
   const renderTranscriptWithSpeakers = useMemo(() => {
     return (transcript: any) => {
       const speakerColors: any = {};
@@ -152,7 +159,7 @@ const TabContent = ({
 
       if (userMessageError) throw userMessageError;
 
-      setMessages([...messages, userMessage]);
+      setMessages((prevMessages: Message[]) => [...prevMessages, userMessage]);
       setIsChatLoading(true);
 
       // Call Gemini with context
@@ -192,7 +199,7 @@ const TabContent = ({
         throw aiMessageError;
       }
 
-      setMessages([...messages, aiMessage]);
+      setMessages((prevMessages: Message[]) => [...prevMessages, aiMessage]);
       setIsChatLoading(false);
     } catch (error) {
       console.error('Error in chat:', error);
@@ -213,7 +220,7 @@ const TabContent = ({
         sender: 'ai',
         timestamp: new Date(),
       };
-      setMessages([...messages, errorMessage]);
+      setMessages((prevMessages: Message[]) => [...prevMessages, errorMessage]);
     }
   };
   const formatTranscript = (text: any) => {
@@ -283,8 +290,176 @@ const TabContent = ({
     }
   };
 
+  const handleRegenerateSummary = async () => {
+    if (!currentNote?.id) return;
+
+    setIsRegeneratingSummary(true);
+    try {
+      // Get transcript text from current note
+      let transcriptText = '';
+
+      if (currentNote.transcript && currentNote.transcript.length > 0) {
+        // Use structured transcript
+        transcriptText = currentNote.transcript
+          .map(
+            (seg: any) => `${seg.speaker ? seg.speaker + ': ' : ''}${seg.text}`,
+          )
+          .join('\n');
+      } else if (currentNote.text) {
+        // Use plain text transcript
+        transcriptText = currentNote.text;
+      } else {
+        throw new Error('No transcript available for regeneration');
+      }
+
+      // Generate new summary
+      const summaryResult = await generateSummary(
+        transcriptText,
+        notesLanguage,
+      );
+
+      if (summaryResult.markdown === 'Error') {
+        throw new Error('Failed to generate summary');
+      }
+
+      // Update the note in Supabase
+      const {error: updateError} = await supabase
+        .from('notes')
+        .update({
+          summary: summaryResult.markdown,
+          title: summaryResult.heading || currentNote.title,
+        })
+        .eq('id', currentNote.id);
+
+      if (updateError) throw updateError;
+
+      // Update local state
+      const updatedNote = {
+        ...currentNote,
+        summary: summaryResult.markdown,
+        title: summaryResult.heading || currentNote.title,
+      };
+
+      // Update notes in Redux store
+      const updatedNotes = notes.map(note =>
+        note.id === currentNote.id ? updatedNote : note,
+      );
+      dispatch(setNotes(updatedNotes));
+
+      Toast.show({
+        type: 'success',
+        text1: 'Summary regenerated successfully',
+        position: 'bottom',
+        visibilityTime: 3500,
+      });
+    } catch (error) {
+      console.error('Error regenerating summary:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'regenerate-summary',
+        },
+        extra: {
+          noteId: currentNote.id,
+        },
+      });
+
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to regenerate summary. Please try again.',
+        position: 'bottom',
+        visibilityTime: 3500,
+      });
+    } finally {
+      setIsRegeneratingSummary(false);
+    }
+  };
+
+  const handleClearChatHistory = async () => {
+    if (!currentNote?.id || !user?.id) return;
+
+    try {
+      // Delete all chat messages from Supabase
+      const {error} = await supabase
+        .from('chat_messages')
+        .delete()
+        .eq('note_id', currentNote.id)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      // Reset messages to just the welcome message
+      setMessages([
+        {
+          id: 'welcome',
+          text: t('ai_assistant_message'),
+          sender: 'ai',
+          timestamp: new Date(),
+        },
+      ]);
+
+      Toast.show({
+        type: 'success',
+        text1: 'Chat history cleared',
+        position: 'bottom',
+        visibilityTime: 2000,
+      });
+    } catch (error) {
+      console.error('Error clearing chat history:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'clear-chat-history',
+        },
+        extra: {
+          noteId: currentNote.id,
+        },
+      });
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to clear chat history',
+        position: 'bottom',
+        visibilityTime: 2000,
+      });
+    }
+  };
+
   switch (activeTab) {
     case 'summary':
+      if (currentNote.summary === 'Error') {
+        return (
+          <View style={styles.errorContainer}>
+            <View style={styles.errorContent}>
+              <MaterialIcon
+                name="restart"
+                size={48}
+                color="#FF3B30"
+                style={styles.errorIcon}
+              />
+              <Text style={styles.errorTitle}>
+                {t('summary_generation_failed')}
+              </Text>
+              <Text style={styles.errorMessage}>
+                {t('summary_generation_failed_message')}
+              </Text>
+              <TouchableOpacity
+                style={[
+                  styles.retryButton,
+                  isRegeneratingSummary && styles.retryButtonDisabled,
+                ]}
+                onPress={handleRegenerateSummary}
+                disabled={isRegeneratingSummary}>
+                {isRegeneratingSummary ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.retryButtonText}>{t('try_again')}</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        );
+      }
+
       return currentNote.summary ? (
         <ScrollView
           style={styles.scrollView}
@@ -295,73 +470,75 @@ const TabContent = ({
           <Markdown style={markdownStyles}>
             {formatMarkdownHeadings(currentNote.summary)}
           </Markdown>
-          <View style={styles.feedbackContainer}>
-            <Text style={styles.feedbackPrompt}>How did we do?</Text>
-            <View style={styles.feedbackButtons}>
-              <TouchableOpacity
-                style={[styles.feedbackButton, {borderColor: '#FF3B30'}]}
-                onPress={() => setShowFeedbackModal(true)}>
-                <MaterialIcon name="thumb-down" size={28} color="#FF3B30" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.feedbackButton,
-                  {borderColor: '#4CD964', marginLeft: 12},
-                  isSavingFeedback && styles.feedbackButtonDisabled,
-                ]}
-                onPress={async () => {
-                  if (isSavingFeedback) return;
-                  setIsSavingFeedback(true);
-                  try {
-                    // Check if user has already given satisfied feedback
-                    const hasSatisfiedFeedback =
-                      await hasGivenSatisfiedFeedback(user?.id);
+          {currentNote.summary !== 'Error' && (
+            <View style={styles.feedbackContainer}>
+              <Text style={styles.feedbackPrompt}>How did we do?</Text>
+              <View style={styles.feedbackButtons}>
+                <TouchableOpacity
+                  style={[styles.feedbackButton, {borderColor: '#FF3B30'}]}
+                  onPress={() => setShowFeedbackModal(true)}>
+                  <MaterialIcon name="thumb-down" size={28} color="#FF3B30" />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.feedbackButton,
+                    {borderColor: '#4CD964', marginLeft: 12},
+                    isSavingFeedback && styles.feedbackButtonDisabled,
+                  ]}
+                  onPress={async () => {
+                    if (isSavingFeedback) return;
+                    setIsSavingFeedback(true);
+                    try {
+                      // Check if user has already given satisfied feedback
+                      const hasSatisfiedFeedback =
+                        await hasGivenSatisfiedFeedback(user?.id);
 
-                    // Record positive feedback
-                    const {error} = await supabase.from('feedback').insert({
-                      user_id: user?.id,
-                      note_id: currentNote?.id,
-                      feedback_text: 'Satisfied',
-                    });
-
-                    if (error) throw error;
-
-                    // Only show review modal if user hasn't given satisfied feedback before
-                    if (!hasSatisfiedFeedback) {
-                      setShowReviewModal(true);
-                    } else {
-                      Toast.show({
-                        type: 'success',
-                        text1: 'Thank you for your feedback!',
-                        position: 'bottom',
-                        visibilityTime: 3500,
+                      // Record positive feedback
+                      const {error} = await supabase.from('feedback').insert({
+                        user_id: user?.id,
+                        note_id: currentNote?.id,
+                        feedback_text: 'Satisfied',
                       });
+
+                      if (error) throw error;
+
+                      // Only show review modal if user hasn't given satisfied feedback before
+                      if (!hasSatisfiedFeedback) {
+                        setShowReviewModal(true);
+                      } else {
+                        Toast.show({
+                          type: 'success',
+                          text1: 'Thank you for your feedback!',
+                          position: 'bottom',
+                          visibilityTime: 3500,
+                        });
+                      }
+                    } catch (error) {
+                      console.error('Error recording feedback:', error);
+                      Sentry.captureException(error, {
+                        tags: {
+                          component: 'note-view',
+                          action: 'record-positive-feedback',
+                        },
+                        extra: {
+                          noteId: currentNote?.id,
+                        },
+                      });
+                      // Don't show review modal on error
+                    } finally {
+                      setIsSavingFeedback(false);
                     }
-                  } catch (error) {
-                    console.error('Error recording feedback:', error);
-                    Sentry.captureException(error, {
-                      tags: {
-                        component: 'note-view',
-                        action: 'record-positive-feedback',
-                      },
-                      extra: {
-                        noteId: currentNote?.id,
-                      },
-                    });
-                    // Don't show review modal on error
-                  } finally {
-                    setIsSavingFeedback(false);
-                  }
-                }}
-                disabled={isSavingFeedback}>
-                {isSavingFeedback ? (
-                  <ActivityIndicator size="small" color="#4CD964" />
-                ) : (
-                  <MaterialIcon name="thumb-up" size={28} color="#4CD964" />
-                )}
-              </TouchableOpacity>
+                  }}
+                  disabled={isSavingFeedback}>
+                  {isSavingFeedback ? (
+                    <ActivityIndicator size="small" color="#4CD964" />
+                  ) : (
+                    <MaterialIcon name="thumb-up" size={28} color="#4CD964" />
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
+          )}
         </ScrollView>
       ) : (
         <Text style={styles.emptyMessage}>{t('no_summary_available')}</Text>
@@ -398,6 +575,7 @@ const TabContent = ({
           <AIChat
             messages={messages}
             onSendMessage={handleSendMessage}
+            onClearHistory={handleClearChatHistory}
             isLoading={isChatLoading}
           />
         </View>
@@ -786,7 +964,9 @@ export default function NoteViewScreen() {
   };
 
   useEffect(() => {
-    requestReview();
+    if (!__DEV__) {
+      requestReview();
+    }
   }, [user?.id]);
 
   if (!currentNote) {
@@ -922,100 +1102,107 @@ export default function NoteViewScreen() {
       style={{flex: 1}}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen style={styles.container}>
-        <View style={styles.headerContainer}>
-          <Header
-            title={t('insights')}
-            onBackPress={() => navigation.goBack()}
-            titleStyle={styles.headerTitle}
-            backIconStyle={styles.headerBackIcon}
-            backButtonStyle={styles.headerBackButton}
-            showBackButton
-            showRightComponent
-            middleContent={<LogoHeader />}
-            rightComponent={
-              <View style={styles.headerRightContainer}>
+        <View style={styles.mainHeaderContainer}>
+          <View style={styles.headerContainer}>
+            <Header
+              title={t('insights')}
+              onBackPress={() => navigation.goBack()}
+              titleStyle={styles.headerTitle}
+              backIconStyle={styles.headerBackIcon}
+              backButtonStyle={styles.headerBackButton}
+              showBackButton
+              showRightComponent
+              middleContent={<LogoHeader />}
+              rightComponent={
+                <View style={styles.headerRightContainer}>
+                  <TouchableOpacity
+                    onPress={() => {
+                      try {
+                        openShareModal({
+                          id: currentNote.id,
+                          summary: currentNote.summary,
+                          audioUrl: currentNote.audio_url,
+                          title: currentNote.title,
+                        });
+                      } catch (error) {
+                        console.error('Error opening share modal:', error);
+                        Sentry.captureException(error, {
+                          tags: {
+                            component: 'note-view',
+                            action: 'open-share-modal',
+                          },
+                        });
+                      }
+                    }}
+                    style={styles.minu5Margin}>
+                    <Image source={ShareIcon} style={styles.shareIcon} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => setShowMenu(true)}
+                    style={styles.minu5Margin}>
+                    <Image source={DotsIcon} style={styles.dotsIcon} />
+                  </TouchableOpacity>
+                </View>
+              }
+            />
+          </View>
+          <View style={styles.noteHeader}>
+            <View style={styles.noteHeaderContainer}>
+              <Text style={styles.noteTitle}>{currentNote.title}</Text>
+              <View style={styles.noteDateContainer}>
+                <View style={styles.noteDateInfo}>
+                  <Text style={styles.noteDate}>
+                    {new Date(currentNote.created_at).toLocaleDateString(
+                      'en-US',
+                      {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      },
+                    )}
+                  </Text>
+                  {duration ? (
+                    <View style={styles.durationInfo}>
+                      <Image
+                        source={require('../assets/Icons/Clock.png')}
+                        style={styles.clockIcon}
+                      />
+                      <Text style={styles.durationText}>
+                        {formatDuration(duration)}
+                      </Text>
+                    </View>
+                  ) : undefined}
+                </View>
                 <TouchableOpacity
+                  disabled={isFolderStatusLoading}
                   onPress={() => {
-                    try {
-                      openShareModal({
-                        id: currentNote.id,
-                        summary: currentNote.summary,
-                        audioUrl: currentNote.audio_url,
-                        title: currentNote.title,
-                      });
-                    } catch (error) {
-                      console.error('Error opening share modal:', error);
-                      Sentry.captureException(error, {
-                        tags: {
-                          component: 'note-view',
-                          action: 'open-share-modal',
-                        },
-                      });
-                    }
+                    setShowFolderModal(true);
                   }}
-                  style={styles.minu5Margin}>
-                  <Image source={ShareIcon} style={styles.shareIcon} />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => setShowMenu(true)}
-                  style={styles.minu5Margin}>
-                  <MaterialIcon
-                    name="dots-vertical"
-                    size={24}
-                    color="#051D2B"
-                  />
-                </TouchableOpacity>
-              </View>
-            }
-          />
-        </View>
-        <View style={styles.noteHeader}>
-          <View style={styles.noteHeaderContainer}>
-            <Text style={styles.noteTitle}>{currentNote.title}</Text>
-            <View style={styles.noteDateContainer}>
-              <View style={styles.noteDateInfo}>
-                <Text style={styles.noteDate}>
-                  {new Date(currentNote.created_at).toLocaleDateString(
-                    'en-US',
+                  style={[
+                    styles.bookmarkContainer,
                     {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
+                      backgroundColor:
+                        noteFolderIds.length > 0 ? '#fff' : '#e4e4e4',
                     },
-                  )}
-                </Text>
-                {duration ? (
-                  <View style={styles.durationInfo}>
+                  ]}>
+                  {isFolderStatusLoading ? (
+                    <View style={styles.activityContainer}>
+                      <ActivityIndicator size="small" color={'#FFF'} />
+                    </View>
+                  ) : (
                     <Image
-                      source={require('../assets/Icons/Clock.png')}
-                      style={styles.clockIcon}
+                      source={SaveIcon}
+                      style={[
+                        styles.bookmarkIcon,
+                        {
+                          tintColor:
+                            noteFolderIds.length > 0 ? '#34CB76' : '#fff',
+                        },
+                      ]}
                     />
-                    <Text style={styles.durationText}>
-                      {formatDuration(duration)}
-                    </Text>
-                  </View>
-                ) : undefined}
+                  )}
+                </TouchableOpacity>
               </View>
-              <TouchableOpacity
-                disabled={isFolderStatusLoading}
-                onPress={() => {
-                  setShowFolderModal(true);
-                }}
-                style={[
-                  styles.bookmarkContainer,
-                  {
-                    backgroundColor:
-                      noteFolderIds.length > 0 ? '#64CDFF' : '#e4e4e4',
-                  },
-                ]}>
-                {isFolderStatusLoading ? (
-                  <View style={styles.activityContainer}>
-                    <ActivityIndicator size="small" color={'#FFF'} />
-                  </View>
-                ) : (
-                  <Image source={SaveIcon} style={styles.bookmarkIcon} />
-                )}
-              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -1069,7 +1256,7 @@ export default function NoteViewScreen() {
           />
         </View>
 
-        {duration > 0 && currentNote.audio_url && activeTab !== 'chat' ? (
+        {currentNote.audio_url && activeTab !== 'chat' ? (
           <AudioPlayer
             audioUrl={currentNote?.audio_url}
             duration={duration}
@@ -1406,6 +1593,17 @@ const styles = StyleSheet.create({
     margin: 0,
     backgroundColor: 'transparent',
   },
+  mainHeaderContainer: {
+    backgroundColor: '#fff',
+    marginBottom: 20,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 1},
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
   editText: {
     color: '#051D2B',
   },
@@ -1421,10 +1619,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  headerContainer: {
-    borderWidth: 1,
-    borderColor: '#E3E3E3',
-  },
   placeholderContainer: {
     height: 30,
   },
@@ -1437,6 +1631,10 @@ const styles = StyleSheet.create({
   bookmarkIcon: {
     width: 14,
     height: 17,
+  },
+  dotsIcon: {
+    width: 3.27,
+    height: 19.82,
   },
   noteHeaderContainer: {},
   noteHeader: {
@@ -1480,13 +1678,11 @@ const styles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: 'row',
-    padding: 3,
+    padding: 5,
     marginHorizontal: 20,
     marginBottom: 16,
-    backgroundColor: '#F5F6F8',
+    backgroundColor: '#FFF',
     borderRadius: 24,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 2},
     shadowOpacity: 0.06,
@@ -1503,23 +1699,18 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   activeTabButton: {
-    backgroundColor: '#fff',
-    shadowColor: '#000',
-    borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
-    shadowOffset: {width: 0, height: 1},
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: theme.colors.primary,
   },
   tabButtonText: {
     fontSize: 14,
-    fontFamily: FONTS.MANROPE.MEDIUM,
-    color: '#212636',
+    fontFamily: FONTS.INTER.MEDIUM,
+    color: '#7E818080',
+    fontWeight: '500',
   },
   activeTabButtonText: {
-    color: '#031A28',
+    color: '#FFF',
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontWeight: '600',
     fontSize: 14,
   },
   contentContainerFixed: {
@@ -1531,9 +1722,9 @@ const styles = StyleSheet.create({
       width: 0,
       height: 1,
     },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    // shadowOpacity: 0.1,
+    // shadowRadius: 2,
+    // elevation: 2,
   },
   scrollView: {
     flex: 1,
@@ -1583,8 +1774,9 @@ const styles = StyleSheet.create({
     height: 24,
   },
   clockIcon: {
-    width: 24,
-    height: 24,
+    width: 20,
+    height: 20,
+    tintColor: '#7E8180',
   },
   headerTitle: {
     color: '#212636',
@@ -1865,11 +2057,10 @@ const styles = StyleSheet.create({
   },
   minu5Margin: {
     marginRight: -5,
-    paddingHorizontal: 10,
+    paddingHorizontal: 15,
   },
   chatContainer: {
     flex: 1,
-    backgroundColor: '#fff',
   },
   editTitleContainer: {
     padding: 16,
@@ -2014,6 +2205,60 @@ const styles = StyleSheet.create({
   },
   yesButtonText: {
     color: '#FFFFFF',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  errorContent: {
+    backgroundColor: '#fff',
+    padding: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  errorIcon: {
+    marginBottom: 16,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontFamily: FONTS.MANROPE.BOLD,
+    color: '#FF3B30',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  errorMessage: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#666',
+    marginBottom: 24,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  retryButton: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: 1000,
+    paddingVertical: 15,
+    paddingHorizontal: 24,
+    minWidth: 120,
+    alignItems: 'center',
+  },
+  retryButtonDisabled: {
+    backgroundColor: '#ccc',
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.MEDIUM,
   },
 });
 

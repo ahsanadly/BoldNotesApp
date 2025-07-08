@@ -10,6 +10,7 @@ import {
 import MicIcon from '../assets/Icons/Mic.png';
 import YoutubeIcon from '../assets/Icons/YoutubeVideo.png';
 import UploadIcon from '../assets/Icons/Upload.png';
+import ChevronRight from '../assets/Icons/ChevronRightWhite.png';
 import {theme} from '../constants/THEME';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {FONTS} from '../constants/fonts';
@@ -23,7 +24,6 @@ import {checkNoteCount} from '../lib/notes.counthelper';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {usePostHog} from 'posthog-react-native';
 import {useState} from 'react';
-import appsFlyer from 'react-native-appsflyer';
 
 const StartRecordingButtons = ({
   totalRecordingsCreated,
@@ -65,6 +65,9 @@ const StartRecordingButtons = ({
   const handlePressRecording = async (
     type: 'recording' | 'upload' | 'youtube',
   ) => {
+    // if (__DEV__) {
+    //   return handleNavigation(type);
+    // }
     if (loadingButton) {
       return;
     }
@@ -112,12 +115,12 @@ const StartRecordingButtons = ({
         onPress={() => handlePressRecording('recording')}>
         <View style={styles.row}>
           <Image source={MicIcon} style={styles.imageIcon} />
-          <Text style={styles.recordText}>Start Audio Recording</Text>
+          <Text style={styles.recordText}>New Bold Note</Text>
         </View>
         {loadingButton === 'recording' ? (
           <ActivityIndicator size="small" color="#fff" />
         ) : (
-          <Icon name="chevron-right" size={25} color="#fff" />
+          <Image source={ChevronRight} style={styles.chevron} />
         )}
       </TouchableOpacity>
       <TouchableOpacity
@@ -126,12 +129,15 @@ const StartRecordingButtons = ({
         onPress={() => handlePressRecording('youtube')}>
         <View style={styles.row}>
           <Image source={YoutubeIcon} style={styles.imageIcon} />
-          <Text style={styles.secondaryText}>YouTube Video</Text>
+          <Text style={styles.secondaryText}>Summarize YouTube Video</Text>
         </View>
         {loadingButton === 'youtube' ? (
           <ActivityIndicator size="small" color={theme.colors.primary} />
         ) : (
-          <Icon name="chevron-right" size={25} color="#000" />
+          <Image
+            source={ChevronRight}
+            style={[styles.chevron, {tintColor: '#263556'}]}
+          />
         )}
       </TouchableOpacity>
       <TouchableOpacity
@@ -145,7 +151,10 @@ const StartRecordingButtons = ({
         {loadingButton === 'upload' ? (
           <ActivityIndicator size="small" color={theme.colors.primary} />
         ) : (
-          <Icon name="chevron-right" size={25} color="#000" />
+          <Image
+            source={ChevronRight}
+            style={[styles.chevron, {tintColor: '#263556'}]}
+          />
         )}
       </TouchableOpacity>
     </View>
@@ -168,38 +177,40 @@ const styles = StyleSheet.create({
   },
   recordButton: {
     backgroundColor: theme.colors.primary,
-    borderRadius: 24,
+    borderRadius: 200,
     width: '100%',
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 10,
-    borderColor: '#00000016',
-    borderWidth: 1,
   },
   recordText: {
     color: '#fff',
-    fontFamily: FONTS.MANROPE.BOLD,
+    fontFamily: 'Manrope-Bold',
+    fontWeight: '700',
     fontSize: 14,
   },
   secondaryButton: {
-    backgroundColor: 'rgba(33, 38, 54, 0.05)',
-    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 200,
     width: '100%',
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 10,
-    borderColor: 'rgba(33, 38, 54, 0.1)',
-    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.05,
+    shadowRadius: 3.84,
   },
   secondaryText: {
-    color: '#000',
-    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#263556',
+    fontFamily: 'Manrope-SemiBold',
+    fontWeight: '500',
     fontSize: 14,
   },
   iconPlaceholder: {
@@ -212,7 +223,8 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   chevron: {
-    fontSize: 22,
+    width: 24,
+    height: 24,
     color: '#222',
     marginLeft: 8,
   },

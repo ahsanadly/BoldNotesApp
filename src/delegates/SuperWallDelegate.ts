@@ -17,7 +17,10 @@ export const posthog = new PostHog(POSTHOG_API_KEY, {
 
 export class SuperWallDelegateMain extends SuperwallDelegate {
   async subscriptionStatusDidChange(): Promise<void> {
+    console.log('🔍 SuperWall: subscriptionStatusDidChange called');
     const status = (await Superwall.shared.getSubscriptionStatus()).status;
+    console.log('🔍 SuperWall: Current subscription status:', status);
+
     if (store.getState().auth.user.id) {
       if (status === 'ACTIVE') {
         identifyUserSuperwall(store.getState().auth.user.id, {
@@ -45,41 +48,106 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
   }
 
   handleSuperwallEvent(event: SuperwallEventInfo): void {
+    console.log(
+      '🔍 SuperWall: handleSuperwallEvent called with event:',
+      event.event.type,
+    );
+
+    // Add specific logging for configFail event
+    if (event.event.type === 'configFail') {
+      console.log(
+        '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event.event:',
+        event,
+      );
+      console.error('🔍 SuperWall: CONFIGURATION FAILED!');
+      console.error('🔍 SuperWall: Config fail details:', event.event);
+      console.error('🔍 SuperWall: This means paywalls cannot be displayed');
+      console.error(
+        '🔍 SuperWall: Check your API key and network connectivity',
+      );
+    }
+
     const user = store.getState().auth.user;
     if (event.event.type === 'subscriptionStart') {
+      console.log(
+        '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event.event:',
+        event.event,
+      );
       if (!user?.id) {
         console.warn('Cannot track subscription_start: No user ID available');
         return;
       }
+      const price = event.event.product?.price;
+      const period = event.event.product?.period;
+      const currency = event.event.product?.currencyCode;
+      const currencySymbol = event.event.product?.currencySymbol;
       const subscriptiondata = {
         plan_id:
-          event.event.product?.period +
+          period +
           '_' +
-          (event.event.product?.price
-            ? Math.floor(parseFloat(event.event.product.price)).toString()
-            : '') +
+          (price ? Math.floor(price).toString() : '') +
           '_' +
           'a',
-        subscription_id: event.event.product?.productIdentifier,
-        subscription_period: event.event.product?.period,
-        price: event.event.product?.price,
+        subscription_id: event.event.product?.productIdentifier || 'unknown',
+        subscription_period: period || 'unknown',
+        price: price || 0,
+        currency: currency || 'USD',
+        currency_symbol: currencySymbol || '$',
       };
       posthog.identify(user.id);
       identifyUserPackage(store.getState().auth.user.id, subscriptiondata);
       posthog.capture('subscription_purchased', subscriptiondata);
       appsFlyer.logEvent('af_purchase', {
         af_revenue: subscriptiondata.price,
-        af_currency: 'USD',
+        af_currency: currency,
         plan: subscriptiondata.plan_id,
       });
     }
   }
-  handleCustomPaywallAction(action: string): void {}
-  willPresentPaywall(): void {}
-  didPresentPaywall(): void {}
-  willDismissPaywall(): void {}
-  didDismissPaywall(): void {}
-  handleLog(level: LogLevel, message: string): void {}
-  paywallWillOpenURL(url: URL): void {}
-  paywallWillOpenDeepLink(deepLink: URL): void {}
+
+  handleCustomPaywallAction(action: string): void {
+    console.log(
+      '🔍 SuperWall: handleCustomPaywallAction called with action:',
+      action,
+    );
+  }
+
+  willPresentPaywall(): void {
+    console.log('🔍 SuperWall: willPresentPaywall called');
+  }
+
+  didPresentPaywall(): void {
+    console.log('🔍 SuperWall: didPresentPaywall called');
+  }
+
+  willDismissPaywall(): void {
+    console.log('🔍 SuperWall: willDismissPaywall called');
+  }
+
+  didDismissPaywall(): void {
+    console.log('🔍 SuperWall: didDismissPaywall called');
+  }
+
+  handleLog(level: LogLevel, message: string): void {
+    console.log(`🔍 SuperWall Log [${level}]:`, message);
+  }
+
+  paywallWillOpenURL(url: URL): void {
+    console.log('🔍 SuperWall: paywallWillOpenURL called with URL:', url);
+  }
+
+  paywallWillOpenDeepLink(deepLink: URL): void {
+    console.log(
+      '🔍 SuperWall: paywallWillOpenDeepLink called with deepLink:',
+      deepLink,
+    );
+  }
+
+  willRedeemLink(): void {
+    console.log('🔍 SuperWall: willRedeemLink called');
+  }
+
+  didRedeemLink(): void {
+    console.log('🔍 SuperWall: didRedeemLink called');
+  }
 }

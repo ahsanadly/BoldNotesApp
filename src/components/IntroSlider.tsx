@@ -12,6 +12,7 @@ import Carousel from 'react-native-reanimated-carousel';
 import FirstImage from '../assets/Intro/Intro1.png';
 import SecondImage from '../assets/Intro/Intro2.png';
 import ThirdImage from '../assets/Intro/Intro3.png';
+import FourthImage from '../assets/Intro/Intro4.png';
 import {theme} from '../constants/THEME';
 import SocialLoginButtons from './SocialLoginButtons';
 import {supabase} from '../lib/supabase';
@@ -30,28 +31,31 @@ import * as RNLocalize from 'react-native-localize';
 import {useFeatureFlag, usePostHog} from 'posthog-react-native';
 import Logo from '../assets/Logo/Logo.png';
 import {FONTS} from '../constants/fonts';
-import appsFlyer from 'react-native-appsflyer';
 
 const sliderData = [
   {
-    id: 1,
-    title:
-      '✨ Automate meeting notes and lecture notes—without lifting a finger',
-    description: 'Get crystal-clear notes—no typing, no stress',
+    id: 0,
+    title: 'Seamlessly record and transcribe meetings and lectures',
+    description: 'Instant & accurate transcriptions and AI summaries',
     image: FirstImage,
   },
   {
-    id: 2,
-    title: '🔐 Your data stays yours. Privacy is built into everything we do ',
-    description: 'Everything is encrypted and fully in your control.',
+    id: 1,
+    title: 'Your data stays yours. Privacy is built into everything we do ',
+    description: 'All bold notes are encrypted and fully in your control.',
     image: SecondImage,
   },
   {
-    id: 3,
-    title:
-      '💡 Save hours each week. Let AI take notes while you focus on what matters',
-    description: 'Get crystal-clear notes—no typing, no stress',
+    id: 2,
+    title: 'Never write your own notes again!',
+    description: 'Focus on conversations, not on taking notes.',
     image: ThirdImage,
+  },
+  {
+    id: 3,
+    title: 'Share important notes with coworkers and friends',
+    description: 'Easily share any note with anyone.',
+    image: FourthImage,
   },
 ];
 
@@ -158,9 +162,9 @@ const IntroSlider = () => {
       if (error) {
         console.error('Supabase login failed', error);
         // Alert.alert('Login Error', error.message);
-        Sentry.captureException(error, {
-          tags: {component: 'auth', method: 'google-id-token'},
-        });
+        // Sentry.captureException(error, {
+        //   tags: {component: 'auth', method: 'google-id-token'},
+        // });
         return;
       }
 
@@ -203,9 +207,9 @@ const IntroSlider = () => {
     } catch (error) {
       setGoogleLoading(false);
       console.error('Google sign-in failed', error);
-      Sentry.captureException(error, {
-        tags: {component: 'auth', method: 'authorize-failure'},
-      });
+      // Sentry.captureException(error, {
+      //   tags: {component: 'auth', method: 'authorize-failure'},
+      // });
       // Alert.alert('Error', 'Google sign-in failed');
     }
   };
@@ -244,12 +248,12 @@ const IntroSlider = () => {
           });
           if (error) {
             console.log('Supabase sign in error:', error);
-            Sentry.captureException(error, {
-              tags: {
-                component: 'intro-slider',
-                action: 'apple-sign-in',
-              },
-            });
+            // Sentry.captureException(error, {
+            //   tags: {
+            //     component: 'intro-slider',
+            //     action: 'apple-sign-in',
+            //   },
+            // });
             throw error;
           }
           if (data.user) {
@@ -293,14 +297,13 @@ const IntroSlider = () => {
         }
       }
     } catch (error: any) {
-      console.error('Apple sign in error:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'intro-slider',
-          action: 'apple-sign-in',
-        },
-      });
-
+      // console.error('Apple sign in error:', error);
+      // Sentry.captureException(error, {
+      //   tags: {
+      //     component: 'intro-slider',
+      //     action: 'apple-sign-in',
+      //   },
+      // });
       // if (Platform.OS === 'ios' && error.code === '1000') {
       //   console.log('User cancelled the sign-in flow');
       // } else {
@@ -343,7 +346,8 @@ const IntroSlider = () => {
       <View style={styles.slide}>
         <Image
           source={item.image}
-          style={[styles.image, {marginTop: index === 1 ? -70 : 0}]}
+          // style={[styles.image, {marginTop: index === 1 ? -70 : 0}]}
+          style={[styles.image]}
           resizeMode="contain"
           onLoad={() => {
             // Force re-render when images load
@@ -352,11 +356,7 @@ const IntroSlider = () => {
             }
           }}
         />
-        <View
-          style={[
-            styles.textContainer,
-            {marginTop: index === 0 || index === 2 ? -60 : 0},
-          ]}>
+        <View style={[styles.textContainer, {marginTop: 20}]}>
           <Text style={styles.title}>{item.title}</Text>
           <Text style={styles.description}>{item.description}</Text>
         </View>
@@ -383,7 +383,7 @@ const IntroSlider = () => {
         <Carousel
           ref={carouselRef}
           width={dimensions.width + 20}
-          height={dimensions.height * 0.6}
+          height={dimensions.height - 350}
           data={sliderData}
           renderItem={renderItem}
           loop={true}
@@ -411,11 +411,11 @@ const IntroSlider = () => {
         />
       )}
 
-      {/* <View style={styles.paginationContainer}>
+      <View style={styles.paginationContainer}>
         {sliderData.map((_, index) => (
           <PaginationItem key={index} index={index} activeIndex={activeIndex} />
         ))}
-      </View> */}
+      </View>
 
       <SocialLoginButtons
         onGooglePress={handleGoogleSignIn}
@@ -448,9 +448,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   image: {
-    width: '100%',
-    height: '100%',
-    marginBottom: 10,
+    width: 379,
+    height: 448,
     alignSelf: 'center',
   },
   textContainer: {
@@ -476,8 +475,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: 10,
     width: '100%',
+    marginTop: -10,
   },
   paginationDot: {
     width: 51,
@@ -493,8 +492,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    marginTop: 50,
+    marginTop: 30,
     gap: 8,
+    marginBottom: -15,
   },
   logoImage: {
     width: 30,

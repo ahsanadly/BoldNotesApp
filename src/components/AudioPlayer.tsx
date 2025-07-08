@@ -24,9 +24,9 @@ const AudioPlayer = ({
 }: AudioPlayerProps) => {
   // Create fixed waveform heights using useRef to prevent regeneration on each render
   const waveformHeights = React.useRef(
-    Array(20)
+    Array(25)
       .fill(0)
-      .map(() => 4 + Math.random() * 16),
+      .map(() => 10 + Math.random() * 20),
   ).current;
 
   // Animation value for progress
@@ -145,20 +145,20 @@ const styles = StyleSheet.create({
   audioPlayerContainer: {
     borderRadius: 12,
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: '#F2F2F2',
+    paddingVertical: 16,
+    backgroundColor: '#FFF',
   },
   currentTimeText: {
     fontSize: 20,
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
-    color: 'rgba(5, 29, 43, 0.72)',
+    fontWeight: '600',
+    color: '#7E8180',
     width: 60,
   },
   waveformContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 20,
+    gap: 30,
   },
   waveform: {
     flex: 1,
@@ -168,15 +168,15 @@ const styles = StyleSheet.create({
     height: 24,
   },
   waveformBar: {
-    width: 3,
-    backgroundColor: '#051D2B',
+    width: 2.5,
+    backgroundColor: theme.colors.primary,
     borderRadius: 1.5,
     marginHorizontal: 2,
   },
   playButton: {
-    backgroundColor: '#051D2B',
-    width: 40,
-    height: 40,
+    backgroundColor: '#7E8180',
+    width: 30,
+    height: 30,
     borderRadius: 17,
     justifyContent: 'center',
     alignItems: 'center',

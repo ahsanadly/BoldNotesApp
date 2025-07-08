@@ -139,5 +139,18 @@
   "no_speech_detected_message": "録音中に音声が検出されませんでした。もう一度お試しください。",
   "connection_issue": "接続の問題",
   "note_saved_locally_message": "ノートはローカルに保存されました。接続が改善されたら後で同期できます。",
-  "ok": "OK"
+  "ok": "OK",
+  "personal_info": "個人情報",
+  "show_app_logo": "録音中にアプリロゴを表示",
+  "permissions_required": "権限が必要",
+  "permissions_message": "Bold Notesはノートの録音と文字起こしのためにマイクと音声認識へのアクセスが必要です。デバイスの設定でこれらの権限を有効にしてください。",
+  "open_settings": "設定を開く",
+  "new_note": "新しいノート",
+  "checking_permissions": "権限を確認中...",
+  "permissions_message_ios": "Bold Notesはノートの録音と文字起こしのためにマイクと音声認識へのアクセスが必要です。デバイスの設定でこれらの権限を有効にしてください。",
+  "permissions_message_android": "Bold Notesはノートの録音と文字起こしのためにマイクへのアクセスが必要です。デバイスの設定でこの権限を有効にしてください。",
+  "summarize_meeting": "会議を要約",
+  "summary_generation_failed": "要約の生成に失敗しました",
+  "summary_generation_failed_message": "ノートの要約を作成する際に問題が発生しました。これはAIサービスの一時的な問題が原因である可能性があります。",
+  "try_again": "再試行"
 }

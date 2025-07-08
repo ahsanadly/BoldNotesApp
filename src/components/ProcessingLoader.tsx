@@ -18,7 +18,7 @@ interface ProcessingLoaderProps {
 
 const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
   progress,
-  subMessage = 'Longer audios may take a few minutes to process, please do not close the app while processing!',
+  subMessage = 'Longer recordings may take a few minutes to process, please do not close the app while processing!',
   steps = [
     {label: 'Processing Your Recording', completed: false, current: false},
     {label: 'Creating Transcript', completed: false, current: true},

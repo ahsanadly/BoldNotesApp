@@ -19,6 +19,7 @@ interface LanguageSelectorProps {
   isModalVisible: boolean;
   onCloseModal: () => void;
   isAppLanguage?: boolean;
+  title?: string;
 }
 
 type AppLanguage = {
@@ -33,6 +34,7 @@ const LanguageSelector = ({
   isModalVisible,
   onCloseModal,
   isAppLanguage = false,
+  title,
 }: LanguageSelectorProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const {t, i18n} = useTranslation();
@@ -102,7 +104,9 @@ const LanguageSelector = ({
       <View style={styles.modalContainer}>
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{t('select_language')}</Text>
+            <Text style={styles.modalTitle}>
+              {title ? title : t('select_language')}
+            </Text>
             <TouchableOpacity onPress={onCloseModal} style={styles.closeButton}>
               <Icon name="close" size={24} color="#000" />
             </TouchableOpacity>

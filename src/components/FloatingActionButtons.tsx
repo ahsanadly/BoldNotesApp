@@ -13,6 +13,12 @@ import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import FloatingMic from '../assets/Icons/NewRecording.png';
 import StartRecordingButtons from './StartRecordingButtons';
+import {getCurrentLanguageName} from '../screens/Settings';
+import {useDispatch, useSelector} from 'react-redux';
+import {RootState} from '../store';
+import LanguageSelector from './LanguageSelector';
+import {setLanguage} from '../store/slices/settingsSlice';
+import * as Sentry from '@sentry/react-native';
 
 const FloatingActionButtons = ({
   totalRecordingsCreated,
@@ -21,6 +27,38 @@ const FloatingActionButtons = ({
 }) => {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const {t} = useTranslation();
+  const {language} = useSelector((state: RootState) => state.settings);
+  const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+  const dispatch = useDispatch();
+
+  const handleLanguageChange = (newLanguage: string) => {
+    try {
+      // Track language change
+      Sentry.addBreadcrumb({
+        category: 'settings',
+        message: 'Recording language changed',
+        level: 'info',
+        data: {
+          oldLanguage: language,
+          newLanguage,
+        },
+      });
+
+      dispatch(setLanguage(newLanguage));
+    } catch (error) {
+      console.error('Error changing language:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'settings',
+          action: 'change-language',
+        },
+        extra: {
+          oldLanguage: language,
+          newLanguage,
+        },
+      });
+    }
+  };
 
   const renderModal = () => (
     <Modal
@@ -35,7 +73,16 @@ const FloatingActionButtons = ({
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
             <View style={styles.swipeToCloseButton} />
-            <Text style={styles.modalTitle}>{t('new_recording')}</Text>
+            <View style={styles.modalTitleContainer}>
+              <Text style={styles.modalTitle}>{t('new_recording')}</Text>
+              <TouchableOpacity
+                onPress={() => setIsLanguageModalVisible(true)}
+                style={styles.languageButton}>
+                <Text style={styles.languageButtonText}>
+                  {getCurrentLanguageName(language)}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
           <StartRecordingButtons
             totalRecordingsCreated={totalRecordingsCreated}
@@ -60,7 +107,17 @@ const FloatingActionButtons = ({
           </View>
         </TouchableOpacity>
       </TouchableOpacity>
-      {renderModal()}
+      {isLanguageModalVisible && (
+        <LanguageSelector
+          title="Translation Language"
+          onSelectLanguage={handleLanguageChange}
+          currentLanguage={language}
+          isModalVisible={isLanguageModalVisible}
+          onCloseModal={() => setIsLanguageModalVisible(false)}
+          isAppLanguage={false}
+        />
+      )}
+      {!isLanguageModalVisible && renderModal()}
     </>
   );
 };
@@ -323,10 +380,13 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     borderWidth: 1,
     borderColor: '#1DC240',
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   newRecordingButtonContainer: {
     position: 'absolute',
-    bottom: 50,
+    bottom: 30,
     alignSelf: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(29, 211, 68, 0.3)',
@@ -334,6 +394,7 @@ const styles = StyleSheet.create({
     padding: 5,
     borderColor: 'rgba(24, 177, 57, 0.14)',
     borderWidth: 1,
+    width: '93%',
   },
   newRecordingButtonContent: {
     flexDirection: 'row',
@@ -344,6 +405,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontFamily: FONTS.MANROPE.BOLD,
+    fontWeight: '700',
   },
   modalOverlay: {
     flex: 1,
@@ -356,7 +418,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     paddingHorizontal: 20,
     paddingTop: 10,
-    paddingBottom: Platform.OS === 'ios' ? 40 : 20,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 0,
   },
   modalHeader: {
     justifyContent: 'center',
@@ -365,8 +427,8 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 16,
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontWeight: '500',
     color: '#051D2B',
-    marginTop: 20,
   },
   closeButton: {
     padding: 4,
@@ -385,5 +447,23 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: FONTS.MANROPE.MEDIUM,
     color: '#212636',
+  },
+  modalTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginTop: 20,
+  },
+  languageButton: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E1E1E1',
+    paddingHorizontal: 10,
+  },
+  languageButtonText: {
+    fontSize: 16,
+    color: '#212636',
+    fontFamily: FONTS.MANROPE.REGULAR,
   },
 });

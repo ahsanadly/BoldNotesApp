@@ -139,5 +139,18 @@
   "no_speech_detected_message": "Während der Aufnahme wurde keine Sprache erkannt. Bitte versuchen Sie es erneut.",
   "connection_issue": "Verbindungsproblem",
   "note_saved_locally_message": "Ihre Notiz wurde lokal gespeichert. Sie können sie später synchronisieren, wenn Ihre Verbindung besser ist.",
-  "ok": "OK"
+  "ok": "OK",
+  "personal_info": "Persönliche Informationen",
+  "show_app_logo": "App-Logo während der Aufnahme anzeigen",
+  "permissions_required": "Berechtigungen erforderlich",
+  "permissions_message": "Bold Notes benötigt Zugriff auf Ihr Mikrofon und Spracherkennung, um Ihre Notizen aufzunehmen und zu transkribieren. Bitte aktivieren Sie diese Berechtigungen in den Einstellungen Ihres Geräts.",
+  "open_settings": "Einstellungen öffnen",
+  "new_note": "Neue Notiz",
+  "checking_permissions": "Berechtigungen werden überprüft...",
+  "permissions_message_ios": "Bold Notes benötigt Zugriff auf Ihr Mikrofon und Spracherkennung, um Ihre Notizen aufzunehmen und zu transkribieren. Bitte aktivieren Sie diese Berechtigungen in den Einstellungen Ihres Geräts.",
+  "permissions_message_android": "Bold Notes benötigt Zugriff auf Ihr Mikrofon, um Ihre Notizen aufzunehmen und zu transkribieren. Bitte aktivieren Sie diese Berechtigung in den Einstellungen Ihres Geräts.",
+  "summarize_meeting": "Besprechung zusammenfassen",
+  "summary_generation_failed": "Zusammenfassungserstellung fehlgeschlagen",
+  "summary_generation_failed_message": "Wir hatten Probleme beim Erstellen einer Zusammenfassung für Ihre Notiz. Dies könnte an einem vorübergehenden Problem mit unserem KI-Service liegen.",
+  "try_again": "Erneut versuchen"
 }

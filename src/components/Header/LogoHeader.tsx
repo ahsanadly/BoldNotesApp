@@ -33,7 +33,8 @@ const styles = StyleSheet.create({
   },
   logoText: {
     fontSize: 18,
-    color: '#051D2B',
+    color: '#263556',
     fontFamily: FONTS.MANROPE.BOLD,
+    fontWeight: '700',
   },
 });
