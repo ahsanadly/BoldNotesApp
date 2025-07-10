@@ -9,6 +9,7 @@ import {
   ScrollView,
   Platform,
   KeyboardAvoidingView,
+  Image,
 } from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
 import {useNavigation} from '@react-navigation/native';
@@ -41,6 +42,9 @@ import {useTranslation} from 'react-i18next';
 import appsFlyer from 'react-native-appsflyer';
 import {CustomerIO} from 'customerio-reactnative';
 import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
+import UploadScreenIcon from '../assets/Icons/UploadScreenIcon.png';
+import ChevronIcon from '../assets/Icons/ChevronRight.png';
+import LanguageIcon from '../assets/Icons/AudioLanguage.png';
 
 export default function FileUploadScreen() {
   const dispatch = useDispatch();
@@ -458,78 +462,65 @@ export default function FileUploadScreen() {
 
           <ScrollView style={styles.scrollView}>
             <View style={styles.content}>
+              <Image source={UploadScreenIcon} style={styles.fileIcon} />
+
               <Text style={styles.description}>{t('select_an_audio')}</Text>
-
-              {/* Audio Language Selector */}
-              <TouchableOpacity
-                style={styles.languageSelector}
-                onPress={() => setIsAudioLanguageModalVisible(true)}>
-                <Text style={styles.languageLabel}>{t('audio_language')}</Text>
-                <View style={styles.languageValueContainer}>
-                  <Text style={styles.languageValue}>
-                    {getLanguageName(selectedAudioLanguage)}
-                  </Text>
-                  <Text style={styles.chevron}>›</Text>
-                </View>
-              </TouchableOpacity>
-
-              {/* Summary Language Selector */}
-              <TouchableOpacity
-                style={styles.languageSelector}
-                onPress={() => setIsSummaryLanguageModalVisible(true)}>
-                <Text style={styles.languageLabel}>
-                  {t('summary_language')}
-                </Text>
-                <View style={styles.languageValueContainer}>
-                  <Text style={styles.languageValue}>
-                    {getLanguageName(selectedSummaryLanguage)}
-                  </Text>
-                  <Text style={styles.chevron}>›</Text>
-                </View>
-              </TouchableOpacity>
-
-              {/* File Selection */}
-              <TextInput
-                style={styles.titleInput}
-                placeholder={t('add_a_title')}
-                placeholderTextColor="#999"
-                maxLength={50}
-                value={customTitle}
-                onChangeText={setCustomTitle}
-              />
-              <TouchableOpacity
-                style={styles.fileButton}
-                onPress={handleSelectFile}>
-                <Text style={styles.fileButtonText}>{t('select_file')}</Text>
-              </TouchableOpacity>
-
-              {/* Display selected file */}
-              {/* {selectedFile && (
-                <View style={styles.selectedFileContainer}>
-                  <Text style={styles.selectedFileLabel}>Selected File:</Text>
-                  <Text style={styles.selectedFileName}>
-                    {selectedFile.name}
-                  </Text>
-                  <Text style={styles.selectedFileSize}>
-                    {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
-                  </Text>
-                </View>
-              )} */}
-
-              {/* Custom Title Input */}
-
-              {/* Upload Button */}
-              {/* <TouchableOpacity
-                style={[
-                  styles.uploadButton,
-                  !selectedFile && styles.uploadButtonDisabled,
-                ]}
-                onPress={handleUpload}
-                disabled={!selectedFile}>
-                <Text style={styles.uploadButtonText}>Upload and Process</Text>
-              </TouchableOpacity> */}
+              <View style={styles.languageSelectorsContainer}>
+                <TouchableOpacity
+                  style={styles.languageSelector}
+                  onPress={() => setIsAudioLanguageModalVisible(true)}>
+                  <Image
+                    source={LanguageIcon}
+                    style={styles.languageSelectorIcon}
+                  />
+                  <View style={styles.languageSelectorContent}>
+                    <Text style={styles.languageLabel}>
+                      {t('audio_language')}
+                    </Text>
+                    <View style={styles.languageValueContainer}>
+                      <Text style={styles.languageValue}>
+                        {getLanguageName(selectedAudioLanguage)}
+                      </Text>
+                      <Image source={ChevronIcon} style={styles.chevron} />
+                    </View>
+                  </View>
+                </TouchableOpacity>
+                <View style={styles.languageSelectorSeparator} />
+                <TouchableOpacity
+                  style={styles.languageSelector}
+                  onPress={() => setIsSummaryLanguageModalVisible(true)}>
+                  <Image
+                    source={LanguageIcon}
+                    style={styles.languageSelectorIcon}
+                  />
+                  <View style={styles.languageSelectorContent}>
+                    <Text style={styles.languageLabel}>
+                      {t('summary_language')}
+                    </Text>
+                    <View style={styles.languageValueContainer}>
+                      <Text style={styles.languageValue}>
+                        {getLanguageName(selectedSummaryLanguage)}
+                      </Text>
+                      <Image source={ChevronIcon} style={styles.chevron} />
+                    </View>
+                  </View>
+                </TouchableOpacity>
+                <TextInput
+                  style={styles.titleInput}
+                  placeholder={t('add_a_title')}
+                  placeholderTextColor="#999"
+                  maxLength={50}
+                  value={customTitle}
+                  onChangeText={setCustomTitle}
+                />
+              </View>
             </View>
           </ScrollView>
+          <TouchableOpacity
+            style={styles.fileButton}
+            onPress={handleSelectFile}>
+            <Text style={styles.fileButtonText}>{t('select_file')}</Text>
+          </TouchableOpacity>
 
           {/* Language Selectors Modals */}
           <LanguageSelector
@@ -554,25 +545,30 @@ export default function FileUploadScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
   scrollView: {
     flex: 1,
   },
   content: {
     padding: 20,
+    alignItems: 'center',
   },
   description: {
-    fontSize: 16,
-    color: '#212636',
+    fontSize: 20,
+    color: '#263556',
     marginBottom: 24,
-    fontFamily: FONTS.MANROPE.REGULAR,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   languageSelector: {
-    backgroundColor: '#F5F5F5',
     borderRadius: 12,
-    padding: 16,
+    padding: 10,
     marginBottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    width: '100%',
   },
   languageLabel: {
     fontSize: 14,
@@ -591,20 +587,28 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.MEDIUM,
   },
   chevron: {
-    fontSize: 20,
-    color: '#212636',
+    width: 17,
+    height: 17,
+    tintColor: '#263556',
   },
   fileButton: {
     backgroundColor: theme.colors.primary,
-    borderRadius: 12,
+    borderRadius: 999,
     padding: 16,
     alignItems: 'center',
-    marginBottom: 20,
+    position: 'absolute',
+    zIndex: 100,
+    bottom: 80,
+    width: '90%',
+    alignSelf: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.16)',
   },
   fileButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontFamily: FONTS.MANROPE.BOLD,
+    fontWeight: '700',
   },
   selectedFileContainer: {
     backgroundColor: '#F5F5F5',
@@ -631,13 +635,13 @@ const styles = StyleSheet.create({
   },
   titleInput: {
     height: 50,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderWidth: 2,
+    borderColor: '#EAEAEA',
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
     fontFamily: FONTS.MANROPE.REGULAR,
-    marginBottom: 24,
+    backgroundColor: '#FAFAFA',
   },
   uploadButton: {
     backgroundColor: theme.colors.primary,
@@ -659,17 +663,34 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   headerBackIcon: {
-    tintColor: '#000',
+    tintColor: theme.icon.dark,
   },
   headerBackButton: {
-    backgroundColor: theme.button.text,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#EBEAED',
+  },
+  fileIcon: {
+    width: 42,
+    height: 50,
+    marginBottom: 20,
+    marginTop: 40,
+  },
+  languageSelectorsContainer: {
+    width: '100%',
+    backgroundColor: '#FFF',
+    padding: 16,
+    borderRadius: 10,
+  },
+  languageSelectorSeparator: {
+    height: 1,
+    backgroundColor: '#EBEAED',
+  },
+  languageSelectorIcon: {
+    width: 40,
+    height: 40,
+    marginRight: 10,
+  },
+  languageSelectorContent: {
+    flex: 1,
   },
 });

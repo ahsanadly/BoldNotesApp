@@ -67,7 +67,9 @@ const SwipeableFolderCard = ({
             </View>
             <View style={styles.folderActionContainer}>
               <Image source={ChevronIcon} style={styles.chevronIcon} />
-              <Text style={styles.folderDate}>Total Notes: 5</Text>
+              <Text style={styles.folderDate}>
+                Total Notes: {folder.noteCount || 0}
+              </Text>
             </View>
           </View>
         </TouchableOpacity>

@@ -9,6 +9,8 @@ import {
   ScrollView,
   Platform,
   KeyboardAvoidingView,
+  Image,
+  Clipboard,
 } from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
 import {useNavigation} from '@react-navigation/native';
@@ -37,6 +39,10 @@ import {YOUTUBE_API_KEY, SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 import {useTranslation} from 'react-i18next';
 import appsFlyer from 'react-native-appsflyer';
 import {CustomerIO} from 'customerio-reactnative';
+import YoutubeIcon from '../assets/Icons/Youtube.png';
+import CopyIcon from '../assets/Icons/Copy.png';
+import WarningIcon from '../assets/Icons/Warning.png';
+
 export default function YoutubeLinkScreen() {
   const dispatch = useDispatch();
   const navigation = useNavigation();
@@ -261,6 +267,17 @@ export default function YoutubeLinkScreen() {
     }
   };
 
+  const handleCopyUrl = async () => {
+    try {
+      const clipboardContent = await Clipboard.getString();
+      if (clipboardContent) {
+        setYoutubeUrl(clipboardContent);
+      }
+    } catch (error) {
+      console.error('Error reading clipboard:', error);
+    }
+  };
+
   return (
     <>
       {isProcessing ? (
@@ -285,53 +302,37 @@ export default function YoutubeLinkScreen() {
 
           <ScrollView style={styles.scrollView}>
             <View style={styles.content}>
+              <Image source={YoutubeIcon} style={styles.youtubeIcon} />
               <Text style={styles.description}>{t('paste_a_link')}</Text>
-              <TextInput
-                style={styles.titleInput}
-                placeholder={t('paste_a_link_placeholder')}
-                placeholderTextColor="#999"
-                maxLength={100}
-                value={youtubeUrl}
-                onChangeText={setYoutubeUrl}
-              />
-              <Text style={styles.descriptionFaded}>
-                {t('youtube_warning')}
-              </Text>
-              <TouchableOpacity
-                style={styles.fileButton}
-                onPress={handleYoutubeProcess}>
-                <Text style={styles.fileButtonText}>
-                  {t('summarize_video')}
+              <View style={styles.titleInputContainer}>
+                <TextInput
+                  style={styles.titleInput}
+                  placeholder={t('paste_a_link_placeholder')}
+                  placeholderTextColor="#7E8180"
+                  maxLength={100}
+                  value={youtubeUrl}
+                  onChangeText={setYoutubeUrl}
+                />
+                <TouchableOpacity
+                  onPress={handleCopyUrl}
+                  style={styles.copyIconContainer}>
+                  <Text style={styles.copyIconText}>Paste from clipboard</Text>
+                  <Image source={CopyIcon} style={styles.copyIcon} />
+                </TouchableOpacity>
+              </View>
+              <View style={styles.warningContainer}>
+                <Image source={WarningIcon} style={styles.warningIcon} />
+                <Text style={styles.descriptionFaded}>
+                  {t('youtube_warning')}
                 </Text>
-              </TouchableOpacity>
-
-              {/* Display selected file */}
-              {/* {selectedFile && (
-                <View style={styles.selectedFileContainer}>
-                  <Text style={styles.selectedFileLabel}>Selected File:</Text>
-                  <Text style={styles.selectedFileName}>
-                    {selectedFile.name}
-                  </Text>
-                  <Text style={styles.selectedFileSize}>
-                    {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
-                  </Text>
-                </View>
-              )} */}
-
-              {/* Custom Title Input */}
-
-              {/* Upload Button */}
-              {/* <TouchableOpacity
-                style={[
-                  styles.uploadButton,
-                  !selectedFile && styles.uploadButtonDisabled,
-                ]}
-                onPress={handleUpload}
-                disabled={!selectedFile}>
-                <Text style={styles.uploadButtonText}>Upload and Process</Text>
-              </TouchableOpacity> */}
+              </View>
             </View>
           </ScrollView>
+          <TouchableOpacity
+            style={styles.fileButton}
+            onPress={handleYoutubeProcess}>
+            <Text style={styles.fileButtonText}>{t('summarize_video')}</Text>
+          </TouchableOpacity>
 
           {/* Language Selectors Modals */}
           <LanguageSelector
@@ -356,26 +357,31 @@ export default function YoutubeLinkScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
   scrollView: {
     flex: 1,
+    height: '100%',
+  },
+  scrollInnter: {
+    flex: 1,
+    justifyContent: 'space-between',
   },
   content: {
     padding: 20,
+    alignItems: 'center',
   },
   description: {
-    fontSize: 16,
-    color: '#212636',
+    fontSize: 20,
+    color: '#263556',
     marginBottom: 24,
-    fontFamily: FONTS.MANROPE.REGULAR,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    fontWeight: '600',
   },
   descriptionFaded: {
-    fontSize: 12,
-    color: '#757575',
-    marginBottom: 24,
+    fontSize: 14,
+    color: '#263556',
     fontFamily: FONTS.MANROPE.REGULAR,
-    textAlign: 'center',
+    width: '70%',
   },
   languageSelector: {
     backgroundColor: '#F5F5F5',
@@ -405,15 +411,22 @@ const styles = StyleSheet.create({
   },
   fileButton: {
     backgroundColor: theme.colors.primary,
-    borderRadius: 12,
+    borderRadius: 999,
     padding: 16,
     alignItems: 'center',
-    marginBottom: 20,
+    position: 'absolute',
+    zIndex: 100,
+    bottom: 80,
+    width: '90%',
+    alignSelf: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.16)',
   },
   fileButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontFamily: FONTS.MANROPE.BOLD,
+    fontWeight: '700',
   },
   selectedFileContainer: {
     backgroundColor: '#F5F5F5',
@@ -440,13 +453,14 @@ const styles = StyleSheet.create({
   },
   titleInput: {
     height: 50,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderWidth: 2,
+    borderColor: '#EAEAEA',
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
     fontFamily: FONTS.MANROPE.REGULAR,
     marginBottom: 24,
+    backgroundColor: '#FAFAFA',
   },
   uploadButton: {
     backgroundColor: theme.colors.primary,
@@ -468,17 +482,51 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   headerBackIcon: {
-    tintColor: '#000',
+    tintColor: theme.icon.dark,
   },
   headerBackButton: {
-    backgroundColor: theme.button.text,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#EBEAED',
+  },
+  youtubeIcon: {
+    width: 50,
+    height: 35.02,
+    marginBottom: 20,
+    marginTop: 40,
+  },
+  titleInputContainer: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+  },
+  copyIconContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  copyIcon: {
+    width: 17,
+    height: 20,
+    tintColor: '#7E8180',
+  },
+  copyIconText: {
+    fontSize: 14,
+    color: '#263556',
+    fontFamily: FONTS.MANROPE.REGULAR,
+  },
+  warningIcon: {
+    width: 17,
+    height: 17,
+    tintColor: '#EF9761',
+  },
+  warningContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 30,
+    textAlign: 'left',
+    alignSelf: 'flex-start',
   },
 });

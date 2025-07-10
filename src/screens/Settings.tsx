@@ -55,6 +55,11 @@ import logoIcon from '../assets/Settings/logo.png';
 import deleteIcon from '../assets/Settings/delete.png';
 import signoutIcon from '../assets/Settings/signout.png';
 
+import helpIcon from '../assets/Settings/help.png';
+import feedbackIcon from '../assets/Settings/feedback.png';
+import termsIcon from '../assets/Settings/term.png';
+import privacyIcon from '../assets/Settings/privacy.png';
+
 const Settings = () => {
   const dispatch = useDispatch();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
@@ -506,7 +511,7 @@ const Settings = () => {
           <Text style={styles.sectionTitle}>{t('support')}</Text>
           <View style={styles.settingsItemContainer}>
             <SettingItem
-              icon={logoIcon}
+              icon={helpIcon}
               iconName="help-circle-outline"
               label={t('help')}
               onPress={() => {
@@ -517,7 +522,7 @@ const Settings = () => {
 
             <SettingItem
               iconName="message-reply-outline"
-              icon={logoIcon}
+              icon={feedbackIcon}
               label={t('send_us_feedback')}
               onPress={() => setIsFeedbackModalVisible(true)}
             />
@@ -525,7 +530,7 @@ const Settings = () => {
 
             <SettingItem
               iconName="file-document-outline"
-              icon={logoIcon}
+              icon={termsIcon}
               label={t('terms_of_service')}
               onPress={() => {
                 Linking.openURL('https://www.boldnotes.ai/terms');
@@ -535,7 +540,7 @@ const Settings = () => {
 
             <SettingItem
               iconName="shield-account-outline"
-              icon={logoIcon}
+              icon={privacyIcon}
               label={t('privacy_policy')}
               onPress={() => {
                 Linking.openURL('https://www.boldnotes.ai/privacy');

@@ -145,6 +145,7 @@ export default function NotesListScreen() {
   );
   const [activeView, setActiveView] = useState<'all' | 'folders'>('all');
   const folders = useSelector((state: RootState) => state.folders.folders);
+  console.log('🚀 ~ NotesListScreen ~ folders:', folders);
   const [isSortModalVisible, setIsSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const {t} = useTranslation();
