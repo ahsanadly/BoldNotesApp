@@ -51,6 +51,7 @@ import LottieView from 'lottie-react-native';
 import VoiceRecording from '../assets/Animations/VoiceRecording.json';
 import {check, PERMISSIONS, request, RESULTS} from 'react-native-permissions';
 import FloatingMic from '../assets/Icons/NewRecording.png';
+import {useStopwatch} from 'react-timer-hook';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -61,12 +62,6 @@ export default function RecordingScreen({
 }: RecordingScreeniOSProps) {
   const dispatch = useDispatch();
   const navigation = useNavigation();
-  // const savedTranscript = useSelector(
-  //   (state: RootState) => state.transcript.text,
-  // );
-  // const transcriptArray = useSelector(
-  //   (state: RootState) => state.transcript.segments,
-  // );
   const animationRef = useRef<LottieView>(null);
 
   const posthog = usePostHog();
@@ -92,7 +87,6 @@ export default function RecordingScreen({
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
-  const [recordingDuration, setRecordingDuration] = useState(0);
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
@@ -108,6 +102,21 @@ export default function RecordingScreen({
     {label: 'Creating Summary', completed: false, current: false},
     {label: 'Saving Note', completed: false, current: false},
   ]);
+
+  // Use the react-timer-hook for smooth timer display
+  const {
+    totalSeconds,
+    milliseconds,
+    seconds,
+    minutes,
+    isRunning,
+    start: startStopwatch,
+    pause: pauseStopwatch,
+    reset: resetStopwatch,
+  } = useStopwatch({
+    autoStart: false,
+    interval: 50, // Update every 50ms for smooth milliseconds display
+  });
 
   const updateProcessingStep = (stepIndex: number) => {
     setProcessingSteps(prevSteps => {
@@ -150,10 +159,11 @@ export default function RecordingScreen({
           AVEncoderBitRateKeyIOS: 32000,
         };
         audioRecorderPlayer.addRecordBackListener(e => {
-          setRecordingDuration(Math.floor(e.currentPosition / 1000));
+          // We don't need to update duration here since the stopwatch handles it
         });
         await audioRecorderPlayer.startRecorder(path, audioOptions);
         animationRef.current?.play();
+        startStopwatch(); // Start the stopwatch when recording starts
       } catch (error) {
         console.error('Error starting recording:', error);
         Sentry.captureException(error, {
@@ -167,8 +177,9 @@ export default function RecordingScreen({
     } else {
       setRecording(false);
       animationRef.current?.pause();
+      pauseStopwatch(); // Pause the stopwatch when recording stops
       posthog.capture('recording_save_initiated', {
-        duration: recordingDuration,
+        duration: totalSeconds,
       });
       setProcessingSteps([
         {label: 'Processing Your Recording', completed: false, current: true},
@@ -246,7 +257,7 @@ export default function RecordingScreen({
             } else {
               posthog.capture('audio_file_size', {
                 size_kb: fileStats.size / 1024,
-                duration_seconds: recordingDuration,
+                duration_seconds: totalSeconds,
               });
               const {data: publicURL} = supabase.storage
                 .from('audio-recordings')
@@ -314,7 +325,7 @@ export default function RecordingScreen({
                     text: '',
                     summary: summary?.markdown,
                     audio_url: audioPublicUrl,
-                    duration: recordingDuration,
+                    duration: totalSeconds,
                     transcript: finalTranscript,
                   })
                   .select()
@@ -344,7 +355,7 @@ export default function RecordingScreen({
                     summary: summary?.markdown,
                     audio_url: audioPublicUrl,
                     created_at: noteData.created_at,
-                    duration: recordingDuration,
+                    duration: totalSeconds,
                     transcript: finalTranscript,
                   }),
                 );
@@ -362,7 +373,7 @@ export default function RecordingScreen({
                 await incrementNoteCount(session?.user.id);
                 setProcessingProgress(95);
                 posthog.capture('recording_saved_successfully', {
-                  duration: recordingDuration,
+                  duration: totalSeconds,
                 });
                 setTimeout(() => {
                   if (hideHeader) {
@@ -406,7 +417,7 @@ export default function RecordingScreen({
             action: 'save-recording',
           },
           extra: {
-            recordingDuration,
+            recordingDuration: totalSeconds,
             hasTranscript: false,
           },
         });
@@ -427,7 +438,7 @@ export default function RecordingScreen({
             summary: localSummary,
             audio_path: persistentPath,
             created_at: new Date().toISOString(),
-            duration: recordingDuration,
+            duration: totalSeconds,
             transcript: localTranscriptionData,
             synced: false,
           };
@@ -473,6 +484,7 @@ export default function RecordingScreen({
         setRecording(false);
         audioRecorderPlayer.removeRecordBackListener();
         await audioRecorderPlayer.stopRecorder();
+        resetStopwatch(); // Reset the stopwatch when cleaning up
       }
       await audioRecorderPlayer.stopRecorder();
     } catch (error) {
@@ -494,7 +506,7 @@ export default function RecordingScreen({
 
   const handleCancel = async () => {
     posthog.capture('recording_cancel_pressed', {
-      duration: recordingDuration,
+      duration: totalSeconds,
     });
     if (hasPermissions) {
       Alert.alert(t('cancel_recording'), t('cancel_recording_message'), [
@@ -503,7 +515,7 @@ export default function RecordingScreen({
           style: 'cancel',
           onPress: () => {
             posthog.capture('recording_close_canceled', {
-              duration: recordingDuration,
+              duration: totalSeconds,
             });
           },
         },
@@ -514,7 +526,7 @@ export default function RecordingScreen({
             try {
               await cleanupRecording();
               posthog.capture('recording_close_confirmed', {
-                duration: recordingDuration,
+                duration: totalSeconds,
               });
               navigation.goBack();
             } catch (error) {
@@ -537,9 +549,10 @@ export default function RecordingScreen({
         try {
           animationRef.current?.play();
           posthog.capture('recording_resumed', {
-            duration: recordingDuration,
+            duration: totalSeconds,
           });
           await audioRecorderPlayer.resumeRecorder();
+          startStopwatch(); // Resume the stopwatch
         } catch (error) {
           console.error('Error resuming recording:', error);
           Sentry.captureException(error, {
@@ -553,10 +566,11 @@ export default function RecordingScreen({
         handlePauseStateChange(true);
         try {
           posthog.capture('recording_paused', {
-            duration: recordingDuration,
+            duration: totalSeconds,
           });
           await audioRecorderPlayer.pauseRecorder();
           animationRef.current?.pause();
+          pauseStopwatch(); // Pause the stopwatch
           console.log('Recording paused');
         } catch (error) {
           console.error('Error pausing recording:', error);
@@ -618,6 +632,15 @@ export default function RecordingScreen({
       Linking.openSettings();
       navigation.goBack();
     }
+  };
+
+  // Format time with milliseconds using the stopwatch values
+  const formatTime = () => {
+    return `${minutes.toString().padStart(2, '0')}:${seconds
+      .toString()
+      .padStart(2, '0')}.${Math.floor(milliseconds / 10)
+      .toString()
+      .padStart(2, '0')}`;
   };
 
   return (
@@ -686,8 +709,8 @@ export default function RecordingScreen({
             middleContent={<LogoHeader showLogo={showAppLogo} />}
           />
           <View style={styles.timerContainer}>
-            <Text style={styles.timerText}>
-              {formatTime(recordingDuration)}
+            <Text style={styles.timerText} numberOfLines={1}>
+              {formatTime()}
             </Text>
           </View>
           <TouchableOpacity
@@ -898,21 +921,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   timerContainer: {
-    marginTop: 50,
+    marginTop: 100,
+    marginBottom: 50,
     flexDirection: 'row',
-    alignSelf: 'center',
+    width: '100%',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 20,
   },
   timerText: {
     fontSize: 42,
     color: theme.colors.primary,
-    fontFamily: FONTS.MANROPE.BOLD,
     fontWeight: '700',
+    position: 'absolute',
+    textAlign: 'center',
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 40,
+    bottom: 100,
     width: '100%',
     alignItems: 'center',
     backgroundColor: '#F9F9F920',
@@ -1101,12 +1127,3 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.MEDIUM,
   },
 });
-
-// Helper function to format time (MM:SS.ms)
-const formatTime = (seconds: number) => {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = Math.floor(seconds % 60);
-  return `${minutes.toString().padStart(2, '0')}:${remainingSeconds
-    .toString()
-    .padStart(2, '0')}`;
-};

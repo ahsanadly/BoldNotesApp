@@ -461,7 +461,7 @@ export default function NotesListScreen() {
               user_id: user?.id,
             });
             await Superwall.shared.register({
-              placement: 'RecordNote',
+              placement: 'WelcomeScreen',
             });
           }
         } catch (error) {

@@ -79,8 +79,10 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
               <Image source={MicrophoneIcon} style={styles.microphoneIcon} />
               <View style={styles.nameContainer}>
                 <Text
-                  style={[styles.title, isLocalNote && styles.localNoteTitle]}>
-                  {title.length > 25 ? title.slice(0, 25) + '...' : title}
+                  style={[styles.title, isLocalNote && styles.localNoteTitle]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail">
+                  {title}
                 </Text>
                 <View style={styles.textContainer}>
                   {isLocalNote ? (
@@ -119,7 +121,12 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
                 {folderName && (
                   <View style={styles.folderContainer}>
                     <Image source={BookmarkIcon} style={styles.bookmarkIcon} />
-                    <Text style={styles.folderName}>{folderName}</Text>
+                    <Text
+                      style={styles.folderName}
+                      numberOfLines={1}
+                      ellipsizeMode="tail">
+                      {folderName}
+                    </Text>
                   </View>
                 )}
               </View>
@@ -180,6 +187,8 @@ const styles = StyleSheet.create({
     color: '#263556',
     fontFamily: FONTS?.INTER?.MEDIUM || 'System',
     fontWeight: '500',
+    maxWidth: 160, // Adjust as needed for your layout
+    flexShrink: 1, // Allows shrinking if space is tight
   },
   date: {
     fontSize: 14,
@@ -259,6 +268,7 @@ const styles = StyleSheet.create({
     color: theme.colors.primary,
     fontFamily: FONTS?.INTER?.MEDIUM || 'System',
     fontWeight: '500',
+    maxWidth: 70, // or whatever fits your design
   },
   nameContainer: {
     gap: 15,

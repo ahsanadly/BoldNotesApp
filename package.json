@@ -1,6 +1,6 @@
 {
   "name": "boldnotes",
-  "version": "1.7.46",
+  "version": "1.7.47",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
@@ -64,6 +64,7 @@
     "react-native-url-polyfill": "^2.0.0",
     "react-native-vector-icons": "^10.2.0",
     "react-redux": "^9.2.0",
+    "react-timer-hook": "^4.0.5",
     "redux-persist": "^6.0.0",
     "showdown": "^2.1.0",
     "uuid": "^11.1.0"
