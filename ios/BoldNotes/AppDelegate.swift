@@ -78,10 +78,67 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager, UNUserNoti
       let session = AVAudioSession.sharedInstance()
       try session.setCategory(.playAndRecord, mode: .default, options: [.allowBluetooth, .defaultToSpeaker])
       try session.setActive(true)
-      print("✅ AVAudioSession is ready for background recording")
+      
+      // ✅ ADD THIS: Add interruption notification observer
+      NotificationCenter.default.addObserver(
+        self,
+        selector: #selector(handleAudioSessionInterruption),
+        name: AVAudioSession.interruptionNotification,
+        object: nil
+      )
+      
+      print("✅ AVAudioSession is ready for background recording with interruption handling")
     } catch {
       print("❌ Failed to configure AVAudioSession: \(error)")
     }
+  }
+
+  @objc private func handleAudioSessionInterruption(notification: Notification) {
+    guard let userInfo = notification.userInfo,
+          let typeValue = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
+          let type = AVAudioSession.InterruptionType(rawValue: typeValue) else {
+      return
+    }
+
+    switch type {
+    case .began:
+      print("🔇 Audio session interruption began")
+      // Send event to React Native via NotificationCenter
+      DispatchQueue.main.async {
+        NotificationCenter.default.post(
+          name: NSNotification.Name("audioSessionInterruption"),
+          object: nil,
+          userInfo: [
+            "type": "interruption",
+            "userInfo": userInfo
+          ]
+        )
+      }
+      
+    case .ended:
+      print("🔊 Audio session interruption ended")
+      guard let optionsValue = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt else {
+        return
+      }
+      let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
+      
+      if options.contains(.shouldResume) {
+        // Audio session can be resumed
+        do {
+          try AVAudioSession.sharedInstance().setActive(true)
+          print("✅ Audio session resumed")
+        } catch {
+          print("❌ Failed to resume audio session: \(error)")
+        }
+      }
+      
+    @unknown default:
+      break
+    }
+  }
+
+  deinit {
+    NotificationCenter.default.removeObserver(self)
   }
 
   func updateLockScreenRecordingInfo(title: String = "Recording in Progress", elapsed: TimeInterval = 0) {

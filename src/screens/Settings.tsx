@@ -230,12 +230,6 @@ const Settings = () => {
               );
             } catch (error: any) {
               console.error('Error deleting account:', error);
-              Sentry.captureException(error, {
-                tags: {
-                  component: 'settings',
-                  action: 'delete-account',
-                },
-              });
               Alert.alert(
                 t('error'),
                 t(

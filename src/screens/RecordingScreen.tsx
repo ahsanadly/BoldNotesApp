@@ -10,6 +10,7 @@ import {
   Dimensions,
   PermissionsAndroid,
   Linking,
+  AppState,
 } from 'react-native';
 import AudioRecorderPlayer, {
   AudioSet,
@@ -452,7 +453,7 @@ export default function RecordingScreen({
           setProcessingProgress(0);
           Alert.alert(
             'Connection is Unstable',
-            "Don't worry your recording is saved.  We will try and sync it again later.",
+            "Don't worry your recording is saved. We will try and sync it again later.",
             [
               {
                 text: t('ok'),
@@ -483,10 +484,14 @@ export default function RecordingScreen({
       if (recording) {
         setRecording(false);
         audioRecorderPlayer.removeRecordBackListener();
-        await audioRecorderPlayer.stopRecorder();
+        // Only stop if we're actually recording
+        try {
+          await audioRecorderPlayer.stopRecorder();
+        } catch (error) {
+          console.log('Recorder already stopped during cleanup:', error);
+        }
         resetStopwatch(); // Reset the stopwatch when cleaning up
       }
-      await audioRecorderPlayer.stopRecorder();
     } catch (error) {
       console.error('Error during cleanup:', error);
       Sentry.captureException(error, {
@@ -546,10 +551,12 @@ export default function RecordingScreen({
       if (paused) {
         // Resume recording
         handlePauseStateChange(false);
+        setWasInterrupted(false);
         try {
           animationRef.current?.play();
           posthog.capture('recording_resumed', {
             duration: totalSeconds,
+            wasInterrupted,
           });
           await audioRecorderPlayer.resumeRecorder();
           startStopwatch(); // Resume the stopwatch
@@ -643,6 +650,56 @@ export default function RecordingScreen({
       .padStart(2, '0')}`;
   };
 
+  const [appState, setAppState] = useState(AppState.currentState);
+  const [wasInterrupted, setWasInterrupted] = useState(false);
+
+  useEffect(() => {
+    const handleAppStateChange = (nextAppState: string) => {
+      console.log('App state changed from', appState, 'to', nextAppState);
+
+      if (appState.match(/inactive|background/) && nextAppState === 'active') {
+        // App came back to foreground
+        console.log('App returned to foreground');
+        setWasInterrupted(false);
+      } else if (nextAppState.match(/inactive|background/)) {
+        // App went to background
+        console.log('App went to background');
+        if (recording && !paused) {
+          // Auto-pause recording when app goes to background
+          handlePauseStateChange(true);
+          setWasInterrupted(true);
+          try {
+            audioRecorderPlayer.pauseRecorder();
+            animationRef.current?.pause();
+            pauseStopwatch();
+            posthog.capture('recording_paused_background', {
+              duration: totalSeconds,
+            });
+          } catch (error) {
+            console.error('Error pausing recording on background:', error);
+            Sentry.captureException(error, {
+              tags: {
+                component: 'recording-screen',
+                action: 'pause-on-background',
+              },
+            });
+          }
+        }
+      }
+
+      setAppState(nextAppState);
+    };
+
+    const subscription = AppState.addEventListener(
+      'change',
+      handleAppStateChange,
+    );
+
+    return () => {
+      subscription?.remove();
+    };
+  }, [appState, recording, paused, totalSeconds]);
+
   return (
     <>
       {isProcessing ? (
@@ -730,7 +787,11 @@ export default function RecordingScreen({
             style={styles.lottieAnimation}
           />
           <Text style={styles.tapToPauseRecording}>
-            {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
+            {paused
+              ? wasInterrupted
+                ? 'Recording was paused due to interruption. Tap to resume.'
+                : 'Tap to unpause recording'
+              : 'Tap to pause recording'}
           </Text>
           {paused ? (
             <View style={styles.bottomContainer}>
@@ -935,6 +996,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     position: 'absolute',
     textAlign: 'center',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', // System monospace
   },
   bottomContainer: {
     position: 'absolute',

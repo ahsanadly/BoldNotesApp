@@ -174,10 +174,6 @@ export default function NotesListScreen() {
     }
   }, [user, dispatch]);
 
-  useEffect(() => {
-    fetchFolders();
-  }, [fetchFolders]);
-
   const checkForPushNotifications = async () => {
     var options = {ios: {sound: true, badge: true}};
     CustomerIO.pushMessaging
@@ -443,12 +439,14 @@ export default function NotesListScreen() {
     useCallback(() => {
       fetchTotalRecordingsCount();
       fetchNotes();
+      // fetchFolders();
     }, []),
   );
 
   useEffect(() => {
     fetchTotalRecordingsCount();
     fetchNotes();
+    // fetchFolders();
   }, [user]);
 
   // Add this new useEffect to handle automatic paywall popup
@@ -675,25 +673,18 @@ export default function NotesListScreen() {
       fetchNotes();
       fetchTotalRecordingsCount();
     } catch (error: any) {
-      console.error('Error resyncing note:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'notes-list',
-          action: 'resync-note',
-        },
-        extra: {
-          noteId: localNote.id,
-        },
-      });
-
-      posthog.capture('note_resync_failed', {
-        note_id: localNote.id,
-        error: error?.message,
-      });
-
+      if (error?.message === 'Audio file not found') {
+        dispatch(removeLocalNote(localNote.id));
+        Alert.alert(
+          'Note Removed',
+          'There was an issue with the audio file of your note, it has been removed from your device.',
+          [{text: 'OK'}],
+        );
+        return;
+      }
       Alert.alert(
         'Connection is Unstable',
-        "Don't worry your recording is saved.  We will try and sync it again later.",
+        "Don't worry your recording is saved. We will try and sync it again later.",
         [{text: 'OK'}],
       );
     } finally {
@@ -790,15 +781,6 @@ export default function NotesListScreen() {
     console.log('Dismissing keyboard');
     Keyboard.dismiss();
   }, []);
-
-  // Test if any events are firing
-  const testEvent = useCallback(
-    (eventName: string) => {
-      console.log(`${eventName} fired!`);
-      dismissKeyboard();
-    },
-    [dismissKeyboard],
-  );
 
   // Add keyboard listeners for debugging
   useEffect(() => {
@@ -1029,11 +1011,10 @@ export default function NotesListScreen() {
                 scrollEnabled={shouldShowSearchUI}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
-                onScroll={() => testEvent('onScroll')}
-                onScrollBeginDrag={() => testEvent('onScrollBeginDrag')}
-                onMomentumScrollBegin={() => testEvent('onMomentumScrollBegin')}
-                onMomentumScrollEnd={() => testEvent('onMomentumScrollEnd')}
-                onScrollEndDrag={() => testEvent('onScrollEndDrag')}
+                // onScrollBeginDrag={() => testEvent('onScrollBeginDrag')}
+                // onMomentumScrollBegin={() => testEvent('onMomentumScrollBegin')}
+                // onMomentumScrollEnd={() => testEvent('onMomentumScrollEnd')}
+                // onScrollEndDrag={() => testEvent('onScrollEndDrag')}
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={true}
                 contentContainerStyle={[

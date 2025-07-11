@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useEffect} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   NavigationContainer,
   LinkingOptions,
@@ -12,7 +12,7 @@ import {store, persistor, RootState} from './src/store';
 import 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {StyleSheet, Linking, StatusBar, Alert, Platform} from 'react-native';
+import {StyleSheet, Linking, StatusBar, Alert} from 'react-native';
 import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
 import NoteViewScreen from './src/screens/NoteViewScreen';
@@ -44,7 +44,7 @@ import {
 import RecordingScreen from './src/screens/RecordingScreen';
 import FileUploadScreen from './src/screens/FileUploadScreen';
 import NewPasswordScreen from './src/screens/NewPassword';
-import {identifyUserSuperwall} from './src/lib/useMarketingServiceHooks';
+
 import {
   CioLogLevel,
   CioRegion,
@@ -59,6 +59,24 @@ import Toast from 'react-native-toast-message';
 import YoutubeLinkScreen from './src/screens/YoutubeLinkScreen';
 import './src/lib/i18n';
 import {requestTrackingPermission} from 'react-native-tracking-transparency';
+
+// Initialize CustomerIO immediately when the module loads
+const customerIOConfig: CioConfig = {
+  region: CioRegion.US,
+  logLevel: CioLogLevel.None,
+  cdpApiKey: '9314520d771aad3d3c58',
+  inApp: {
+    siteId: 'b90d8d0f7a6ebdb4f122',
+  },
+};
+
+// Initialize CustomerIO at module level
+try {
+  CustomerIO.initialize(customerIOConfig);
+  console.log('CustomerIO initialized successfully');
+} catch (error) {
+  console.error('Failed to initialize CustomerIO:', error);
+}
 
 if (__DEV__) {
   console.log('AppsFlyer disabled in development mode');
@@ -246,6 +264,7 @@ const customNavigationTheme: Theme = {
 };
 
 export default Sentry.wrap(function App() {
+  const [navigationReady, setNavigationReady] = useState(false);
   useEffect(() => {
     try {
       const delegate = new SuperWallDelegateMain();
@@ -256,15 +275,6 @@ export default Sentry.wrap(function App() {
         apiKey: SUPERWALL_API_KEY,
         options: options,
       });
-      const config: CioConfig = {
-        region: CioRegion.US, // Specify your region (US or EU)
-        logLevel: CioLogLevel.None, // Set to DEBUG during development
-        cdpApiKey: '9314520d771aad3d3c58',
-        inApp: {
-          siteId: 'b90d8d0f7a6ebdb4f122',
-        },
-      };
-      CustomerIO.initialize(config);
       Superwall.shared.setDelegate(delegate);
     } catch (error) {
       console.error('🔍 App: Error initializing SuperWall:', error);
@@ -281,45 +291,45 @@ export default Sentry.wrap(function App() {
       );
     };
 
-    const handleInitialDeepLink = async () => {
-      const url = await Linking.getInitialURL();
-      if (url) {
-        // Handle signup verification
-        if (url.includes('type=signup')) {
-          navigationRef.current?.navigate('Auth', {
-            screen: 'Login',
-          });
-          return;
-        }
+    // const handleInitialDeepLink = async () => {
+    //   const url = await Linking.getInitialURL();
+    //   if (url) {
+    //     // Handle signup verification
+    //     if (url.includes('type=signup')) {
+    //       navigationRef.current?.navigate('Auth', {
+    //         screen: 'Login',
+    //       });
+    //       return;
+    //     }
 
-        // Handle password recovery
-        if (url.includes('type=recovery')) {
-          const urlObject = new URL(url);
-          const fragmentParams = parseFragment(urlObject.hash);
-          const access_token = fragmentParams.access_token;
-          const refresh_token = fragmentParams.refresh_token;
-          navigationRef.current?.navigate('Auth', {
-            screen: 'NewPassword',
-            params: {
-              access_token,
-              refresh_token,
-            },
-          });
-        }
+    //     // Handle password recovery
+    //     if (url.includes('type=recovery')) {
+    //       const urlObject = new URL(url);
+    //       const fragmentParams = parseFragment(urlObject.hash);
+    //       const access_token = fragmentParams.access_token;
+    //       const refresh_token = fragmentParams.refresh_token;
+    //       navigationRef.current?.navigate('Auth', {
+    //         screen: 'NewPassword',
+    //         params: {
+    //           access_token,
+    //           refresh_token,
+    //         },
+    //       });
+    //     }
 
-        if (
-          url.includes('error=access_denied') &&
-          url.includes('otp_expired')
-        ) {
-          Alert.alert(
-            'Link Expired',
-            'Your password reset link has expired. Please request a new one.',
-          );
-        }
-      }
-    };
+    //     if (
+    //       url.includes('error=access_denied') &&
+    //       url.includes('otp_expired')
+    //     ) {
+    //       Alert.alert(
+    //         'Link Expired',
+    //         'Your password reset link has expired. Please request a new one.',
+    //       );
+    //     }
+    //   }
+    // };
 
-    handleInitialDeepLink();
+    // handleInitialDeepLink();
 
     const sub = Linking.addEventListener('url', ({url}) => {
       // Handle signup verification
@@ -357,9 +367,14 @@ export default Sentry.wrap(function App() {
         <PersistGate loading={null} persistor={persistor}>
           <NavigationContainer
             ref={navigationRef}
+            onReady={() => {
+              console.log('🚀 ~ App ~ state:', navigationRef.current);
+              setNavigationReady(true);
+            }}
             theme={customNavigationTheme}
             linking={linking}
             onStateChange={state => {
+              console.log('🚀 ~ App ~ state:', state);
               const currentRouteName = state?.routes[state.index]?.name;
               if (currentRouteName) {
                 Sentry.addBreadcrumb({
@@ -369,13 +384,15 @@ export default Sentry.wrap(function App() {
                 });
               }
             }}>
-            <PostHogProvider
-              apiKey={POSTHOG_API_KEY}
-              options={{host: POSTHOG_HOST}}>
-              <RootNavigator />
-              <Toast />
-            </PostHogProvider>
+            {navigationReady ? (
+              <PostHogProvider
+                apiKey={POSTHOG_API_KEY}
+                options={{host: POSTHOG_HOST}}>
+                <RootNavigator />
+              </PostHogProvider>
+            ) : null}
           </NavigationContainer>
+          <Toast />
         </PersistGate>
       </Provider>
     </GestureHandlerRootView>

@@ -61,20 +61,7 @@ export const identifyUserFirebase = async (token: string) => {
 
 export function useMarketingServiceHooks() {
   const posthog = usePostHog();
-  const initializeCustomerIO = () => {
-    const config: CioConfig = {
-      region: CioRegion.US, // Specify your region (US or EU)
-      logLevel: CioLogLevel.None, // Set to DEBUG during development
-      cdpApiKey: '9314520d771aad3d3c58',
-      inApp: {
-        siteId: 'b90d8d0f7a6ebdb4f122',
-      },
-    };
-    CustomerIO.initialize(config);
-    return () => {
-      // Add any cleanup if needed
-    };
-  };
+
   const identifyUser = (userId: string, attributes?: Record<string, any>) => {
     posthog.identify(userId, {
       email: attributes?.email,
@@ -113,7 +100,6 @@ export function useMarketingServiceHooks() {
   };
 
   return {
-    initializeCustomerIO,
     identifyUser,
     trackEvent,
     registerDeviceToken,
