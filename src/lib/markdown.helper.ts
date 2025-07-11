@@ -1,16 +1,17 @@
 export const formatMarkdownHeadings = (text: string) => {
   return (
     text
-      // Convert lines like "MEETING PURPOSE:" into proper markdown headings
-      .replace(/^([A-Z ]+):$/gm, (_, header) => `### ${header.trim()}`)
-      // Convert subtopics into heading 4
+      // 1. Convert lines like "TOPICS DISCUSSED:" into markdown heading
+      .replace(/^([A-Z][A-Z\s]+):\s*$/gm, (_, header) => `### ${header.trim()}`)
+      // 2. Convert section titles (top-level bullets) into h4 headings
       .replace(
-        /^- ([A-Z][^\n:]+):/gm,
-        (_, subtopic) => `#### ${subtopic.trim()}`,
+        /^-\s+([A-Z][A-Za-z0-9\s\/&-]+)$/gm,
+        (_, section) => `#### ${section.trim()}`,
       )
-      // Remove extra indentation (spaces or tabs) from bullet points and paragraphs
+      // 3. Leave all other bullets as is (details)
+      // 4. Remove extra indentation (spaces or tabs) from bullet points and paragraphs
       .split('\n')
-      .map(line => line.replace(/^\s{4}/, '').replace(/^\t/, '')) // remove 4 leading spaces or a tab
+      .map(line => line.replace(/^\s{4}/, '').replace(/^\t/, ''))
       .join('\n')
       .replace(/\n{2,}/g, '\n\n')
   );

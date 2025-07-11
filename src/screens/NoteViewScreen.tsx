@@ -95,6 +95,7 @@ const TabContent = ({
   );
   const dispatch = useDispatch();
   const notes = useSelector((state: RootState) => state.notes.notes);
+
   const renderTranscriptWithSpeakers = useMemo(() => {
     return (transcript: any) => {
       const speakerColors: any = {};
@@ -140,6 +141,7 @@ const TabContent = ({
       );
     };
   }, []);
+
   const handleSendMessage = async (message: string) => {
     if (!currentNote?.id || !user?.id) return;
 
@@ -229,6 +231,7 @@ const TabContent = ({
       setMessages((prevMessages: Message[]) => [...prevMessages, errorMessage]);
     }
   };
+
   const formatTranscript = (text: any) => {
     if (!text) {
       return null;
@@ -465,7 +468,7 @@ const TabContent = ({
           </View>
         );
       }
-
+      console.log('********', formatMarkdownHeadings(currentNote.summary));
       return currentNote.summary ? (
         <ScrollView
           style={styles.scrollView}
@@ -638,6 +641,7 @@ export default function NoteViewScreen() {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const notes = useSelector((state: RootState) => state.notes.notes);
   const currentNote = notes.find(note => note.id === route.params.noteId);
+  console.log('🚀 ~ NoteViewScreen ~ currentNote:', currentNote);
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentPosition, setCurrentPosition] = useState(0);
@@ -2307,8 +2311,9 @@ const markdownStyles = {
     fontWeight: '700' as const,
     color: '#222',
     marginTop: 10,
-    marginBottom: 4,
+    marginBottom: 10,
     fontFamily: FONTS.MANROPE.REGULAR,
+    marginLeft: 15,
   },
   paragraph: {
     fontSize: 16,
@@ -2321,7 +2326,9 @@ const markdownStyles = {
     fontWeight: '700' as const,
     color: '#000',
   },
-  bullet_list: {},
+  bullet_list: {
+    marginLeft: 10,
+  },
   list_item: {
     fontSize: 16,
     lineHeight: 24,
