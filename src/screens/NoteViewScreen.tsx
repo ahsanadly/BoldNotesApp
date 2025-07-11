@@ -573,7 +573,9 @@ const TabContent = ({
           </View>
         </ScrollView>
       ) : (
-        <Text style={styles.emptyMessage}>{t('no_transcript_available')}</Text>
+        <Text style={styles.emptyMessage}>
+          There was no transcript available
+        </Text>
       );
     case 'chat':
       return (
@@ -1215,10 +1217,7 @@ export default function NoteViewScreen() {
           {[
             {name: t('summary'), key: 'summary'},
             {
-              name:
-                currentNote.transcript && currentNote.transcript.length > 0
-                  ? t('transcript')
-                  : '',
+              name: t('transcript'),
               key: 'transcript',
             },
             {name: t('chat'), key: 'chat'},

@@ -59,7 +59,11 @@ export const generateSummary = async (
 
     const summary = response.data.candidates[0].content.parts[0].text;
     const titleMatch = summary.match(/TITLE:\s*(.*?)(?=\n)/);
-    const heading = titleMatch ? titleMatch[1].trim() : 'Untitled';
+    const heading = titleMatch
+      ? titleMatch[1].trim()
+      : `New Bold Note - ${new Date().toLocaleDateString('en-US', {
+          weekday: 'long',
+        })}`;
     let markdown = summary.replace(/TITLE:.*\n/, '').trim();
     return {
       heading: heading,

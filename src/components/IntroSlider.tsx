@@ -1,4 +1,4 @@
-import React, {useState, useRef, useEffect} from 'react';
+import React, {useState, useRef, useEffect, useCallback, useMemo} from 'react';
 import {
   View,
   Text,
@@ -32,6 +32,7 @@ import {useFeatureFlag, usePostHog} from 'posthog-react-native';
 import Logo from '../assets/Logo/Logo.png';
 import {FONTS} from '../constants/fonts';
 
+// Memoize slider data to prevent recreation
 const sliderData = [
   {
     id: 0,
@@ -59,22 +60,18 @@ const sliderData = [
   },
 ];
 
-const PaginationItem = ({
-  index,
-  activeIndex,
-}: {
-  index: number;
-  activeIndex: number;
-}) => {
-  return (
-    <View
-      style={[
-        styles.paginationDot,
-        index === activeIndex && styles.paginationDotActive,
-      ]}
-    />
-  );
-};
+const PaginationItem = React.memo(
+  ({index, activeIndex}: {index: number; activeIndex: number}) => {
+    return (
+      <View
+        style={[
+          styles.paginationDot,
+          index === activeIndex && styles.paginationDotActive,
+        ]}
+      />
+    );
+  },
+);
 
 const config = {
   issuer: 'https://accounts.google.com',
@@ -82,7 +79,7 @@ const config = {
     '215714373326-o12tbmv9gqmt50dud0rlrr80g17qgau8.apps.googleusercontent.com',
   redirectUrl: 'com.boldnotes.app:/oauthredirect',
   scopes: ['openid', 'profile', 'email'],
-  useNonce: false, // ✅ explicitly disable
+  useNonce: false,
 };
 
 const IntroSlider = () => {
@@ -90,61 +87,63 @@ const IntroSlider = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [appleLoading, setAppleLoading] = useState(false);
-  const [dimensions, setDimensions] = useState({
-    width: screenWidth,
-    height: screenHeight,
-  });
   const [carouselReady, setCarouselReady] = useState(false);
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const dispatch = useDispatch();
   const {identifyUser} = useMarketingServiceHooks();
   const carouselRef = useRef<any>(null);
   const posthog = usePostHog();
+  const dimensionsListenerRef = useRef<any>(null);
+  const layoutTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Memoize dimensions to prevent unnecessary re-renders
+  const dimensions = useMemo(
+    () => ({
+      width: screenWidth,
+      height: screenHeight,
+    }),
+    [screenWidth, screenHeight],
+  );
+
+  // Debounced dimension update function
+  const updateDimensions = useCallback(() => {
+    if (layoutTimerRef.current) {
+      clearTimeout(layoutTimerRef.current);
+    }
+    layoutTimerRef.current = setTimeout(() => {
+      // Only update if dimensions actually changed
+      const newWidth = Dimensions.get('window').width;
+      const newHeight = Dimensions.get('window').height;
+      if (newWidth !== dimensions.width || newHeight !== dimensions.height) {
+        // Force re-render by updating carousel ready state
+        setCarouselReady(false);
+        setTimeout(() => setCarouselReady(true), 50);
+      }
+    }, 100);
+  }, [dimensions.width, dimensions.height]);
 
   useEffect(() => {
-    // Set a flag to indicate the component is mounted
     setCarouselReady(true);
 
-    let autoPlayTimer;
+    // Add event listener for dimension changes with proper cleanup
+    dimensionsListenerRef.current = Dimensions.addEventListener(
+      'change',
+      updateDimensions,
+    );
 
-    // Reset the carousel when the component mounts
-    if (carouselRef.current) {
-      carouselRef.current?.scrollTo({index: 0, animated: false});
-      setActiveIndex(0);
-    }
-
-    // Add event listener for dimension changes
-    const dimensionsListener = Dimensions.addEventListener('change', () => {
-      setDimensions({
-        width: Dimensions.get('window').width,
-        height: Dimensions.get('window').height,
-      });
-    });
-
-    // Force a layout calculation after component mounts
-    const layoutTimer = setTimeout(() => {
-      setDimensions({
-        width: Dimensions.get('window').width,
-        height: Dimensions.get('window').height,
-      });
-    }, 100);
-
-    // Clean up function to clear any timers when component unmounts
+    // Clean up function
     return () => {
+      if (dimensionsListenerRef.current) {
+        dimensionsListenerRef.current.remove();
+        dimensionsListenerRef.current = null;
+      }
+      if (layoutTimerRef.current) {
+        clearTimeout(layoutTimerRef.current);
+        layoutTimerRef.current = null;
+      }
       setCarouselReady(false);
-      if (autoPlayTimer) {
-        clearTimeout(autoPlayTimer);
-      }
-      if (layoutTimer) {
-        clearTimeout(layoutTimer);
-      }
-      dimensionsListener.remove();
     };
-  }, []);
-
-  // useEffect(() => {
-  //   initializeCustomerIO();
-  // }, [initializeCustomerIO]);
+  }, [updateDimensions]);
 
   const handleGoogleSignIn = async () => {
     try {
@@ -161,10 +160,6 @@ const IntroSlider = () => {
 
       if (error) {
         console.error('Supabase login failed', error);
-        // Alert.alert('Login Error', error.message);
-        // Sentry.captureException(error, {
-        //   tags: {component: 'auth', method: 'google-id-token'},
-        // });
         return;
       }
 
@@ -207,10 +202,6 @@ const IntroSlider = () => {
     } catch (error) {
       setGoogleLoading(false);
       console.error('Google sign-in failed', error);
-      // Sentry.captureException(error, {
-      //   tags: {component: 'auth', method: 'authorize-failure'},
-      // });
-      // Alert.alert('Error', 'Google sign-in failed');
     }
   };
 
@@ -248,12 +239,6 @@ const IntroSlider = () => {
           });
           if (error) {
             console.log('Supabase sign in error:', error);
-            // Sentry.captureException(error, {
-            //   tags: {
-            //     component: 'intro-slider',
-            //     action: 'apple-sign-in',
-            //   },
-            // });
             throw error;
           }
           if (data.user) {
@@ -279,7 +264,6 @@ const IntroSlider = () => {
               language: language,
             });
 
-            // Set user identity in Sentry
             Sentry.setUser({
               id: data.user.id,
               email: data.user.email,
@@ -297,31 +281,7 @@ const IntroSlider = () => {
         }
       }
     } catch (error: any) {
-      // console.error('Apple sign in error:', error);
-      // Sentry.captureException(error, {
-      //   tags: {
-      //     component: 'intro-slider',
-      //     action: 'apple-sign-in',
-      //   },
-      // });
-      // if (Platform.OS === 'ios' && error.code === '1000') {
-      //   console.log('User cancelled the sign-in flow');
-      // } else {
-      //   Alert.alert(
-      //     'Authentication Error',
-      //     'There was a problem signing in with Apple. Please try again later.',
-      //     [
-      //       {
-      //         text: 'Try Again',
-      //         onPress: () => handleAppleSignIn(),
-      //       },
-      //       {
-      //         text: 'Cancel',
-      //         style: 'cancel',
-      //       },
-      //     ],
-      //   );
-      // }
+      // Handle error silently for user cancellation
     } finally {
       setAppleLoading(false);
     }
@@ -341,40 +301,31 @@ const IntroSlider = () => {
     }
   };
 
-  const renderItem = ({item, index}: {item: any; index: number}) => {
-    return (
-      <View style={styles.slide}>
-        <Image
-          source={item.image}
-          // style={[styles.image, {marginTop: index === 1 ? -70 : 0}]}
-          style={[styles.image]}
-          resizeMode="contain"
-          onLoad={() => {
-            // Force re-render when images load
-            if (carouselRef.current) {
-              setDimensions({...dimensions});
-            }
-          }}
-        />
-        <View style={[styles.textContainer, {marginTop: 20}]}>
-          <Text style={styles.title}>{item.title}</Text>
-          <Text style={styles.description}>{item.description}</Text>
+  // Memoize render item to prevent recreation
+  const renderItem = useCallback(
+    ({item, index}: {item: any; index: number}) => {
+      return (
+        <View style={styles.slide}>
+          <Image
+            source={item.image}
+            style={[styles.image]}
+            resizeMode="contain"
+            // Remove onLoad callback to prevent excessive re-renders
+          />
+          <View style={[styles.textContainer, {marginTop: 20}]}>
+            <Text style={styles.title}>{item.title}</Text>
+            <Text style={styles.description}>{item.description}</Text>
+          </View>
         </View>
-      </View>
-    );
-  };
+      );
+    },
+    [],
+  );
 
   const showSignUp = useFeatureFlag('basic-email-authentication');
+
   return (
-    <View
-      style={styles.container}
-      onLayout={() => {
-        // Force update when container layout is calculated
-        setDimensions({
-          width: Dimensions.get('window').width,
-          height: Dimensions.get('window').height,
-        });
-      }}>
+    <View style={styles.container}>
       <View style={styles.logoContainer}>
         <Image source={Logo} style={styles.logoImage} />
         <Text style={styles.logoText}>Bold Notes</Text>
@@ -395,18 +346,11 @@ const IntroSlider = () => {
             parallaxScrollingScale: 0.9,
             parallaxScrollingOffset: 50,
           }}
-          onSnapToItem={index => setActiveIndex(index)}
+          onSnapToItem={setActiveIndex}
           style={[styles.carousel, {width: dimensions.width}]}
           enabled={true}
-          // @ts-ignore
           panGestureHandlerProps={{
             activeOffsetX: [-10, 10],
-          }}
-          onProgressChange={() => {
-            // This can help with rendering updates
-          }}
-          onScrollEnd={() => {
-            // This helps stabilize the carousel after scrolling
           }}
         />
       )}
@@ -476,7 +420,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     width: '100%',
-    marginTop: -10,
+    marginTop: -20,
   },
   paginationDot: {
     width: 51,
