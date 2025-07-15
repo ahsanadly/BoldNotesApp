@@ -55,6 +55,7 @@ import LogoHeader from '../components/Header/LogoHeader';
 import SortIcon from '../assets/Icons/Sort.png';
 import FloatingActionButtons from '../components/FloatingActionButtons';
 import SortModal from '../components/SortModal';
+import {handleResyncNote} from '../utils/resyncNote';
 
 type SortOption = 'newest' | 'oldest' | 'az' | 'za';
 
@@ -310,7 +311,7 @@ export default function NotesListScreen() {
           transcript={item.text ? item.text.substring(0, 50) + '...' : '-'}
           folderName={null} // Local notes don't have folders
           onPress={() => {
-            handleResyncNote(item);
+            handleResyncNoteWrapper(item);
           }}
           onShare={() => {}} // Empty function as we don't need share for local notes
           onDelete={() => deleteLocalNote(item.id)}
@@ -521,187 +522,17 @@ export default function NotesListScreen() {
     }
   }, [filteredNotes, sortOption]);
 
-  const handleResyncNote = async (localNote: any) => {
-    try {
-      setResyncingNoteId(localNote.id);
-
-      // Track resync attempt
-      Sentry.addBreadcrumb({
-        category: 'notes',
-        message: 'Note resync initiated',
-        level: 'info',
-        data: {noteId: localNote.id},
-      });
-
-      posthog.capture('note_resync_attempt', {
-        note_id: localNote.id,
-      });
-
-      // Check if user is authenticated
-      const session = await checkAuthStatus();
-      if (!session) {
-        throw new Error('Authentication required');
-      }
-
-      // Check if audio file exists
-      const audioExists = await RNFS.exists(localNote.audio_path);
-      if (!audioExists) {
-        throw new Error('Audio file not found');
-      }
-
-      // Upload the audio file
-      const audioData = await RNFS.readFile(localNote.audio_path, 'base64');
-      const fileName = `${user?.id}/${localNote.id}.m4a`;
-
-      const {error: storageError} = await supabase.storage
-        .from('audio-recordings')
-        .upload(fileName, decode(audioData), {
-          contentType: 'audio/m4a',
-          cacheControl: '3600',
-          upsert: false,
-        });
-
-      if (storageError) {
-        throw storageError;
-      }
-
-      // Get the public URL
-      const {data: publicURL} = supabase.storage
-        .from('audio-recordings')
-        .getPublicUrl(fileName);
-
-      const audioPublicUrl = publicURL.publicUrl;
-
-      // If we don't have a transcript or summary, generate them
-      let finalTranscript = localNote.transcript || [];
-      let summary = localNote.summary || '';
-      let title = localNote.title || 'Untitled Note';
-
-      if (!localNote.transcript || localNote.transcript.length === 0) {
-        try {
-          const transcription = await transcribeText(audioPublicUrl);
-          if (
-            transcription &&
-            transcription.utterances &&
-            transcription.utterances.length > 0
-          ) {
-            finalTranscript = transcription.utterances.map((item: any) => {
-              return {
-                text: item.text,
-                speaker: item.speaker,
-              };
-            });
-
-            const transcriptText = finalTranscript
-              .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
-              .join('\n\n');
-
-            if (!localNote.summary) {
-              try {
-                const summaryResult = await generateSummary(
-                  transcriptText,
-                  notesLanguage,
-                );
-                summary = summaryResult?.markdown || '';
-                title =
-                  summaryResult?.heading || localNote.title || 'Untitled Note';
-              } catch (summaryError) {
-                console.error('Error generating summary:', summaryError);
-                // Continue with empty summary
-                Sentry.captureException(summaryError, {
-                  tags: {
-                    component: 'notes-list',
-                    action: 'generate-summary',
-                  },
-                });
-              }
-            }
-          }
-        } catch (transcriptionError) {
-          console.error('Error generating transcription:', transcriptionError);
-          // Continue with empty transcript
-          Sentry.captureException(transcriptionError, {
-            tags: {
-              component: 'notes-list',
-              action: 'generate-transcription',
-            },
-          });
-        }
-      }
-
-      // Save to database
-      const {data: noteData, error: dbError} = await supabase
-        .from('notes')
-        .insert({
-          user_id: session?.user.id,
-          title: title,
-          text: localNote.text || '', // Ensure it's not undefined
-          summary: summary,
-          audio_url: audioPublicUrl,
-          duration: localNote.duration || 0,
-          transcript: finalTranscript,
-        })
-        .select()
-        .single();
-
-      if (dbError) {
-        throw dbError;
-      }
-
-      // Increment note count if needed
-      await incrementNoteCount(session?.user.id);
-
-      // Add to Redux store
-      dispatch(
-        addNote({
-          id: noteData.id,
-          title: noteData.title,
-          text: noteData.text,
-          audio_url: audioPublicUrl,
-          created_at: noteData.created_at,
-          duration: noteData.duration,
-          summary: noteData.summary,
-          transcript: finalTranscript,
-          folder_name: undefined, // New notes don't have folders initially
-        }),
-      );
-
-      // Remove from local notes
-      dispatch(removeLocalNote(localNote.id));
-
-      // Track successful resync
-      posthog.capture('note_resync_success', {
-        note_id: localNote.id,
-        new_note_id: noteData.id,
-      });
-
-      Alert.alert(
-        'Success',
-        'Your note has been successfully synced to the cloud.',
-        [{text: 'OK'}],
-      );
-
-      // Refresh notes list
-      fetchNotes();
-      fetchTotalRecordingsCount();
-    } catch (error: any) {
-      if (error?.message === 'Audio file not found') {
-        dispatch(removeLocalNote(localNote.id));
-        Alert.alert(
-          'Note Removed',
-          'There was an issue with the audio file of your note, it has been removed from your device.',
-          [{text: 'OK'}],
-        );
-        return;
-      }
-      Alert.alert(
-        'Connection is Unstable',
-        "Don't worry your recording is saved. We will try and sync it again later.",
-        [{text: 'OK'}],
-      );
-    } finally {
-      setResyncingNoteId(null);
-    }
+  const handleResyncNoteWrapper = async (localNote: any) => {
+    await handleResyncNote({
+      localNote,
+      user,
+      dispatch,
+      posthog,
+      notesLanguage,
+      fetchNotes,
+      fetchTotalRecordingsCount,
+      setResyncingNoteId,
+    });
   };
 
   const deleteLocalNote = (noteId: string) => {
