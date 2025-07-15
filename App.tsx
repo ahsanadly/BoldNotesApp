@@ -367,10 +367,6 @@ export default Sentry.wrap(function App() {
         <PersistGate loading={null} persistor={persistor}>
           <NavigationContainer
             ref={navigationRef}
-            onReady={() => {
-              console.log('🚀 ~ App ~ state:', navigationRef.current);
-              setNavigationReady(true);
-            }}
             theme={customNavigationTheme}
             linking={linking}
             onStateChange={state => {
@@ -384,13 +380,11 @@ export default Sentry.wrap(function App() {
                 });
               }
             }}>
-            {navigationReady ? (
-              <PostHogProvider
-                apiKey={POSTHOG_API_KEY}
-                options={{host: POSTHOG_HOST}}>
-                <RootNavigator />
-              </PostHogProvider>
-            ) : null}
+            <PostHogProvider
+              apiKey={POSTHOG_API_KEY}
+              options={{host: POSTHOG_HOST}}>
+              <RootNavigator />
+            </PostHogProvider>
           </NavigationContainer>
           <Toast />
         </PersistGate>

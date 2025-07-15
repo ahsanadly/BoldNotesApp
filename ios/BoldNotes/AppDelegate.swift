@@ -80,12 +80,12 @@ class AppDelegate: RCTAppDelegate, RNAppAuthAuthorizationFlowManager, UNUserNoti
       try session.setActive(true)
       
       // ✅ ADD THIS: Add interruption notification observer
-      NotificationCenter.default.addObserver(
-        self,
-        selector: #selector(handleAudioSessionInterruption),
-        name: AVAudioSession.interruptionNotification,
-        object: nil
-      )
+      // NotificationCenter.default.addObserver(
+      //   self,
+      //   selector: #selector(handleAudioSessionInterruption),
+      //   name: AVAudioSession.interruptionNotification,
+      //   object: nil
+      // )
       
       print("✅ AVAudioSession is ready for background recording with interruption handling")
     } catch {

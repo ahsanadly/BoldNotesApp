@@ -109,7 +109,7 @@ const RecordingSettingsBar = () => {
                   setIsNotesLanguageModalVisible(true);
                 }}
               />
-              <View style={styles.divider} />
+              {/* <View style={styles.divider} />
 
               <SettingItem
                 image={AppLogoIcon}
@@ -124,7 +124,7 @@ const RecordingSettingsBar = () => {
                     }}
                   />
                 }
-              />
+              /> */}
             </View>
           </View>
         </View>

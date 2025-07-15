@@ -157,7 +157,6 @@ export default function NotesListScreen() {
         .select('*, folder_notes(count)')
         .eq('user_id', user?.id)
         .order('created_at', {ascending: false});
-
       if (error) {
         throw error;
       }
@@ -439,14 +438,14 @@ export default function NotesListScreen() {
     useCallback(() => {
       fetchTotalRecordingsCount();
       fetchNotes();
-      // fetchFolders();
+      fetchFolders();
     }, []),
   );
 
   useEffect(() => {
     fetchTotalRecordingsCount();
     fetchNotes();
-    // fetchFolders();
+    fetchFolders();
   }, [user]);
 
   // Add this new useEffect to handle automatic paywall popup
@@ -480,8 +479,9 @@ export default function NotesListScreen() {
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     fetchTotalRecordingsCount();
+    fetchFolders();
     fetchNotes().finally(() => setRefreshing(false));
-  }, [fetchNotes]);
+  }, []);
 
   const filteredNotes = useMemo(() => {
     if (!searchQuery.trim()) {
@@ -608,12 +608,24 @@ export default function NotesListScreen() {
               } catch (summaryError) {
                 console.error('Error generating summary:', summaryError);
                 // Continue with empty summary
+                Sentry.captureException(summaryError, {
+                  tags: {
+                    component: 'notes-list',
+                    action: 'generate-summary',
+                  },
+                });
               }
             }
           }
         } catch (transcriptionError) {
           console.error('Error generating transcription:', transcriptionError);
           // Continue with empty transcript
+          Sentry.captureException(transcriptionError, {
+            tags: {
+              component: 'notes-list',
+              action: 'generate-transcription',
+            },
+          });
         }
       }
 

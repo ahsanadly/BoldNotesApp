@@ -10,7 +10,6 @@ import {
   Dimensions,
   PermissionsAndroid,
   Linking,
-  AppState,
 } from 'react-native';
 import AudioRecorderPlayer, {
   AudioSet,
@@ -51,7 +50,6 @@ import RecordingSettingsBar from '../components/RecordingSettingsBar';
 import LottieView from 'lottie-react-native';
 import VoiceRecording from '../assets/Animations/VoiceRecording.json';
 import {check, PERMISSIONS, request, RESULTS} from 'react-native-permissions';
-import FloatingMic from '../assets/Icons/NewRecording.png';
 import {useStopwatch} from 'react-timer-hook';
 
 interface RecordingScreeniOSProps {
@@ -110,7 +108,6 @@ export default function RecordingScreen({
     milliseconds,
     seconds,
     minutes,
-    isRunning,
     start: startStopwatch,
     pause: pauseStopwatch,
     reset: resetStopwatch,
@@ -386,12 +383,30 @@ export default function RecordingScreen({
                   }
                 }, 500);
               } catch (dbError) {
+                Sentry.captureException(dbError, {
+                  tags: {
+                    component: 'recording-screen',
+                    action: 'process-recording',
+                  },
+                });
                 throw dbError;
               }
             } catch (summaryError) {
+              Sentry.captureException(summaryError, {
+                tags: {
+                  component: 'recording-screen',
+                  action: 'process-recording',
+                },
+              });
               throw summaryError;
             }
           } catch (transcriptionError) {
+            Sentry.captureException(transcriptionError, {
+              tags: {
+                component: 'recording-screen',
+                action: 'process-recording',
+              },
+            });
             throw transcriptionError;
           }
         } catch (error) {
@@ -551,12 +566,10 @@ export default function RecordingScreen({
       if (paused) {
         // Resume recording
         handlePauseStateChange(false);
-        setWasInterrupted(false);
         try {
           animationRef.current?.play();
           posthog.capture('recording_resumed', {
             duration: totalSeconds,
-            wasInterrupted,
           });
           await audioRecorderPlayer.resumeRecorder();
           startStopwatch(); // Resume the stopwatch
@@ -650,55 +663,55 @@ export default function RecordingScreen({
       .padStart(2, '0')}`;
   };
 
-  const [appState, setAppState] = useState(AppState.currentState);
-  const [wasInterrupted, setWasInterrupted] = useState(false);
+  // const [appState, setAppState] = useState(AppState.currentState);
+  // const [wasInterrupted, setWasInterrupted] = useState(false);
 
-  useEffect(() => {
-    const handleAppStateChange = (nextAppState: string) => {
-      console.log('App state changed from', appState, 'to', nextAppState);
+  // useEffect(() => {
+  //   const handleAppStateChange = (nextAppState: string) => {
+  //     console.log('App state changed from', appState, 'to', nextAppState);
 
-      if (appState.match(/inactive|background/) && nextAppState === 'active') {
-        // App came back to foreground
-        console.log('App returned to foreground');
-        setWasInterrupted(false);
-      } else if (nextAppState.match(/inactive|background/)) {
-        // App went to background
-        console.log('App went to background');
-        if (recording && !paused) {
-          // Auto-pause recording when app goes to background
-          handlePauseStateChange(true);
-          setWasInterrupted(true);
-          try {
-            audioRecorderPlayer.pauseRecorder();
-            animationRef.current?.pause();
-            pauseStopwatch();
-            posthog.capture('recording_paused_background', {
-              duration: totalSeconds,
-            });
-          } catch (error) {
-            console.error('Error pausing recording on background:', error);
-            Sentry.captureException(error, {
-              tags: {
-                component: 'recording-screen',
-                action: 'pause-on-background',
-              },
-            });
-          }
-        }
-      }
+  //     if (appState.match(/inactive|background/) && nextAppState === 'active') {
+  //       // App came back to foreground
+  //       console.log('App returned to foreground');
+  //       setWasInterrupted(false);
+  //     } else if (nextAppState.match(/inactive|background/)) {
+  //       // App went to background
+  //       console.log('App went to background');
+  //       if (recording && !paused) {
+  //         // Auto-pause recording when app goes to background
+  //         handlePauseStateChange(true);
+  //         setWasInterrupted(true);
+  //         try {
+  //           audioRecorderPlayer.pauseRecorder();
+  //           animationRef.current?.pause();
+  //           pauseStopwatch();
+  //           posthog.capture('recording_paused_background', {
+  //             duration: totalSeconds,
+  //           });
+  //         } catch (error) {
+  //           console.error('Error pausing recording on background:', error);
+  //           Sentry.captureException(error, {
+  //             tags: {
+  //               component: 'recording-screen',
+  //               action: 'pause-on-background',
+  //             },
+  //           });
+  //         }
+  //       }
+  //     }
 
-      setAppState(nextAppState);
-    };
+  //     setAppState(nextAppState);
+  //   };
 
-    const subscription = AppState.addEventListener(
-      'change',
-      handleAppStateChange,
-    );
+  //   const subscription = AppState.addEventListener(
+  //     'change',
+  //     handleAppStateChange,
+  //   );
 
-    return () => {
-      subscription?.remove();
-    };
-  }, [appState, recording, paused, totalSeconds]);
+  //   return () => {
+  //     subscription?.remove();
+  //   };
+  // }, [appState, recording, paused, totalSeconds]);
 
   return (
     <>
@@ -787,11 +800,7 @@ export default function RecordingScreen({
             style={styles.lottieAnimation}
           />
           <Text style={styles.tapToPauseRecording}>
-            {paused
-              ? wasInterrupted
-                ? 'Recording was paused due to interruption. Tap to resume.'
-                : 'Tap to unpause recording'
-              : 'Tap to pause recording'}
+            {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
           </Text>
           {paused ? (
             <View style={styles.bottomContainer}>

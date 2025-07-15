@@ -201,6 +201,7 @@ export default function YoutubeLinkScreen() {
           summary: summary?.markdown,
           duration: 0, // Convert to seconds
           transcript: formattedTranscript,
+          youtube_url: youtubeUrl, // <-- Add this line
         })
         .select()
         .single();

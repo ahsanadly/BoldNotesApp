@@ -482,7 +482,7 @@ const Settings = () => {
               value={getCurrentAppLanguageName(i18n.language)}
               onPress={() => setIsAppLanguageModalVisible(true)}
             />
-            <View style={styles.divider} />
+            {/* <View style={styles.divider} />
 
             <SettingItem
               label={t('show_app_logo')}
@@ -496,7 +496,7 @@ const Settings = () => {
                   value={showAppLogo}
                 />
               }
-            />
+            /> */}
           </View>
         </View>
 
@@ -580,56 +580,61 @@ const Settings = () => {
       </ScrollView>
 
       {/* Name Edit Modal */}
-      {isNameModalVisible && (
-        <Modal
-          animationType="slide"
-          transparent={true}
-          visible={isNameModalVisible}
-          onRequestClose={() => setIsNameModalVisible(false)}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={{flex: 1}}>
-            <TouchableOpacity
-              onPress={() => setIsNameModalVisible(false)}
-              style={styles.modalOverlay}>
-              <View style={styles.modalContent}>
-                <View style={styles.modalHeader}>
-                  <View style={styles.swipeToCloseButton} />
-                  <Text style={styles.modalTitle}>{t('your_name')}</Text>
-                </View>
-                <View style={styles.modalBody}>
-                  <Text style={styles.modalLabel}>{t('display_name')}</Text>
-                  <View style={styles.modalInputContainer}>
-                    <Image source={nameIcon} style={styles.modalInputIcon} />
-                    <TextInput
-                      style={styles.modalInput}
-                      value={newName}
-                      onChangeText={setNewName}
-                      placeholder={t('enter_your_name')}
-                      autoCapitalize="words"
-                    />
-                  </View>
-                  <TouchableOpacity
-                    style={[
-                      styles.saveChangesButton,
-                      isUpdatingName && styles.saveChangesButtonDisabled,
-                    ]}
-                    onPress={handleUpdateName}
-                    disabled={isUpdatingName}>
-                    {isUpdatingName ? (
-                      <ActivityIndicator color="#FFFFFF" size="small" />
-                    ) : (
-                      <Text style={styles.saveChangesText}>
-                        {t('save_changes')}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={isNameModalVisible}
+        onRequestClose={() => setIsNameModalVisible(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{flex: 1}}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <View style={styles.swipeToCloseButton} />
               </View>
-            </TouchableOpacity>
-          </KeyboardAvoidingView>
-        </Modal>
-      )}
+              <View style={styles.modalHeaderContainer}>
+                <View />
+                <Text style={styles.modalTitle}>{t('your_name')}</Text>
+                <TouchableOpacity
+                  onPress={() => setIsNameModalVisible(false)}
+                  style={styles.closeButton}>
+                  <Icon name="close" size={24} color="#000" />
+                </TouchableOpacity>
+                <View />
+              </View>
+              <View style={styles.modalBody}>
+                <Text style={styles.modalLabel}>{t('display_name')}</Text>
+                <View style={styles.modalInputContainer}>
+                  <Image source={nameIcon} style={styles.modalInputIcon} />
+                  <TextInput
+                    style={styles.modalInput}
+                    value={newName}
+                    onChangeText={setNewName}
+                    placeholder={t('enter_your_name')}
+                    autoCapitalize="words"
+                  />
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.saveChangesButton,
+                    isUpdatingName && styles.saveChangesButtonDisabled,
+                  ]}
+                  onPress={handleUpdateName}
+                  disabled={isUpdatingName}>
+                  {isUpdatingName ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <Text style={styles.saveChangesText}>
+                      {t('save_changes')}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {/* Feedback Modal */}
       <Modal
@@ -717,6 +722,12 @@ const styles = StyleSheet.create({
   modalInputIcon: {
     width: 20,
     height: 20,
+  },
+  modalHeaderContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
   },
   swipeToCloseButton: {
     backgroundColor: '#051D2B',
@@ -859,6 +870,9 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     padding: 4,
+    position: 'absolute',
+    right: 20,
+    zIndex: 200,
   },
   modalBody: {
     padding: 16,
