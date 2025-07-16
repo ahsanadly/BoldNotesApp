@@ -1,5 +1,5 @@
-import React from 'react';
-import {View, Text, StyleSheet, SafeAreaView} from 'react-native';
+import React, {useEffect, useRef} from 'react';
+import {View, Text, StyleSheet, SafeAreaView, Animated} from 'react-native';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
 import CircularProgress from 'react-native-circular-progress-indicator';
@@ -28,6 +28,38 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
 }) => {
   const roundedProgress = Math.floor(progress);
 
+  // Find the current step index
+  const currentStepIndex = steps.findIndex(step => step.current);
+
+  // Animation for pulsing current step
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    // Reset the animation value
+    pulseAnim.setValue(1);
+
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.5,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+
+    // Stop animation on cleanup
+    return () => {
+      loop.stop();
+    };
+  }, [currentStepIndex, pulseAnim]); // <-- depend on currentStepIndex
+
   return (
     <View style={styles.container}>
       <SafeAreaView />
@@ -54,17 +86,27 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
         <View style={styles.stepsContainer}>
           {steps.map((step, index) => (
             <View key={index} style={styles.stepRow}>
-              <View
-                style={[
-                  styles.stepIndicator,
-                  step.completed
-                    ? styles.stepCompleted
-                    : step.current
-                    ? styles.stepCurrent
-                    : styles.stepPending,
-                ]}>
-                {step.completed && <View style={styles.checkmark} />}
-              </View>
+              {step.current ? (
+                <Animated.View
+                  style={[
+                    styles.stepIndicator,
+                    styles.stepCurrent,
+                    {transform: [{scale: pulseAnim}]},
+                  ]}
+                />
+              ) : (
+                <View
+                  style={[
+                    styles.stepIndicator,
+                    step.completed
+                      ? styles.stepCompleted
+                      : step.current
+                      ? styles.stepCurrent
+                      : styles.stepPending,
+                  ]}>
+                  {step.completed && <View style={styles.checkmark} />}
+                </View>
+              )}
               <Text
                 style={[
                   styles.stepText,
