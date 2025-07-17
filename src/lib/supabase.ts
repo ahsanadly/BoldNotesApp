@@ -11,6 +11,7 @@ const supabaseUrl = 'https://hwdfktdtqtoketbohsuz.supabase.co';
 const supabaseAnonKey =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3ZGZrdGR0cXRva2V0Ym9oc3V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMzNzcyNDYsImV4cCI6MjA1ODk1MzI0Nn0.kT1rSE2hcIYx7S4TMmFXLiB5_1UL26Nz8siezWZVcME';
 import Showdown from 'showdown';
+import {posthog} from '../delegates/SuperWallDelegate';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
@@ -51,20 +52,30 @@ export const checkAuthStatus = async () => {
 };
 
 const addUserToLoops = async (email: string, userId: string) => {
-  const response = await axios.post(
-    'https://app.loops.so/api/v1/contacts/create',
-    {
-      email,
-      userId,
-    },
-    {
-      headers: {
-        Authorization: `Bearer ${LOOPS_API_KEY}`,
+  try {
+    const response = await axios.post(
+      'https://app.loops.so/api/v1/contacts/create',
+      {
+        email,
+        userId,
       },
-    },
-  );
-  console.log('User added to Loops.so:', response.data);
-  return response.data;
+      {
+        headers: {
+          Authorization: `Bearer ${LOOPS_API_KEY}`,
+        },
+      },
+    );
+    if (response && response.data && response.data.success) {
+      posthog.identify(userId);
+      posthog.capture('signup_success', {
+        email,
+        userId,
+      });
+    }
+    return response.data;
+  } catch (error) {
+    console.log('🚀 ~ addUserToLoops ~ response:', error);
+  }
 };
 
 function convertMarkdownToStyledHtml(markdown) {
@@ -143,6 +154,11 @@ const identifyUserSuperWall = async (userId: string, email: string) => {
 
 supabase.auth.onAuthStateChange(async (event, session) => {
   console.log('Auth state changed:', event, session?.user?.id);
+  console.log(
+    '🚀 ~ supabase.auth.addUserToLoops ~ session?.user.id:',
+    session?.user.id,
+    event,
+  );
   if (event === 'SIGNED_IN' && session?.user.id) {
     try {
       await addUserToLoops(session.user.email!, session.user.id);

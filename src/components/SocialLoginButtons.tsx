@@ -55,17 +55,17 @@ const SocialLoginButtons: React.FC<SocialLoginButtonsProps> = ({
           </Text>
         </TouchableOpacity>
       )}
-      {/* {showSignUp && ( */}
-      <View style={styles.signUpContainer}>
-        <Text style={styles.accountText}>{t('dont_have_an_account')} </Text>
-        <TouchableOpacity
-          onPress={onSignUpPress}
-          disabled={googleLoading || appleLoading}
-          activeOpacity={0.8}>
-          <Text style={styles.signUpText}>{t('sign_up')}</Text>
-        </TouchableOpacity>
-      </View>
-      {/* )} */}
+      {showSignUp && (
+        <View style={styles.signUpContainer}>
+          <Text style={styles.accountText}>{t('dont_have_an_account')} </Text>
+          <TouchableOpacity
+            onPress={onSignUpPress}
+            disabled={googleLoading || appleLoading}
+            activeOpacity={0.8}>
+            <Text style={styles.signUpText}>{t('sign_up')}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 };

@@ -264,12 +264,11 @@ const customNavigationTheme: Theme = {
 };
 
 export default Sentry.wrap(function App() {
-  const [navigationReady, setNavigationReady] = useState(false);
   useEffect(() => {
     try {
       const delegate = new SuperWallDelegateMain();
       const options = new SuperwallOptions();
-      options.logging.level = LogLevel.Debug;
+      options.logging.level = LogLevel.None;
       options.paywalls.shouldPreload = true;
       Superwall.configure({
         apiKey: SUPERWALL_API_KEY,

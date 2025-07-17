@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import React, {useState, useEffect, useRef} from 'react';
 import {
   View,
@@ -23,25 +24,13 @@ import {theme} from '../constants/THEME';
 import RNFS from 'react-native-fs';
 import {useNavigation} from '@react-navigation/native';
 import type {RootState} from '../store';
-import {generateUUID} from '../utils/idGenerator';
-import {decode} from 'base64-arraybuffer';
 import {useSelector} from 'react-redux';
-import {
-  checkAuthStatus,
-  supabase,
-  sendNoteEmailWithLoops,
-} from '../lib/supabase';
 import {usePostHog} from 'posthog-react-native';
 import DownloadIcon from '../assets/Icons/Save.png';
 import {FONTS} from '../constants/fonts';
 import ProcessingLoader from '../components/ProcessingLoader';
 import Header from '../components/Header';
-import {generateSummary} from '../utils/generateGeminiSummary';
-import {transcribeText} from '../utils/transcriptionGenerator';
 import * as Sentry from '@sentry/react-native';
-import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
-import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
-import {CustomerIO} from 'customerio-reactnative';
 import {useTranslation} from 'react-i18next';
 import LogoHeader from '../components/Header/LogoHeader';
 import StartRecording from '../assets/Icons/Record.png';
@@ -51,6 +40,7 @@ import LottieView from 'lottie-react-native';
 import VoiceRecording from '../assets/Animations/VoiceRecording.json';
 import {check, PERMISSIONS, request, RESULTS} from 'react-native-permissions';
 import {useStopwatch} from 'react-timer-hook';
+import {processRecording} from '../utils/recordingProcessor';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -156,9 +146,6 @@ export default function RecordingScreen({
           AVSampleRateKeyIOS: 22050,
           AVEncoderBitRateKeyIOS: 32000,
         };
-        audioRecorderPlayer.addRecordBackListener(e => {
-          // We don't need to update duration here since the stopwatch handles it
-        });
         await audioRecorderPlayer.startRecorder(path, audioOptions);
         animationRef.current?.play();
         startStopwatch(); // Start the stopwatch when recording starts
@@ -187,283 +174,42 @@ export default function RecordingScreen({
       ]);
       setIsProcessing(true);
       setProcessingProgress(10);
-      let localAudioPath = '';
-      let localSummary = '';
-      let localTitle = '';
-      let localTranscriptionData: any[] = [];
-      let noteId = generateUUID();
+
       try {
         audioRecorderPlayer.removeRecordBackListener();
         const result = await audioRecorderPlayer.stopRecorder();
-        localAudioPath = result;
         setProcessingProgress(25);
-        const fileName = `${user?.id}/${noteId}.m4a`;
-        setProcessingProgress(40);
-        let audioPublicUrl;
-        try {
-          const session = await checkAuthStatus();
-          if (!session) {
-            console.error('No valid session found');
-            Sentry.captureMessage(
-              'No valid session found during recording save',
-              {
-                level: 'error',
-                tags: {
-                  component: 'recording-screen',
-                  action: 'check-auth-status',
-                },
-              },
-            );
-            throw new Error('Authentication required');
-          }
-          setProcessingProgress(50);
-          try {
-            const audioData = await RNFS.readFile(result, 'base64');
-            const fileStats = await RNFS.stat(result);
-            console.log(
-              'Audio file size before upload:',
-              fileStats.size / 1024,
-              'KB',
-            );
-            const {error: storageError}: any = await supabase.storage
-              .from('audio-recordings')
-              .upload(fileName, decode(audioData), {
-                contentType: 'audio/m4a',
-                cacheControl: '3600',
-                upsert: false,
-              });
-            if (storageError) {
-              console.error('Storage error:', storageError);
-              Sentry.captureMessage('Storage upload error', {
-                level: 'error',
-                tags: {
-                  component: 'recording-screen',
-                  action: 'upload-audio',
-                },
-                extra: {
-                  error: storageError.message,
-                  statusCode: storageError.statusCode,
-                  fileSize: fileStats.size,
-                },
-              });
-              posthog.capture('audio_upload_failed', {
-                error: storageError.message,
-                statusCode: storageError.statusCode,
-                fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
-              });
-              throw storageError; // Throw to trigger local saving
-            } else {
-              posthog.capture('audio_file_size', {
-                size_kb: fileStats.size / 1024,
-                duration_seconds: totalSeconds,
-              });
-              const {data: publicURL} = supabase.storage
-                .from('audio-recordings')
-                .getPublicUrl(fileName);
-              posthog.capture('audio_upload_success', {
-                url: publicURL.publicUrl,
-              });
-              audioPublicUrl = publicURL.publicUrl;
-            }
-          } catch (uploadError: any) {
-            console.error('Upload error:', uploadError);
-            Sentry.captureException(uploadError, {
-              tags: {
-                component: 'recording-screen',
-                action: 'upload-audio',
-              },
-              extra: {
-                fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
-              },
-            });
-            posthog.capture('audio_upload_failed', {
-              error: uploadError.message,
-              fileSize: result ? (await RNFS.stat(result)).size : 'unknown',
-            });
-            throw uploadError; // Throw to trigger local saving
-          }
-          setProcessingProgress(65);
-          updateProcessingStep(1);
-          try {
-            const transcription = await transcribeText(audioPublicUrl);
-            let finalTranscript = [];
-            if (
-              transcription &&
-              transcription.utterances &&
-              transcription.utterances.length > 0
-            ) {
-              finalTranscript = transcription.utterances.map((item: any) => {
-                return {
-                  text: item.text,
-                  speaker: item.speaker,
-                };
-              });
-              localTranscriptionData = finalTranscript;
-            }
-            const transcriptText = finalTranscript
-              .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
-              .join('\n\n');
-            setProcessingProgress(75);
-            updateProcessingStep(2);
-            try {
-              const summary = await generateSummary(
-                transcriptText,
-                notesLanguage,
-              );
-              localSummary = summary?.markdown || '';
-              localTitle = summary?.heading || 'Untitled Note';
-              setProcessingProgress(85);
-              updateProcessingStep(3);
-              try {
-                const {data: noteData, error: dbError} = await supabase
-                  .from('notes')
-                  .insert({
-                    user_id: session?.user.id,
-                    title: localTitle,
-                    text: '',
-                    summary: summary?.markdown,
-                    audio_url: audioPublicUrl,
-                    duration: totalSeconds,
-                    transcript: finalTranscript,
-                  })
-                  .select()
-                  .single();
-                if (dbError) {
-                  console.error('Database error:', dbError);
-                  Sentry.captureException(dbError, {
-                    tags: {
-                      component: 'recording-screen',
-                      action: 'save-note',
-                    },
-                  });
-                  throw dbError;
-                }
-                await sendNoteEmailWithLoops(
-                  email ?? '',
-                  SHARE_WEBSITE_URL + noteData.id,
-                  name ?? '',
-                  localTitle,
-                  summary?.markdown,
-                );
-                dispatch(
-                  addNote({
-                    id: noteData.id,
-                    title: localTitle,
-                    text: '',
-                    summary: summary?.markdown,
-                    audio_url: audioPublicUrl,
-                    created_at: noteData.created_at,
-                    duration: totalSeconds,
-                    transcript: finalTranscript,
-                  }),
-                );
-                const noteCount = await checkNoteCount(session?.user.id);
-                CustomerIO.track('recording_added', {
-                  recording_count: noteCount ? noteCount + 1 : 1,
-                  id: noteData.id,
-                });
-                CustomerIO.setProfileAttributes({
-                  recording_count: noteCount ? noteCount + 1 : 1,
-                });
-                posthog.identify(session?.user.id, {
-                  recording_count: noteCount ? noteCount + 1 : 1,
-                });
-                await incrementNoteCount(session?.user.id);
-                setProcessingProgress(95);
-                posthog.capture('recording_saved_successfully', {
-                  duration: totalSeconds,
-                });
-                setTimeout(() => {
-                  if (hideHeader) {
-                    // @ts-ignore
-                    navigation.navigate('NoteView', {noteId: noteData.id});
-                  } else {
-                    // @ts-ignore
-                    navigation.replace('NoteView', {noteId: noteData.id});
-                  }
-                }, 500);
-              } catch (dbError) {
-                Sentry.captureException(dbError, {
-                  tags: {
-                    component: 'recording-screen',
-                    action: 'process-recording',
-                  },
-                });
-                throw dbError;
-              }
-            } catch (summaryError) {
-              Sentry.captureException(summaryError, {
-                tags: {
-                  component: 'recording-screen',
-                  action: 'process-recording',
-                },
-              });
-              throw summaryError;
-            }
-          } catch (transcriptionError) {
-            Sentry.captureException(transcriptionError, {
-              tags: {
-                component: 'recording-screen',
-                action: 'process-recording',
-              },
-            });
-            throw transcriptionError;
-          }
-        } catch (error) {
-          console.error('Upload error:', error);
-          Sentry.captureException(error, {
-            tags: {
-              component: 'recording-screen',
-              action: 'process-recording',
-            },
-          });
-          Sentry.captureException('note_upload_failed', {
-            tags: {
-              component: 'recording-screen',
-              action: 'process-recording',
-            },
-          });
-          throw error;
-        }
-      } catch (error: any) {
-        console.error('Full error:', error);
-        Sentry.captureException(error, {
-          tags: {
-            component: 'recording-screen',
-            action: 'save-recording',
-          },
-          extra: {
-            recordingDuration: totalSeconds,
-            hasTranscript: false,
-          },
+
+        const processingResult = await processRecording({
+          audioPath: result,
+          user,
+          duration: totalSeconds,
+          notesLanguage,
+          email: email ?? '',
+          name: name ?? '',
+          posthog,
+          dispatch,
+          addNote,
+          addLocalNote,
+          updateProcessingStep,
+          setProcessingProgress,
         });
-        try {
-          const persistentPath = `${RNFS.DocumentDirectoryPath}/offline_recordings/${noteId}.m4a`;
-          const dirPath = `${RNFS.DocumentDirectoryPath}/offline_recordings`;
-          const dirExists = await RNFS.exists(dirPath);
-          if (!dirExists) {
-            await RNFS.mkdir(dirPath);
-          }
-          if (localAudioPath && (await RNFS.exists(localAudioPath))) {
-            await RNFS.copyFile(localAudioPath, persistentPath);
-          }
-          const localNote = {
-            id: noteId,
-            title: localTitle || '',
-            text: '',
-            summary: localSummary,
-            audio_path: persistentPath,
-            created_at: new Date().toISOString(),
-            duration: totalSeconds,
-            transcript: localTranscriptionData,
-            synced: false,
-          };
-          // Dispatch to Redux store
-          dispatch(addLocalNote(localNote));
-          posthog.capture('note_saved_locally', {
-            note_id: noteId,
-            error_type: error?.message,
-          });
+
+        if (processingResult.success) {
+          setProcessingProgress(95);
+          setTimeout(() => {
+            if (hideHeader) {
+              // @ts-ignore
+              navigation.navigate('NoteView', {
+                noteId: processingResult.noteId,
+              });
+            } else {
+              // @ts-ignore
+              navigation.replace('NoteView', {noteId: processingResult.noteId});
+            }
+          }, 500);
+        } else {
+          // Handle local save case
           setIsProcessing(false);
           setProcessingProgress(0);
           Alert.alert(
@@ -478,18 +224,12 @@ export default function RecordingScreen({
               },
             ],
           );
-        } catch (localSaveError) {
-          console.error('Error saving locally:', localSaveError);
-          Sentry.captureException(localSaveError, {
-            tags: {
-              component: 'recording-screen',
-              action: 'save-local-recording',
-            },
-          });
-          setIsProcessing(false);
-          setProcessingProgress(0);
-          Alert.alert('Error', 'Failed to save recording. Please try again.');
         }
+      } catch (error: any) {
+        console.error('Recording processing error:', error);
+        setIsProcessing(false);
+        setProcessingProgress(0);
+        Alert.alert('Error', 'Failed to save recording. Please try again.');
       }
     }
   };
