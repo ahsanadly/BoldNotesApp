@@ -27,3 +27,7 @@ export const runWithBackgroundSession = async <T>(
     await NativeAudioSession.endSession();
   }
 };
+
+export const startLiveActivityTimer = () => {
+  NativeAudioSession.startLiveActivityTimer();
+};
