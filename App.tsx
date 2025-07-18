@@ -290,47 +290,23 @@ export default Sentry.wrap(function App() {
       );
     };
 
-    // const handleInitialDeepLink = async () => {
-    //   const url = await Linking.getInitialURL();
-    //   if (url) {
-    //     // Handle signup verification
-    //     if (url.includes('type=signup')) {
-    //       navigationRef.current?.navigate('Auth', {
-    //         screen: 'Login',
-    //       });
-    //       return;
-    //     }
-
-    //     // Handle password recovery
-    //     if (url.includes('type=recovery')) {
-    //       const urlObject = new URL(url);
-    //       const fragmentParams = parseFragment(urlObject.hash);
-    //       const access_token = fragmentParams.access_token;
-    //       const refresh_token = fragmentParams.refresh_token;
-    //       navigationRef.current?.navigate('Auth', {
-    //         screen: 'NewPassword',
-    //         params: {
-    //           access_token,
-    //           refresh_token,
-    //         },
-    //       });
-    //     }
-
-    //     if (
-    //       url.includes('error=access_denied') &&
-    //       url.includes('otp_expired')
-    //     ) {
-    //       Alert.alert(
-    //         'Link Expired',
-    //         'Your password reset link has expired. Please request a new one.',
-    //       );
-    //     }
-    //   }
-    // };
-
-    // handleInitialDeepLink();
-
     const sub = Linking.addEventListener('url', ({url}) => {
+      console.log('🔗 Deep link received:', url);
+
+      // Handle "Done" action from Live Activity
+      if (url.includes('boldnotes://done')) {
+        console.log(
+          '🔄 "Done" action received from Live Activity - navigating to recording screen',
+        );
+
+        // Navigate to recording screen and trigger pause
+        navigationRef.current?.navigate('Main', {
+          screen: 'Recording',
+          params: {pauseFromLiveActivity: true},
+        });
+        return;
+      }
+
       // Handle signup verification
       if (url.includes('type=signup')) {
         navigationRef.current?.navigate('Auth', {

@@ -11,6 +11,8 @@ import {
   Dimensions,
   PermissionsAndroid,
   Linking,
+  NativeEventEmitter,
+  NativeModules,
 } from 'react-native';
 import AudioRecorderPlayer, {
   AudioSet,
@@ -45,10 +47,12 @@ import NativeAudioSession from '../native/NativeAudioSession';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
+  route?: {params?: {pauseFromLiveActivity?: boolean}}; // Add this
 }
 
 export default function RecordingScreen({
   hideHeader = false,
+  route, // Add this
 }: RecordingScreeniOSProps) {
   const dispatch = useDispatch();
   const navigation = useNavigation();
@@ -110,7 +114,7 @@ export default function RecordingScreen({
   // Live Activity timer update effect
   useEffect(() => {
     if (recording && Platform.OS === 'ios') {
-      const formattedTime = formatTime();
+      const formattedTime = formatLiveActivityTime();
       NativeAudioSession.updateLiveActivityTimer(formattedTime, !paused);
     }
   }, [totalSeconds, recording, paused]);
@@ -374,7 +378,7 @@ export default function RecordingScreen({
 
           // Update Live Activity to show recording state
           if (Platform.OS === 'ios') {
-            const formattedTime = formatTime();
+            const formattedTime = formatLiveActivityTime();
             NativeAudioSession.updateLiveActivityTimer(formattedTime, true);
           }
         } catch (error) {
@@ -398,7 +402,7 @@ export default function RecordingScreen({
 
           // Update Live Activity to show paused state
           if (Platform.OS === 'ios') {
-            const formattedTime = formatTime();
+            const formattedTime = formatLiveActivityTime();
             NativeAudioSession.updateLiveActivityTimer(formattedTime, false);
           }
 
@@ -473,6 +477,58 @@ export default function RecordingScreen({
       .toString()
       .padStart(2, '0')}`;
   };
+
+  // Format time for Live Activity (minutes and seconds only)
+  const formatLiveActivityTime = () => {
+    return `${minutes.toString().padStart(2, '0')}:${seconds
+      .toString()
+      .padStart(2, '0')}`;
+  };
+
+  // Add effect to listen for Live Activity pause action
+  useEffect(() => {
+    if (Platform.OS === 'ios') {
+      // Get the native module
+      const {NativeAudioSession: TestingNativeAudioSession} = NativeModules;
+
+      // Create the event emitter instance
+      const audioSessionEmitter = new NativeEventEmitter(
+        TestingNativeAudioSession,
+      );
+
+      const handleLiveActivityPause = () => {
+        console.log('🔄 Live Activity requested pause');
+        if (recording && !paused) {
+          handlePauseResume(); // This will pause the recording
+        }
+      };
+
+      // Listen for the notification from native module
+      const subscription = audioSessionEmitter.addListener(
+        'pauseRecordingFromLiveActivity',
+        handleLiveActivityPause,
+      );
+
+      return () => {
+        subscription.remove();
+      };
+    }
+  }, [recording, paused]);
+
+  // Handle pause from Live Activity
+  useEffect(() => {
+    console.log('🔍 RecordingScreen: Checking route params:', route?.params);
+    if (route?.params?.pauseFromLiveActivity && recording && !paused) {
+      console.log('🔄 Pausing recording from Live Activity deep link');
+      handlePauseResume(); // This will pause the recording
+
+      // Update Live Activity to show paused state
+      if (Platform.OS === 'ios') {
+        const formattedTime = formatLiveActivityTime();
+        NativeAudioSession.updateLiveActivityTimer(formattedTime, false);
+      }
+    }
+  }, [route?.params?.pauseFromLiveActivity, recording, paused]);
 
   // const [appState, setAppState] = useState(AppState.currentState);
   // const [wasInterrupted, setWasInterrupted] = useState(false);
@@ -695,8 +751,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
     padding: 10,
     borderRadius: 1000,
-    width: 85,
-    height: 85,
+    width: 105,
+    height: 105,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -715,12 +771,12 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   startRecording: {
-    width: 60,
-    height: 60,
+    width: 80,
+    height: 80,
   },
   pauseRecording: {
-    width: 44.5,
-    height: 44.5,
+    width: 60,
+    height: 60,
   },
   header: {
     flexDirection: 'row',

@@ -31,7 +31,7 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                     .font(.system(size: 20, weight: .semibold))
                 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Recording...")
+                    Text(context.state.isRecording ? "Recording..." : "Paused")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundColor(.secondary)
                     
@@ -48,11 +48,29 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                     .frame(width: 8, height: 8)
                     .scaleEffect(context.state.isRecording ? 1.2 : 0.8)
                     .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: context.state.isRecording)
+                
+                // Done button - only show when recording is active
+                if context.state.isRecording {
+                    Button(action: {
+                        print("🔄 'Done' button tapped in Live Activity!")
+                        // This will trigger the URL scheme
+                    }) {
+                        Text("Done")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.blue)
+                            .cornerRadius(8)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
             .activityBackgroundTint(Color(.systemBackground))
             .activitySystemActionForegroundColor(Color.primary)
+            .widgetURL(URL(string: "boldnotes://done"))
 
         } dynamicIsland: { context in
             DynamicIsland {
@@ -63,7 +81,7 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                             .foregroundColor(.red)
                             .font(.system(size: 16, weight: .semibold))
                         
-                        Text("Recording")
+                        Text(context.state.isRecording ? "Recording" : "Paused")
                             .font(.system(size: 14, weight: .medium))
                             .foregroundColor(.secondary)
                     }
@@ -85,9 +103,30 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                 }
                 
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text("Bold Notes - AI")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(.secondary)
+                    HStack {
+                        Text("Bold Notes - AI")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(.secondary)
+                        
+                        Spacer()
+                        
+                        // Done button for expanded view - only show when recording is active
+                        if context.state.isRecording {
+                            Button(action: {
+                                print("🔄 'Done' button tapped in Dynamic Island!")
+                                // This will trigger the URL scheme
+                            }) {
+                                Text("Done")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Color.blue)
+                                    .cornerRadius(6)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        }
+                    }
                 }
             } compactLeading: {
                 Image(systemName: "mic.fill")
@@ -102,7 +141,7 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                     .foregroundColor(.red)
                     .font(.system(size: 12, weight: .semibold))
             }
-            .widgetURL(URL(string: "boldnotes://recording"))
+            .widgetURL(URL(string: "boldnotes://done"))
             .keylineTint(Color.red)
         }
     }

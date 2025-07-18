@@ -184,6 +184,20 @@ class NativeAudioSession: NSObject {
   }
 
   @objc
+  func pauseRecordingFromLiveActivity() {
+    print("🔄 Pausing recording from Live Activity...")
+    
+    // Send notification to React Native to pause recording
+    DispatchQueue.main.async {
+      NotificationCenter.default.post(
+        name: NSNotification.Name("pauseRecordingFromLiveActivity"),
+        object: nil,
+        userInfo: [:]
+      )
+    }
+  }
+
+  @objc
   static func requiresMainQueueSetup() -> Bool {
     return false
   }
