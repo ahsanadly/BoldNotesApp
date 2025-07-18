@@ -27,7 +27,7 @@ import RNFS from 'react-native-fs';
 import {useNavigation} from '@react-navigation/native';
 import type {RootState} from '../store';
 import {useSelector} from 'react-redux';
-import {usePostHog} from 'posthog-react-native';
+import {usePostHog, useFeatureFlag} from 'posthog-react-native';
 import DownloadIcon from '../assets/Icons/Save.png';
 import {FONTS} from '../constants/fonts';
 import ProcessingLoader from '../components/ProcessingLoader';
@@ -60,6 +60,9 @@ export default function RecordingScreen({
 
   const posthog = usePostHog();
   const {t} = useTranslation();
+
+  // Add feature flag for LiveActivity
+  const isLiveActivityEnabled = true; //useFeatureFlag('live-activity-recording');
 
   const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
 
@@ -111,13 +114,13 @@ export default function RecordingScreen({
     interval: 50, // Update every 50ms for smooth milliseconds display
   });
 
-  // Live Activity timer update effect
+  // Live Activity timer update effect - wrapped with feature flag
   useEffect(() => {
-    if (recording && Platform.OS === 'ios') {
+    if (recording && Platform.OS === 'ios' && isLiveActivityEnabled) {
       const formattedTime = formatLiveActivityTime();
       NativeAudioSession.updateLiveActivityTimer(formattedTime, !paused);
     }
-  }, [totalSeconds, recording, paused]);
+  }, [totalSeconds, recording, paused, isLiveActivityEnabled]);
 
   const updateProcessingStep = (stepIndex: number) => {
     setProcessingSteps(prevSteps => {
@@ -134,6 +137,7 @@ export default function RecordingScreen({
   };
 
   const handlePauseStateChange = (newPausedState: boolean) => {
+    console.log('🔄 Setting paused state to:', newPausedState);
     setPaused(newPausedState);
     isPausedRef.current = newPausedState;
   };
@@ -163,8 +167,8 @@ export default function RecordingScreen({
         animationRef.current?.play();
         startStopwatch(); // Start the stopwatch when recording starts
 
-        // Start Live Activity on iOS
-        if (Platform.OS === 'ios') {
+        // Start Live Activity on iOS - wrapped with feature flag
+        if (Platform.OS === 'ios' && isLiveActivityEnabled) {
           NativeAudioSession.startLiveActivityTimer();
         }
       } catch (error) {
@@ -182,8 +186,8 @@ export default function RecordingScreen({
       animationRef.current?.pause();
       pauseStopwatch(); // Pause the stopwatch when recording stops
 
-      // End Live Activity on iOS
-      if (Platform.OS === 'ios') {
+      // End Live Activity on iOS - wrapped with feature flag
+      if (Platform.OS === 'ios' && isLiveActivityEnabled) {
         NativeAudioSession.endLiveActivityTimer();
       }
 
@@ -221,8 +225,8 @@ export default function RecordingScreen({
 
         if (processingResult.success) {
           setProcessingProgress(95);
-          // Ensure Live Activity is ended before navigation
-          if (Platform.OS === 'ios') {
+          // Ensure Live Activity is ended before navigation - wrapped with feature flag
+          if (Platform.OS === 'ios' && isLiveActivityEnabled) {
             NativeAudioSession.endLiveActivityTimer();
             // Force end all activities after a short delay
             // setTimeout(() => {
@@ -240,8 +244,8 @@ export default function RecordingScreen({
               navigation.replace('NoteView', {noteId: processingResult.noteId});
             }
 
-            // Final cleanup after navigation
-            if (Platform.OS === 'ios') {
+            // Final cleanup after navigation - wrapped with feature flag
+            if (Platform.OS === 'ios' && isLiveActivityEnabled) {
               setTimeout(() => {
                 NativeAudioSession.checkAndEndRemainingActivities();
               }, 1000);
@@ -268,8 +272,8 @@ export default function RecordingScreen({
         console.error('Recording processing error:', error);
         setIsProcessing(false);
         setProcessingProgress(0);
-        // Ensure Live Activity is ended on error
-        if (Platform.OS === 'ios') {
+        // Ensure Live Activity is ended on error - wrapped with feature flag
+        if (Platform.OS === 'ios' && isLiveActivityEnabled) {
           NativeAudioSession.endLiveActivityTimer();
           // Force end all activities after a short delay
           setTimeout(() => {
@@ -294,8 +298,8 @@ export default function RecordingScreen({
         }
         resetStopwatch(); // Reset the stopwatch when cleaning up
 
-        // End Live Activity on iOS
-        if (Platform.OS === 'ios') {
+        // End Live Activity on iOS - wrapped with feature flag
+        if (Platform.OS === 'ios' && isLiveActivityEnabled) {
           NativeAudioSession.endLiveActivityTimer();
           // Force end all activities after a short delay
           setTimeout(() => {
@@ -317,14 +321,14 @@ export default function RecordingScreen({
   useEffect(() => {
     return () => {
       cleanupRecording();
-      // Ensure Live Activity is ended when component unmounts
-      if (Platform.OS === 'ios') {
+      // Ensure Live Activity is ended when component unmounts - wrapped with feature flag
+      if (Platform.OS === 'ios' && isLiveActivityEnabled) {
         NativeAudioSession.endLiveActivityTimer();
         // Force end all activities
         NativeAudioSession.forceEndAllActivities();
       }
     };
-  }, []);
+  }, [isLiveActivityEnabled]);
 
   const handleCancel = async () => {
     posthog.capture('recording_cancel_pressed', {
@@ -362,63 +366,110 @@ export default function RecordingScreen({
     }
   };
 
-  // Update the handlePauseResume function to handle interruption state
+  // Add a ref to track if we just manually resumed
+  const justResumedRef = useRef(false);
+
+  // Separate pause and resume functions for better control
+  const handlePause = async () => {
+    if (recording && !paused) {
+      console.log('🔄 Pausing recording...');
+      handlePauseStateChange(true);
+      try {
+        posthog.capture('recording_paused', {
+          duration: totalSeconds,
+        });
+        await audioRecorderPlayer.pauseRecorder();
+        animationRef.current?.pause();
+        pauseStopwatch(); // Pause the stopwatch
+
+        // Update Live Activity to show paused state - wrapped with feature flag
+        if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+          const formattedTime = formatLiveActivityTime();
+          NativeAudioSession.updateLiveActivityTimer(formattedTime, false);
+        }
+
+        console.log('✅ Recording paused successfully');
+      } catch (error) {
+        console.error('❌ Error pausing recording:', error);
+        Sentry.captureException(error, {
+          tags: {
+            component: 'recording-screen',
+            action: 'pause-recording',
+          },
+        });
+        // Revert the pause state if there was an error
+        handlePauseStateChange(false);
+      }
+    } else {
+      console.log('⚠️ Cannot pause: recording=', recording, 'paused=', paused);
+    }
+  };
+
+  const handleResume = async () => {
+    if (recording && paused) {
+      console.log(' Resuming recording...');
+      handlePauseStateChange(false);
+      // Set flag to prevent LiveActivity from re-pausing
+      justResumedRef.current = true;
+
+      try {
+        animationRef.current?.play();
+        posthog.capture('recording_resumed', {
+          duration: totalSeconds,
+        });
+        await audioRecorderPlayer.resumeRecorder();
+        startStopwatch(); // Resume the stopwatch
+
+        // Update Live Activity to show recording state - wrapped with feature flag
+        if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+          const formattedTime = formatLiveActivityTime();
+          NativeAudioSession.updateLiveActivityTimer(formattedTime, true);
+        }
+
+        console.log('✅ Recording resumed successfully');
+
+        // Clear the flag after a short delay to allow normal LiveActivity interactions
+        setTimeout(() => {
+          justResumedRef.current = false;
+        }, 1000);
+      } catch (error) {
+        console.error('❌ Error resuming recording:', error);
+        Sentry.captureException(error, {
+          tags: {
+            component: 'recording-screen',
+            action: 'resume-recording',
+          },
+        });
+        // Revert the resume state if there was an error
+        handlePauseStateChange(true);
+        justResumedRef.current = false;
+      }
+    } else {
+      console.log('⚠️ Cannot resume: recording=', recording, 'paused=', paused);
+    }
+  };
+
+  // Update the handlePauseResume function to use the separate functions
   const handlePauseResume = async () => {
+    console.log(
+      '🔄 handlePauseResume called - recording:',
+      recording,
+      'paused:',
+      paused,
+    );
     if (recording) {
       if (paused) {
-        // Resume recording
-        handlePauseStateChange(false);
-        try {
-          animationRef.current?.play();
-          posthog.capture('recording_resumed', {
-            duration: totalSeconds,
-          });
-          await audioRecorderPlayer.resumeRecorder();
-          startStopwatch(); // Resume the stopwatch
-
-          // Update Live Activity to show recording state
-          if (Platform.OS === 'ios') {
-            const formattedTime = formatLiveActivityTime();
-            NativeAudioSession.updateLiveActivityTimer(formattedTime, true);
-          }
-        } catch (error) {
-          console.error('Error resuming recording:', error);
-          Sentry.captureException(error, {
-            tags: {
-              component: 'recording-screen',
-              action: 'resume-recording',
-            },
-          });
-        }
+        await handleResume();
       } else {
-        handlePauseStateChange(true);
-        try {
-          posthog.capture('recording_paused', {
-            duration: totalSeconds,
-          });
-          await audioRecorderPlayer.pauseRecorder();
-          animationRef.current?.pause();
-          pauseStopwatch(); // Pause the stopwatch
-
-          // Update Live Activity to show paused state
-          if (Platform.OS === 'ios') {
-            const formattedTime = formatLiveActivityTime();
-            NativeAudioSession.updateLiveActivityTimer(formattedTime, false);
-          }
-
-          console.log('Recording paused');
-        } catch (error) {
-          console.error('Error pausing recording:', error);
-          Sentry.captureException(error, {
-            tags: {
-              component: 'recording-screen',
-              action: 'pause-recording',
-            },
-          });
-        }
+        await handlePause();
       }
     }
   };
+
+  // Add a debug effect to monitor state changes
+  useEffect(() => {
+    console.log('📊 State changed - recording:', recording, 'paused:', paused);
+  }, [recording, paused]);
 
   const checkAndRequestPermissions = async () => {
     try {
@@ -485,9 +536,9 @@ export default function RecordingScreen({
       .padStart(2, '0')}`;
   };
 
-  // Add effect to listen for Live Activity pause action
+  // Add effect to listen for Live Activity pause action - wrapped with feature flag
   useEffect(() => {
-    if (Platform.OS === 'ios') {
+    if (Platform.OS === 'ios' && isLiveActivityEnabled) {
       // Get the native module
       const {NativeAudioSession: TestingNativeAudioSession} = NativeModules;
 
@@ -499,7 +550,7 @@ export default function RecordingScreen({
       const handleLiveActivityPause = () => {
         console.log('🔄 Live Activity requested pause');
         if (recording && !paused) {
-          handlePauseResume(); // This will pause the recording
+          handlePause(); // Use the dedicated pause function instead of toggle
         }
       };
 
@@ -513,22 +564,33 @@ export default function RecordingScreen({
         subscription.remove();
       };
     }
-  }, [recording, paused]);
+  }, [recording, paused, isLiveActivityEnabled]);
 
-  // Handle pause from Live Activity
+  // Handle pause from Live Activity - wrapped with feature flag
   useEffect(() => {
     console.log('🔍 RecordingScreen: Checking route params:', route?.params);
-    if (route?.params?.pauseFromLiveActivity && recording && !paused) {
+    if (
+      route?.params?.pauseFromLiveActivity &&
+      recording &&
+      !paused &&
+      isLiveActivityEnabled &&
+      !justResumedRef.current // Don't pause if we just resumed
+    ) {
       console.log('🔄 Pausing recording from Live Activity deep link');
-      handlePauseResume(); // This will pause the recording
+      handlePause(); // Use the dedicated pause function instead of toggle
 
       // Update Live Activity to show paused state
-      if (Platform.OS === 'ios') {
+      if (Platform.OS === 'ios' && isLiveActivityEnabled) {
         const formattedTime = formatLiveActivityTime();
         NativeAudioSession.updateLiveActivityTimer(formattedTime, false);
       }
     }
-  }, [route?.params?.pauseFromLiveActivity, recording, paused]);
+  }, [
+    route?.params?.pauseFromLiveActivity,
+    recording,
+    paused,
+    isLiveActivityEnabled,
+  ]);
 
   // const [appState, setAppState] = useState(AppState.currentState);
   // const [wasInterrupted, setWasInterrupted] = useState(false);

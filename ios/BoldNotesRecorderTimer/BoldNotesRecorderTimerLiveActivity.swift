@@ -25,26 +25,27 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
         ActivityConfiguration(for: BoldNotesRecorderTimerAttributes.self) { context in
             // Lock screen/banner UI goes here
             HStack(spacing: 12) {
-                // Recording icon
-                Image(systemName: "mic.fill")
-                    .foregroundColor(.red)
-                    .font(.system(size: 20, weight: .semibold))
+                // Logo on the left
+                Image("Logo") // Make sure this image is added to your widget bundle
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 32, height: 32) // Increased from 24x24
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(context.state.isRecording ? "Recording..." : "Paused")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.white)
                     
                     Text(context.state.recordingTime)
                         .font(.system(size: 24, weight: .bold, design: .monospaced))
-                        .foregroundColor(.primary)
+                        .foregroundColor(.white)
                 }
                 
                 Spacer()
                 
                 // Pulsing recording indicator
                 Circle()
-                    .fill(Color.red)
+                    .fill(Color.white)
                     .frame(width: 8, height: 8)
                     .scaleEffect(context.state.isRecording ? 1.2 : 0.8)
                     .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: context.state.isRecording)
@@ -55,12 +56,12 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                         print("🔄 'Done' button tapped in Live Activity!")
                         // This will trigger the URL scheme
                     }) {
-                        Text("Done")
+                        Text("Pause")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(.white)
+                            .foregroundColor(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(Color.blue)
+                            .background(Color.white)
                             .cornerRadius(8)
                     }
                     .buttonStyle(PlainButtonStyle())
@@ -68,8 +69,8 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
-            .activityBackgroundTint(Color(.systemBackground))
-            .activitySystemActionForegroundColor(Color.primary)
+            .activityBackgroundTint(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
+            .activitySystemActionForegroundColor(Color.white)
             .widgetURL(URL(string: "boldnotes://done"))
 
         } dynamicIsland: { context in
@@ -77,20 +78,22 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                 // Expanded UI goes here
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 8) {
-                        Image(systemName: "mic.fill")
-                            .foregroundColor(.red)
-                            .font(.system(size: 16, weight: .semibold))
+                        // Logo
+                        Image("Logo")
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 20, height: 20) // Increased from 16x16
                         
                         Text(context.state.isRecording ? "Recording" : "Paused")
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.white)
                     }
                 }
                 
                 DynamicIslandExpandedRegion(.trailing) {
                     // Pulsing recording indicator
                     Circle()
-                        .fill(Color.red)
+                        .fill(Color.white)
                         .frame(width: 6, height: 6)
                         .scaleEffect(context.state.isRecording ? 1.2 : 0.8)
                         .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: context.state.isRecording)
@@ -99,14 +102,14 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.center) {
                     Text(context.state.recordingTime)
                         .font(.system(size: 28, weight: .bold, design: .monospaced))
-                        .foregroundColor(.primary)
+                        .foregroundColor(.white)
                 }
                 
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
                         Text("Bold Notes - AI")
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.white.opacity(0.8))
                         
                         Spacer()
                         
@@ -116,12 +119,12 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                                 print("🔄 'Done' button tapped in Dynamic Island!")
                                 // This will trigger the URL scheme
                             }) {
-                                Text("Done")
+                                Text("Pause")
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(.white)
+                                    .foregroundColor(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)
-                                    .background(Color.blue)
+                                    .background(Color.white)
                                     .cornerRadius(6)
                             }
                             .buttonStyle(PlainButtonStyle())
@@ -129,20 +132,22 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                Image(systemName: "mic.fill")
-                    .foregroundColor(.red)
-                    .font(.system(size: 14, weight: .semibold))
+                Image("Logo")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 18, height: 18) // Increased from 14x14
             } compactTrailing: {
                 Text(context.state.recordingTime)
                     .font(.system(size: 12, weight: .bold, design: .monospaced))
-                    .foregroundColor(.primary)
+                    .foregroundColor(.white)
             } minimal: {
-                Image(systemName: "mic.fill")
-                    .foregroundColor(.red)
-                    .font(.system(size: 12, weight: .semibold))
+                Image("Logo")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 16, height: 16) // Increased from 12x12
             }
             .widgetURL(URL(string: "boldnotes://done"))
-            .keylineTint(Color.red)
+            .keylineTint(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
         }
     }
 }
