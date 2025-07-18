@@ -12,7 +12,8 @@ import SwiftUI
 struct BoldNotesRecorderTimerAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         // Dynamic stateful properties about your activity go here!
-        var leadingName: String
+        var recordingTime: String
+        var isRecording: Bool
     }
 
     // Fixed non-changing properties about your activity go here!
@@ -23,34 +24,85 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: BoldNotesRecorderTimerAttributes.self) { context in
             // Lock screen/banner UI goes here
-            VStack {
-                Text("Hello \(context.state.leadingName)")
+            HStack(spacing: 12) {
+                // Recording icon
+                Image(systemName: "mic.fill")
+                    .foregroundColor(.red)
+                    .font(.system(size: 20, weight: .semibold))
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Recording...")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(.secondary)
+                    
+                    Text(context.state.recordingTime)
+                        .font(.system(size: 24, weight: .bold, design: .monospaced))
+                        .foregroundColor(.primary)
+                }
+                
+                Spacer()
+                
+                // Pulsing recording indicator
+                Circle()
+                    .fill(Color.red)
+                    .frame(width: 8, height: 8)
+                    .scaleEffect(context.state.isRecording ? 1.2 : 0.8)
+                    .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: context.state.isRecording)
             }
-            .activityBackgroundTint(Color.cyan)
-            .activitySystemActionForegroundColor(Color.black)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .activityBackgroundTint(Color(.systemBackground))
+            .activitySystemActionForegroundColor(Color.primary)
 
         } dynamicIsland: { context in
             DynamicIsland {
-                // Expanded UI goes here.  Compose the expanded UI through
-                // various regions, like leading/trailing/center/bottom
+                // Expanded UI goes here
                 DynamicIslandExpandedRegion(.leading) {
-                  Text(context.state.leadingName)
+                    HStack(spacing: 8) {
+                        Image(systemName: "mic.fill")
+                            .foregroundColor(.red)
+                            .font(.system(size: 16, weight: .semibold))
+                        
+                        Text("Recording")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(.secondary)
+                    }
                 }
+                
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text("Trailing")
+                    // Pulsing recording indicator
+                    Circle()
+                        .fill(Color.red)
+                        .frame(width: 6, height: 6)
+                        .scaleEffect(context.state.isRecording ? 1.2 : 0.8)
+                        .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: context.state.isRecording)
                 }
+                
+                DynamicIslandExpandedRegion(.center) {
+                    Text(context.state.recordingTime)
+                        .font(.system(size: 28, weight: .bold, design: .monospaced))
+                        .foregroundColor(.primary)
+                }
+                
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text("Bottom \(context.state.leadingName)")
-                    // more content
+                    Text("Bold Notes - AI")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.secondary)
                 }
             } compactLeading: {
-                Text("L")
+                Image(systemName: "mic.fill")
+                    .foregroundColor(.red)
+                    .font(.system(size: 14, weight: .semibold))
             } compactTrailing: {
-                Text("T \(context.state.leadingName)")
+                Text(context.state.recordingTime)
+                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                    .foregroundColor(.primary)
             } minimal: {
-                Text(context.state.leadingName)
+                Image(systemName: "mic.fill")
+                    .foregroundColor(.red)
+                    .font(.system(size: 12, weight: .semibold))
             }
-            .widgetURL(URL(string: "http://www.apple.com"))
+            .widgetURL(URL(string: "boldnotes://recording"))
             .keylineTint(Color.red)
         }
     }
@@ -58,23 +110,23 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
 
 extension BoldNotesRecorderTimerAttributes {
     fileprivate static var preview: BoldNotesRecorderTimerAttributes {
-        BoldNotesRecorderTimerAttributes(name: "World")
+        BoldNotesRecorderTimerAttributes(name: "Bold Notes Recorder")
     }
 }
 
 extension BoldNotesRecorderTimerAttributes.ContentState {
-    fileprivate static var smiley: BoldNotesRecorderTimerAttributes.ContentState {
-        BoldNotesRecorderTimerAttributes.ContentState(leadingName: "😀")
+    fileprivate static var recording: BoldNotesRecorderTimerAttributes.ContentState {
+        BoldNotesRecorderTimerAttributes.ContentState(recordingTime: "00:15.32", isRecording: true)
      }
      
-     fileprivate static var starEyes: BoldNotesRecorderTimerAttributes.ContentState {
-         BoldNotesRecorderTimerAttributes.ContentState(leadingName: "🤩")
+     fileprivate static var paused: BoldNotesRecorderTimerAttributes.ContentState {
+         BoldNotesRecorderTimerAttributes.ContentState(recordingTime: "02:45.18", isRecording: false)
      }
 }
 
 #Preview("Notification", as: .content, using: BoldNotesRecorderTimerAttributes.preview) {
    BoldNotesRecorderTimerLiveActivity()
 } contentStates: {
-    BoldNotesRecorderTimerAttributes.ContentState.smiley
-    BoldNotesRecorderTimerAttributes.ContentState.starEyes
+    BoldNotesRecorderTimerAttributes.ContentState.recording
+    BoldNotesRecorderTimerAttributes.ContentState.paused
 }

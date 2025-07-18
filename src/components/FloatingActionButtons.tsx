@@ -20,7 +20,7 @@ import LanguageSelector from './LanguageSelector';
 import {setLanguage} from '../store/slices/settingsSlice';
 import * as Sentry from '@sentry/react-native';
 import {usePostHog} from 'posthog-react-native';
-import {startLiveActivityTimer} from '../native/NativeAudioSession';
+// import {startLiveActivityTimer} from '../native/NativeAudioSession';
 
 const FloatingActionButtons = ({
   totalRecordingsCreated,
@@ -98,11 +98,11 @@ const FloatingActionButtons = ({
   );
 
   const openModal = () => {
-    // posthog.capture('recording_types_opened', {
-    //   user_id: user?.id || '',
-    // });
-    // setIsModalVisible(true);
-    startLiveActivityTimer();
+    posthog.capture('recording_types_opened', {
+      user_id: user?.id || '',
+    });
+    setIsModalVisible(true);
+    // startLiveActivityTimer();
   };
   return (
     <>

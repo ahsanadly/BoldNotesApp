@@ -19,7 +19,7 @@
 		98B0248A2E28851000457C6A /* NativeAudioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98B024882E28851000457C6A /* NativeAudioSession.swift */; };
 		98D50E462DFA2E2800C08E8C /* StoreReviewModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 98D50E442DFA2E2800C08E8C /* StoreReviewModule.m */; };
 		98D50E472DFA2E2800C08E8C /* StoreReviewModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D50E452DFA2E2800C08E8C /* StoreReviewModule.swift */; };
-		98D59A372E29A04200C6CB6D /* LiveActivityRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D59A362E29A03500C6CB6D /* LiveActivityRecorder.swift */; };
+
 		98D59A3D2E29A44E00C6CB6D /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 986C1F9A2DC2E063005F2DD7 /* WidgetKit.framework */; };
 		98D59A3E2E29A44E00C6CB6D /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 986C1F9C2DC2E064005F2DD7 /* SwiftUI.framework */; };
 		98D59A4F2E29A45000C6CB6D /* BoldNotesRecorderTimerExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 98D59A3C2E29A44E00C6CB6D /* BoldNotesRecorderTimerExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -72,7 +72,7 @@
 		98B024882E28851000457C6A /* NativeAudioSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAudioSession.swift; sourceTree = "<group>"; };
 		98D50E442DFA2E2800C08E8C /* StoreReviewModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = StoreReviewModule.m; path = BoldNotes/StoreReviewModule.m; sourceTree = "<group>"; };
 		98D50E452DFA2E2800C08E8C /* StoreReviewModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StoreReviewModule.swift; path = BoldNotes/StoreReviewModule.swift; sourceTree = "<group>"; };
-		98D59A362E29A03500C6CB6D /* LiveActivityRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityRecorder.swift; sourceTree = "<group>"; };
+
 		98D59A3C2E29A44E00C6CB6D /* BoldNotesRecorderTimerExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BoldNotesRecorderTimerExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		98F1A9982DAEDD0700926F68 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		BF239B513AA4391F659EE9C9 /* Pods_BoldNotes.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BoldNotes.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -125,7 +125,6 @@
 		13B07FAE1A68108700A75B9A /* BoldNotes */ = {
 			isa = PBXGroup;
 			children = (
-				98D59A362E29A03500C6CB6D /* LiveActivityRecorder.swift */,
 				98D50E442DFA2E2800C08E8C /* StoreReviewModule.m */,
 				98D50E452DFA2E2800C08E8C /* StoreReviewModule.swift */,
 				986BD1F52DA4586000975167 /* BoldNotes.entitlements */,
@@ -411,7 +410,6 @@
 			files = (
 				98B024892E28851000457C6A /* NativeAudioSession.m in Sources */,
 				98B0248A2E28851000457C6A /* NativeAudioSession.swift in Sources */,
-				98D59A372E29A04200C6CB6D /* LiveActivityRecorder.swift in Sources */,
 				98D50E462DFA2E2800C08E8C /* StoreReviewModule.m in Sources */,
 				98D50E472DFA2E2800C08E8C /* StoreReviewModule.swift in Sources */,
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,

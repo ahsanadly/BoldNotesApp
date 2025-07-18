@@ -2,6 +2,16 @@ import {NativeModules, Platform} from 'react-native';
 
 const {NativeAudioSession} = NativeModules;
 
+interface NativeAudioSessionInterface {
+  startSession(): void;
+  endSession(): void;
+  startLiveActivityTimer(): void;
+  updateLiveActivityTimer(recordingTime: string, isRecording: boolean): void;
+  endLiveActivityTimer(): void;
+  forceEndAllActivities(): void;
+  checkAndEndRemainingActivities(): void;
+}
+
 export const runWithBackgroundSession = async <T>(
   callback: () => Promise<T>,
 ): Promise<T> => {
@@ -31,3 +41,5 @@ export const runWithBackgroundSession = async <T>(
 export const startLiveActivityTimer = () => {
   NativeAudioSession.startLiveActivityTimer();
 };
+
+export default NativeAudioSession as NativeAudioSessionInterface;

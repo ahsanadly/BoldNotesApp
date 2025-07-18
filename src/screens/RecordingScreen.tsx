@@ -41,6 +41,7 @@ import VoiceRecording from '../assets/Animations/VoiceRecording.json';
 import {check, PERMISSIONS, request, RESULTS} from 'react-native-permissions';
 import {useStopwatch} from 'react-timer-hook';
 import {processRecording} from '../utils/recordingProcessor';
+import NativeAudioSession from '../native/NativeAudioSession';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -106,6 +107,14 @@ export default function RecordingScreen({
     interval: 50, // Update every 50ms for smooth milliseconds display
   });
 
+  // Live Activity timer update effect
+  useEffect(() => {
+    if (recording && Platform.OS === 'ios') {
+      const formattedTime = formatTime();
+      NativeAudioSession.updateLiveActivityTimer(formattedTime, !paused);
+    }
+  }, [totalSeconds, recording, paused]);
+
   const updateProcessingStep = (stepIndex: number) => {
     setProcessingSteps(prevSteps => {
       return prevSteps.map((step, index) => {
@@ -149,6 +158,11 @@ export default function RecordingScreen({
         await audioRecorderPlayer.startRecorder(path, audioOptions);
         animationRef.current?.play();
         startStopwatch(); // Start the stopwatch when recording starts
+
+        // Start Live Activity on iOS
+        if (Platform.OS === 'ios') {
+          NativeAudioSession.startLiveActivityTimer();
+        }
       } catch (error) {
         console.error('Error starting recording:', error);
         Sentry.captureException(error, {
@@ -163,6 +177,12 @@ export default function RecordingScreen({
       setRecording(false);
       animationRef.current?.pause();
       pauseStopwatch(); // Pause the stopwatch when recording stops
+
+      // End Live Activity on iOS
+      if (Platform.OS === 'ios') {
+        NativeAudioSession.endLiveActivityTimer();
+      }
+
       posthog.capture('recording_save_initiated', {
         duration: totalSeconds,
       });
@@ -197,6 +217,14 @@ export default function RecordingScreen({
 
         if (processingResult.success) {
           setProcessingProgress(95);
+          // Ensure Live Activity is ended before navigation
+          if (Platform.OS === 'ios') {
+            NativeAudioSession.endLiveActivityTimer();
+            // Force end all activities after a short delay
+            // setTimeout(() => {
+            //   NativeAudioSession.forceEndAllActivities();
+            // }, 500);
+          }
           setTimeout(() => {
             if (hideHeader) {
               // @ts-ignore
@@ -207,7 +235,14 @@ export default function RecordingScreen({
               // @ts-ignore
               navigation.replace('NoteView', {noteId: processingResult.noteId});
             }
-          }, 500);
+
+            // Final cleanup after navigation
+            if (Platform.OS === 'ios') {
+              setTimeout(() => {
+                NativeAudioSession.checkAndEndRemainingActivities();
+              }, 1000);
+            }
+          }, 1500); // Increased delay to ensure Live Activity ends
         } else {
           // Handle local save case
           setIsProcessing(false);
@@ -229,6 +264,14 @@ export default function RecordingScreen({
         console.error('Recording processing error:', error);
         setIsProcessing(false);
         setProcessingProgress(0);
+        // Ensure Live Activity is ended on error
+        if (Platform.OS === 'ios') {
+          NativeAudioSession.endLiveActivityTimer();
+          // Force end all activities after a short delay
+          setTimeout(() => {
+            NativeAudioSession.forceEndAllActivities();
+          }, 500);
+        }
         Alert.alert('Error', 'Failed to save recording. Please try again.');
       }
     }
@@ -246,6 +289,15 @@ export default function RecordingScreen({
           console.log('Recorder already stopped during cleanup:', error);
         }
         resetStopwatch(); // Reset the stopwatch when cleaning up
+
+        // End Live Activity on iOS
+        if (Platform.OS === 'ios') {
+          NativeAudioSession.endLiveActivityTimer();
+          // Force end all activities after a short delay
+          setTimeout(() => {
+            NativeAudioSession.forceEndAllActivities();
+          }, 500);
+        }
       }
     } catch (error) {
       console.error('Error during cleanup:', error);
@@ -261,6 +313,12 @@ export default function RecordingScreen({
   useEffect(() => {
     return () => {
       cleanupRecording();
+      // Ensure Live Activity is ended when component unmounts
+      if (Platform.OS === 'ios') {
+        NativeAudioSession.endLiveActivityTimer();
+        // Force end all activities
+        NativeAudioSession.forceEndAllActivities();
+      }
     };
   }, []);
 
@@ -313,6 +371,12 @@ export default function RecordingScreen({
           });
           await audioRecorderPlayer.resumeRecorder();
           startStopwatch(); // Resume the stopwatch
+
+          // Update Live Activity to show recording state
+          if (Platform.OS === 'ios') {
+            const formattedTime = formatTime();
+            NativeAudioSession.updateLiveActivityTimer(formattedTime, true);
+          }
         } catch (error) {
           console.error('Error resuming recording:', error);
           Sentry.captureException(error, {
@@ -331,6 +395,13 @@ export default function RecordingScreen({
           await audioRecorderPlayer.pauseRecorder();
           animationRef.current?.pause();
           pauseStopwatch(); // Pause the stopwatch
+
+          // Update Live Activity to show paused state
+          if (Platform.OS === 'ios') {
+            const formattedTime = formatTime();
+            NativeAudioSession.updateLiveActivityTimer(formattedTime, false);
+          }
+
           console.log('Recording paused');
         } catch (error) {
           console.error('Error pausing recording:', error);
