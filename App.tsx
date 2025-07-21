@@ -280,60 +280,60 @@ export default Sentry.wrap(function App() {
     }
   }, []);
 
-  useEffect(() => {
-    const parseFragment = (fragment: string) => {
-      return Object.fromEntries(
-        fragment
-          .replace(/^#/, '')
-          .split('&')
-          .map(kv => kv.split('=').map(decodeURIComponent)),
-      );
-    };
+  // useEffect(() => {
+  //   const parseFragment = (fragment: string) => {
+  //     return Object.fromEntries(
+  //       fragment
+  //         .replace(/^#/, '')
+  //         .split('&')
+  //         .map(kv => kv.split('=').map(decodeURIComponent)),
+  //     );
+  //   };
 
-    const sub = Linking.addEventListener('url', ({url}) => {
-      console.log('🔗 Deep link received:', url);
+  //   const sub = Linking.addEventListener('url', ({url}) => {
+  //     console.log('🔗 Deep link received:', url);
 
-      // Handle "Done" action from Live Activity
-      if (url.includes('boldnotes://done')) {
-        console.log(
-          '🔄 "Done" action received from Live Activity - navigating to recording screen',
-        );
+  //     // Handle "Done" action from Live Activity
+  //     if (url.includes('boldnotes://done')) {
+  //       console.log(
+  //         '🔄 "Done" action received from Live Activity - navigating to recording screen',
+  //       );
 
-        // Navigate to recording screen and trigger pause
-        navigationRef.current?.navigate('Main', {
-          screen: 'Recording',
-          params: {pauseFromLiveActivity: true},
-        });
-        return;
-      }
+  //       // Navigate to recording screen and trigger pause
+  //       navigationRef.current?.navigate('Main', {
+  //         screen: 'Recording',
+  //         params: {pauseFromLiveActivity: true},
+  //       });
+  //       return;
+  //     }
 
-      // Handle signup verification
-      if (url.includes('type=signup')) {
-        navigationRef.current?.navigate('Auth', {
-          screen: 'Login',
-        });
-        return;
-      }
+  //     // Handle signup verification
+  //     if (url.includes('type=signup')) {
+  //       navigationRef.current?.navigate('Auth', {
+  //         screen: 'Login',
+  //       });
+  //       return;
+  //     }
 
-      // Handle password recovery
-      if (url.includes('type=recovery')) {
-        const urlObject = new URL(url);
-        const fragmentParams = parseFragment(urlObject.hash);
-        const access_token = fragmentParams.access_token;
-        const refresh_token = fragmentParams.refresh_token;
+  //     // Handle password recovery
+  //     if (url.includes('type=recovery')) {
+  //       const urlObject = new URL(url);
+  //       const fragmentParams = parseFragment(urlObject.hash);
+  //       const access_token = fragmentParams.access_token;
+  //       const refresh_token = fragmentParams.refresh_token;
 
-        navigationRef.current?.navigate('Auth', {
-          screen: 'NewPassword',
-          params: {
-            access_token,
-            refresh_token,
-          },
-        });
-      }
-    });
+  //       navigationRef.current?.navigate('Auth', {
+  //         screen: 'NewPassword',
+  //         params: {
+  //           access_token,
+  //           refresh_token,
+  //         },
+  //       });
+  //     }
+  //   });
 
-    return () => sub.remove();
-  }, []);
+  //   return () => sub.remove();
+  // }, []);
 
   return (
     <GestureHandlerRootView style={styles.container}>

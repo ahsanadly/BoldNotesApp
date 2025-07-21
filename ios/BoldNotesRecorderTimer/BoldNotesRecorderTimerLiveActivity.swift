@@ -51,27 +51,27 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                     .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: context.state.isRecording)
                 
                 // Done button - only show when recording is active
-                if context.state.isRecording {
-                    Button(action: {
-                        print("🔄 'Done' button tapped in Live Activity!")
-                        // This will trigger the URL scheme
-                    }) {
-                        Text("Pause")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(Color.white)
-                            .cornerRadius(8)
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
+                // if context.state.isRecording {
+                //     Button(action: {
+                //         print("🔄 'Done' button tapped in Live Activity!")
+                //         // This will trigger the URL scheme
+                //     }) {
+                //         Text("Pause")
+                //             .font(.system(size: 14, weight: .semibold))
+                //             .foregroundColor(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
+                //             .padding(.horizontal, 12)
+                //             .padding(.vertical, 6)
+                //             .background(Color.white)
+                //             .cornerRadius(8)
+                //     }
+                //     .buttonStyle(PlainButtonStyle())
+                // }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
             .activityBackgroundTint(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
             .activitySystemActionForegroundColor(Color.white)
-            .widgetURL(URL(string: "boldnotes://done"))
+            // .widgetURL(URL(string: "boldnotes://done"))
 
         } dynamicIsland: { context in
             DynamicIsland {
@@ -112,23 +112,7 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                             .foregroundColor(.white.opacity(0.8))
                         
                         Spacer()
-                        
-                        // Done button for expanded view - only show when recording is active
-                        if context.state.isRecording {
-                            Button(action: {
-                                print("🔄 'Done' button tapped in Dynamic Island!")
-                                // This will trigger the URL scheme
-                            }) {
-                                Text("Pause")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(Color.white)
-                                    .cornerRadius(6)
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                        }
+                        // Removed the 'Pause' button and its functionality
                     }
                 }
             } compactLeading: {
@@ -146,7 +130,7 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 16, height: 16) // Increased from 12x12
             }
-            .widgetURL(URL(string: "boldnotes://done"))
+            // .widgetURL(URL(string: "boldnotes://done"))
             .keylineTint(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
         }
     }

@@ -47,12 +47,10 @@ import NativeAudioSession from '../native/NativeAudioSession';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
-  route?: {params?: {pauseFromLiveActivity?: boolean}}; // Add this
 }
 
 export default function RecordingScreen({
   hideHeader = false,
-  route, // Add this
 }: RecordingScreeniOSProps) {
   const dispatch = useDispatch();
   const navigation = useNavigation();
@@ -62,7 +60,8 @@ export default function RecordingScreen({
   const {t} = useTranslation();
 
   // Add feature flag for LiveActivity
-  const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
+  const isLiveActivityEnabled =  true 
+  // const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
 
   const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
 
@@ -94,7 +93,6 @@ export default function RecordingScreen({
 
   const {email, name} = useSelector((state: RootState) => state.auth.user);
   const [paused, setPaused] = useState(false);
-  const isPausedRef = React.useRef(false);
   const showAppLogo = useSelector(
     (state: RootState) => state.settings.showAppLogo,
   );
@@ -142,9 +140,7 @@ export default function RecordingScreen({
   };
 
   const handlePauseStateChange = (newPausedState: boolean) => {
-    console.log('🔄 Setting paused state to:', newPausedState);
     setPaused(newPausedState);
-    isPausedRef.current = newPausedState;
   };
 
   const handleRecord = async () => {
@@ -372,7 +368,7 @@ export default function RecordingScreen({
   };
 
   // Add a ref to track if we just manually resumed
-  const justResumedRef = useRef(false);
+  // const justResumedRef = useRef(false);
 
   // Separate pause and resume functions for better control
   const handlePause = async () => {
@@ -415,7 +411,7 @@ export default function RecordingScreen({
       console.log(' Resuming recording...');
       handlePauseStateChange(false);
       // Set flag to prevent LiveActivity from re-pausing
-      justResumedRef.current = true;
+      // justResumedRef.current = true;
 
       try {
         animationRef.current?.play();
@@ -434,9 +430,9 @@ export default function RecordingScreen({
         console.log('✅ Recording resumed successfully');
 
         // Clear the flag after a short delay to allow normal LiveActivity interactions
-        setTimeout(() => {
-          justResumedRef.current = false;
-        }, 1000);
+        // setTimeout(() => {
+        //   justResumedRef.current = false;
+        // }, 1000);
       } catch (error) {
         console.error('❌ Error resuming recording:', error);
         Sentry.captureException(error, {
@@ -447,21 +443,14 @@ export default function RecordingScreen({
         });
         // Revert the resume state if there was an error
         handlePauseStateChange(true);
-        justResumedRef.current = false;
+        // justResumedRef.current = false;
       }
     } else {
       console.log('⚠️ Cannot resume: recording=', recording, 'paused=', paused);
     }
   };
 
-  // Update the handlePauseResume function to use the separate functions
   const handlePauseResume = async () => {
-    console.log(
-      '🔄 handlePauseResume called - recording:',
-      recording,
-      'paused:',
-      paused,
-    );
     if (recording) {
       if (paused) {
         await handleResume();
@@ -470,11 +459,6 @@ export default function RecordingScreen({
       }
     }
   };
-
-  // Add a debug effect to monitor state changes
-  useEffect(() => {
-    console.log('📊 State changed - recording:', recording, 'paused:', paused);
-  }, [recording, paused]);
 
   const checkAndRequestPermissions = async () => {
     try {
@@ -541,61 +525,31 @@ export default function RecordingScreen({
       .padStart(2, '0')}`;
   };
 
-  // Add effect to listen for Live Activity pause action - wrapped with feature flag
-  useEffect(() => {
-    if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-      // Get the native module
-      const {NativeAudioSession: TestingNativeAudioSession} = NativeModules;
-
-      // Create the event emitter instance
-      const audioSessionEmitter = new NativeEventEmitter(
-        TestingNativeAudioSession,
-      );
-
-      const handleLiveActivityPause = () => {
-        console.log('🔄 Live Activity requested pause');
-        if (recording && !paused) {
-          handlePause(); // Use the dedicated pause function instead of toggle
-        }
-      };
-
-      // Listen for the notification from native module
-      const subscription = audioSessionEmitter.addListener(
-        'pauseRecordingFromLiveActivity',
-        handleLiveActivityPause,
-      );
-
-      return () => {
-        subscription.remove();
-      };
-    }
-  }, [recording, paused, isLiveActivityEnabled]);
-
   // Handle pause from Live Activity - wrapped with feature flag
-  useEffect(() => {
-    console.log('🔍 RecordingScreen: Checking route params:', route?.params);
-    if (
-      route?.params?.pauseFromLiveActivity &&
-      recording &&
-      !paused &&
-      isLiveActivityEnabled &&
-      !justResumedRef.current // Don't pause if we just resumed
-    ) {
-      console.log('🔄 Pausing recording from Live Activity deep link');
-      handlePause(); // Use the dedicated pause function instead of toggle
+  // useEffect(() => {
+  //   console.log('🔍 RecordingScreen: Checking route params:', route?.params);
+  //   if (
+  //     route?.params?.pauseFromLiveActivity &&
+  //     recording &&
+  //     !paused &&
+  //     isLiveActivityEnabled &&
+  //     !justResumedRef.current // Don't pause if we just resumed
+  //   ) {
+  //     console.log('🔄 Pausing recording from Live Activity deep link');
+  //     handlePause(); // Use the dedicated pause function instead of toggle
 
-      // Update Live Activity to show paused state
-      if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-        const formattedTime = formatLiveActivityTime();
-        NativeAudioSession.updateLiveActivityTimer(formattedTime, false);
-      }
-    }
-  }, [
-    route?.params?.pauseFromLiveActivity,
-    recording,
-    paused,
-    isLiveActivityEnabled,
-  ]);
+  //     // Update Live Activity to show paused state
+  //     if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+  //       const formattedTime = formatLiveActivityTime();
+  //       NativeAudioSession.updateLiveActivityTimer(formattedTime, false);
+  //     }
+  //   }
+  // }, [
+  //   route?.params?.pauseFromLiveActivity,
+  //   recording,
+  //   paused,
+  //   isLiveActivityEnabled,
+  // ]);
 
   // const [appState, setAppState] = useState(AppState.currentState);
   // const [wasInterrupted, setWasInterrupted] = useState(false);
