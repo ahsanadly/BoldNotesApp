@@ -1,6 +1,6 @@
 {
   "name": "boldnotes",
-  "version": "1.7.54",
+  "version": "1.7.55",
   "private": true,
   "scripts": {
     "android": "react-native run-android",

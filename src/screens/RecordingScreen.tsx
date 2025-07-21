@@ -60,8 +60,7 @@ export default function RecordingScreen({
   const {t} = useTranslation();
 
   // Add feature flag for LiveActivity
-  const isLiveActivityEnabled =  true 
-  // const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
+  const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
 
   const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
 
