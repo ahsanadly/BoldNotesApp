@@ -62,7 +62,7 @@ export default function RecordingScreen({
   const {t} = useTranslation();
 
   // Add feature flag for LiveActivity
-  const isLiveActivityEnabled = true; //useFeatureFlag('live-activity-recording');
+  const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
 
   const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
 
@@ -84,9 +84,14 @@ export default function RecordingScreen({
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
-  const notesLanguage = useSelector(
+
+  // Get the initial language from Redux but keep it local
+  const initialNotesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
+  const [recordingLanguage, setRecordingLanguage] =
+    useState(initialNotesLanguage);
+
   const {email, name} = useSelector((state: RootState) => state.auth.user);
   const [paused, setPaused] = useState(false);
   const isPausedRef = React.useRef(false);
@@ -212,7 +217,7 @@ export default function RecordingScreen({
           audioPath: result,
           user,
           duration: totalSeconds,
-          notesLanguage,
+          notesLanguage: recordingLanguage, // Use local language state instead of Redux
           email: email ?? '',
           name: name ?? '',
           posthog,
@@ -642,6 +647,11 @@ export default function RecordingScreen({
   //   };
   // }, [appState, recording, paused, totalSeconds]);
 
+  // Handle local language change
+  const handleRecordingLanguageChange = (newLanguage: string) => {
+    setRecordingLanguage(newLanguage);
+  };
+
   return (
     <>
       {isProcessing ? (
@@ -654,6 +664,7 @@ export default function RecordingScreen({
         <View style={styles.container}>
           <Header
             title="Bold Notes - AI"
+            showCross={true}
             onBackPress={() => handleCancel()}
             backIconStyle={styles.headerBackIcon}
             backButtonStyle={styles.headerBackButton}
@@ -672,6 +683,7 @@ export default function RecordingScreen({
           <Header
             title="Bold Notes - AI"
             onBackPress={() => handleCancel()}
+            showCross={true}
             disabled={isProcessing}
             backIconStyle={styles.headerBackIcon}
             backButtonStyle={styles.headerBackButton}
@@ -703,6 +715,7 @@ export default function RecordingScreen({
             onBackPress={() => handleCancel()}
             disabled={isProcessing}
             showRightComponent={false}
+            showCross={true}
             backIconStyle={styles.headerBackIcon}
             backButtonStyle={styles.headerBackButton}
             middleContent={<LogoHeader showLogo={showAppLogo} />}
@@ -749,7 +762,10 @@ export default function RecordingScreen({
               </TouchableOpacity>
             </View>
           ) : (
-            <RecordingSettingsBar />
+            <RecordingSettingsBar
+              currentLanguage={recordingLanguage}
+              onLanguageChange={handleRecordingLanguageChange}
+            />
           )}
         </View>
       )}

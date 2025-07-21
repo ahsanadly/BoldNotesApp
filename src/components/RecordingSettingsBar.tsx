@@ -8,9 +8,6 @@ import {
   Image,
 } from 'react-native';
 import SettingItem from './SettingItem'; // Adjust path as needed
-import {useSelector, useDispatch} from 'react-redux';
-import {RootState} from '../store';
-import {setShowAppLogo, setNotesLanguage} from '../store/slices/settingsSlice';
 import {FONTS} from '../constants/fonts';
 import TranscriptionIcon from '../assets/Icons/Transcript.png';
 import AppLogoIcon from '../assets/Icons/LogoOption.png';
@@ -22,14 +19,19 @@ import transcriptionIcon from '../assets/Settings/transcription.png';
 import logoIcon from '../assets/Settings/logo.png';
 import {theme} from '../constants/THEME';
 
-const RecordingSettingsBar = () => {
+interface RecordingSettingsBarProps {
+  currentLanguage: string;
+  onLanguageChange: (language: string) => void;
+}
+
+const RecordingSettingsBar = ({
+  currentLanguage,
+  onLanguageChange,
+}: RecordingSettingsBarProps) => {
   const [expanded, setExpanded] = useState(false);
-  const {notesLanguage, showAppLogo} = useSelector(
-    (state: RootState) => state.settings,
-  );
   const [isNotesLanguageModalVisible, setIsNotesLanguageModalVisible] =
     useState(false);
-  const dispatch = useDispatch();
+
   const handleNotesLanguageChange = (newLanguage: string) => {
     try {
       // Track notes language change
@@ -38,12 +40,12 @@ const RecordingSettingsBar = () => {
         message: 'Notes language changed',
         level: 'info',
         data: {
-          oldLanguage: notesLanguage,
+          oldLanguage: currentLanguage,
           newLanguage,
         },
       });
 
-      dispatch(setNotesLanguage(newLanguage));
+      onLanguageChange(newLanguage);
     } catch (error) {
       console.error('Error changing notes language:', error);
       Sentry.captureException(error, {
@@ -52,7 +54,7 @@ const RecordingSettingsBar = () => {
           action: 'change-notes-language',
         },
         extra: {
-          oldLanguage: notesLanguage,
+          oldLanguage: currentLanguage,
           newLanguage,
         },
       });
@@ -68,7 +70,7 @@ const RecordingSettingsBar = () => {
           style={styles.languageContainer}
           onPress={() => setExpanded(true)}>
           <Text style={styles.language}>
-            {getCurrentLanguageName(notesLanguage)}
+            {getCurrentLanguageName(currentLanguage)}
           </Text>
           <Image source={ArrowUpdown} style={styles.arrowUpdown} />
         </TouchableOpacity>
@@ -86,51 +88,29 @@ const RecordingSettingsBar = () => {
             style={styles.languageContainer}
             onPress={() => setExpanded(false)}>
             <Text style={styles.language}>
-              {getCurrentLanguageName(notesLanguage)}
+              {getCurrentLanguageName(currentLanguage)}
             </Text>
             <Image source={ArrowUpdown} style={styles.arrowUpdown} />
           </TouchableOpacity>
         </View>
 
         <View style={styles.expandedContent}>
-          {/* <TouchableOpacity
-            style={styles.collapseButton}
-            onPress={() => setExpanded(false)}
-            activeOpacity={0.7}>
-            <MaterialIcons name="keyboard-arrow-up" size={24} color="#0A1A2A" />
-          </TouchableOpacity> */}
           <View style={styles.settingsItemContainer}>
             <View>
               <SettingItem
                 icon={transcriptionIcon}
                 label="Transcription"
-                value={getCurrentLanguageName(notesLanguage)}
+                value={getCurrentLanguageName(currentLanguage)}
                 onPress={() => {
                   setIsNotesLanguageModalVisible(true);
                 }}
               />
-              {/* <View style={styles.divider} />
-
-              <SettingItem
-                image={AppLogoIcon}
-                label="Show app logo while recording"
-                icon={logoIcon}
-                rightContent={
-                  <Switch
-                    trackColor={{false: '#B7B7BA', true: theme.colors.primary}}
-                    value={showAppLogo}
-                    onValueChange={value => {
-                      dispatch(setShowAppLogo(value));
-                    }}
-                  />
-                }
-              /> */}
             </View>
           </View>
         </View>
         <LanguageSelector
           onSelectLanguage={handleNotesLanguageChange}
-          currentLanguage={notesLanguage}
+          currentLanguage={currentLanguage}
           isModalVisible={isNotesLanguageModalVisible}
           onCloseModal={() => setIsNotesLanguageModalVisible(false)}
           isAppLanguage={false}

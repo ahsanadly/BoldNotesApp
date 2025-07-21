@@ -12,6 +12,7 @@ import {
 import {FONTS} from '../../constants/fonts';
 import ShareIcon from '../../assets/Icons/Share.png';
 import BackIcon from '../../assets/Icons/ChevronBack.png';
+import CrossIcon from '../../assets/Icons/Cross.png';
 
 interface HeaderProps {
   title: string;
@@ -27,6 +28,7 @@ interface HeaderProps {
   backIcon?: any; // For custom back icon
   showRightComponent?: boolean;
   middleContent?: React.ReactNode;
+  showCross?: boolean;
 }
 
 const Header: React.FC<HeaderProps> = ({
@@ -42,6 +44,7 @@ const Header: React.FC<HeaderProps> = ({
   showBackButton = true,
   showRightComponent = false,
   middleContent,
+  showCross = false,
 }) => {
   return (
     <View style={[styles.header, containerStyle]}>
@@ -51,7 +54,11 @@ const Header: React.FC<HeaderProps> = ({
             onPress={onBackPress}
             style={[styles.backButton, backButtonStyle]}
             disabled={disabled}>
-            <Image source={BackIcon} style={styles.backIcon} />
+            {showCross ? (
+              <Image source={CrossIcon} style={styles.crossButton} />
+            ) : (
+              <Image source={BackIcon} style={styles.backIcon} />
+            )}
           </TouchableOpacity>
         ) : (
           <View style={styles.headerSpacer} />
@@ -128,6 +135,14 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     width: 40,
     height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  crossButton: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+
+    width: 10,
+    height: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
