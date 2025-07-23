@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,9 +9,9 @@ import {
   Alert,
   Linking,
 } from 'react-native';
-import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {theme} from '../constants/THEME';
-import {supabase} from '../lib/supabase';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { theme } from '../constants/THEME';
+import { supabase } from '../lib/supabase';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
 
@@ -25,11 +25,11 @@ type ValidationErrors = {
   general?: string;
 };
 
-export default function NewPasswordScreen({navigation, route}: Props) {
+export default function NewPasswordScreen({ navigation, route }: Props) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
-  const {access_token, refresh_token} = route.params || {};
+  const { access_token, refresh_token } = route.params || {};
 
   // useEffect(() => {
   //   const setInitialSession = async () => {
@@ -78,7 +78,7 @@ export default function NewPasswordScreen({navigation, route}: Props) {
         level: 'info',
       });
 
-      const {access_token, refresh_token} = route.params || {};
+      const { access_token, refresh_token } = route.params || {};
 
       if (!access_token || !refresh_token) {
         throw new Error(
@@ -87,7 +87,7 @@ export default function NewPasswordScreen({navigation, route}: Props) {
       }
 
       // ✅ Step 1: Set session BEFORE updating password
-      const {error: sessionError} = await supabase.auth.setSession({
+      const { error: sessionError } = await supabase.auth.setSession({
         access_token,
         refresh_token,
       });
@@ -97,7 +97,7 @@ export default function NewPasswordScreen({navigation, route}: Props) {
       }
 
       // ✅ Step 2: Update the password
-      const {error: updateError} = await supabase.auth.updateUser({
+      const { error: updateError } = await supabase.auth.updateUser({
         password,
       });
 
@@ -131,7 +131,7 @@ export default function NewPasswordScreen({navigation, route}: Props) {
   const handlePasswordChange = (text: string) => {
     setPassword(text);
     if (errors.password) {
-      setErrors(prev => ({...prev, password: undefined}));
+      setErrors(prev => ({ ...prev, password: undefined }));
     }
   };
 

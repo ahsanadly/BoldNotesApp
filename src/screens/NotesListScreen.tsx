@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useEffect, useState, useMemo, useCallback} from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -17,45 +17,45 @@ import {
   Keyboard,
   TouchableWithoutFeedback,
 } from 'react-native';
-import {useFocusEffect, useNavigation} from '@react-navigation/native';
-import {useSelector, useDispatch} from 'react-redux';
-import {theme} from '../constants/THEME';
-import {RootState} from '../store';
-import {Note, setNotes, setTotalNotes} from '../store/slices/notesSlice';
-import {removeLocalNote} from '../store/slices/localNotesSlice';
-import {checkAuthStatus, supabase} from '../lib/supabase';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useSelector, useDispatch } from 'react-redux';
+import { theme } from '../constants/THEME';
+import { RootState } from '../store';
+import { Note, setNotes, setTotalNotes } from '../store/slices/notesSlice';
+import { removeLocalNote } from '../store/slices/localNotesSlice';
+import { checkAuthStatus, supabase } from '../lib/supabase';
 import moment from 'moment';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {usePostHog} from 'posthog-react-native';
-import {FONTS} from '../constants/fonts';
+import { usePostHog } from 'posthog-react-native';
+import { FONTS } from '../constants/fonts';
 import ProfileIcon from '../assets/Icons/Person.png';
 import SearchIcon from '../assets/Icons/Search.png';
 import NoRecordings from '../assets/Placeholders/NoRecordings.png';
 import Screen from '../components/Screen';
 import SwipeableNoteCard from '../components/NoteCard';
-import {useShareNote} from '../hooks/useShareNote';
+import { useShareNote } from '../hooks/useShareNote';
 import ShareNoteModal from '../components/ShareNoteModal';
-import {useSubscription} from '../hooks/useSubscription';
+import { useSubscription } from '../hooks/useSubscription';
 import Superwall from '@superwall/react-native-superwall';
 import * as Sentry from '@sentry/react-native';
-import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
-import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import { checkNoteCount, incrementNoteCount } from '../lib/notes.counthelper';
+import { useMarketingServiceHooks } from '../lib/useMarketingServiceHooks';
 import RNFS from 'react-native-fs';
-import {decode} from 'base64-arraybuffer';
-import {generateSummary} from '../utils/generateGeminiSummary';
-import {transcribeText} from '../utils/transcriptionGenerator';
-import {addNote} from '../store/slices/notesSlice';
+import { decode } from 'base64-arraybuffer';
+import { generateSummary } from '../utils/generateGeminiSummary';
+import { transcribeText } from '../utils/transcriptionGenerator';
+import { addNote } from '../store/slices/notesSlice';
 import messaging from '@react-native-firebase/messaging';
-import {CustomerIO} from 'customerio-reactnative';
-import {setFolders} from '../store/slices/foldersSlice';
+import { CustomerIO } from 'customerio-reactnative';
+import { setFolders } from '../store/slices/foldersSlice';
 import SwipeableFolderCard from '../components/SwipeableFolderCard';
-import {useTranslation} from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import StartRecordingButtons from '../components/StartRecordingButtons';
 import LogoHeader from '../components/Header/LogoHeader';
 import SortIcon from '../assets/Icons/Sort.png';
 import FloatingActionButtons from '../components/FloatingActionButtons';
 import SortModal from '../components/SortModal';
-import {handleResyncNote} from '../utils/resyncNote';
+import { handleResyncNote } from '../utils/resyncNote';
 
 type SortOption = 'newest' | 'oldest' | 'az' | 'za';
 
@@ -70,7 +70,7 @@ const EmptyStateComponent = ({
   totalRecordingsCreated: number;
   searchQuery: string;
 }) => {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   if (localNotes.length > 0) {
     return null;
   }
@@ -120,7 +120,7 @@ export default function NotesListScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const {isSubscribed, refresh: refreshSubscription} = useSubscription();
+  const { isSubscribed, refresh: refreshSubscription } = useSubscription();
   const posthog = usePostHog();
   const [loadingRecording, setLoadingRecording] = useState(false);
   const {
@@ -138,7 +138,7 @@ export default function NotesListScreen() {
     shareURL,
   } = useShareNote();
   const [totalRecordingsCreated, setTotalRecordingsCreated] = useState(0);
-  const {trackEvent} = useMarketingServiceHooks();
+  const { trackEvent } = useMarketingServiceHooks();
   const localNotes = useSelector((state: RootState) => state.localNotes.notes);
   const [resyncingNoteId, setResyncingNoteId] = useState<string | null>(null);
   const notesLanguage = useSelector(
@@ -148,16 +148,16 @@ export default function NotesListScreen() {
   const folders = useSelector((state: RootState) => state.folders.folders);
   const [isSortModalVisible, setIsSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('newest');
-  const {t} = useTranslation();
+  const { t } = useTranslation();
 
   const fetchFolders = useCallback(async () => {
     try {
       // Fetch folders and note counts
-      const {data, error} = await supabase
+      const { data, error } = await supabase
         .from('folders')
         .select('*, folder_notes(count)')
         .eq('user_id', user?.id)
-        .order('created_at', {ascending: false});
+        .order('created_at', { ascending: false });
       if (error) {
         throw error;
       }
@@ -175,7 +175,7 @@ export default function NotesListScreen() {
   }, [user, dispatch]);
 
   const checkForPushNotifications = async () => {
-    var options = {ios: {sound: true, badge: true}};
+    var options = { ios: { sound: true, badge: true } };
     CustomerIO.pushMessaging
       .showPromptForPushNotifications(options)
       .then(async status => {
@@ -243,13 +243,13 @@ export default function NotesListScreen() {
               category: 'notes',
               message: 'Note deletion initiated',
               level: 'info',
-              data: {noteId},
+              data: { noteId },
             });
 
             const updatedNotes = notes.filter(note => note.id !== noteId);
             dispatch(setNotes(updatedNotes));
 
-            const {error: noteError} = await supabase
+            const { error: noteError } = await supabase
               .from('notes')
               .delete()
               .eq('id', noteId);
@@ -258,7 +258,7 @@ export default function NotesListScreen() {
               throw noteError;
             }
 
-            const {error: storageError} = await supabase.storage
+            const { error: storageError } = await supabase.storage
               .from('recordings')
               .remove([`${noteId}.m4a`]);
 
@@ -271,7 +271,7 @@ export default function NotesListScreen() {
               category: 'notes',
               message: 'Note deleted successfully',
               level: 'info',
-              data: {noteId},
+              data: { noteId },
             });
           } catch (error) {
             console.error('Error deleting note:', error);
@@ -313,7 +313,7 @@ export default function NotesListScreen() {
           onPress={() => {
             handleResyncNoteWrapper(item);
           }}
-          onShare={() => {}} // Empty function as we don't need share for local notes
+          onShare={() => { }} // Empty function as we don't need share for local notes
           onDelete={() => deleteLocalNote(item.id)}
           isLoading={resyncingNoteId === item.id}
         />
@@ -329,7 +329,7 @@ export default function NotesListScreen() {
         }
         folderName={item?.folder_name}
         // @ts-ignore
-        onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
+        onPress={() => navigation.navigate('NoteView', { noteId: item.id })}
         onShare={() => {
           console.log(item);
           openShareModal({
@@ -350,7 +350,7 @@ export default function NotesListScreen() {
       const session = await checkAuthStatus();
 
       // Fetch notes with folder information
-      const {data, error} = await supabase
+      const { data, error } = await supabase
         .from('notes')
         .select(
           `
@@ -365,7 +365,7 @@ export default function NotesListScreen() {
         `,
         )
         .eq('user_id', session?.user.id)
-        .order('created_at', {ascending: false});
+        .order('created_at', { ascending: false });
 
       if (error) {
         throw error;
@@ -411,7 +411,7 @@ export default function NotesListScreen() {
         category: 'user',
         message: 'Fetching total recordings count',
         level: 'info',
-        data: {userId: user?.id},
+        data: { userId: user?.id },
       });
       const totalCount = await checkNoteCount(user?.id);
       dispatch(setTotalNotes(totalCount));
@@ -599,7 +599,7 @@ export default function NotesListScreen() {
 
   const handleDeleteFolder = async (folderId: string) => {
     Alert.alert(t('delete_collection'), t('delete_collection_description'), [
-      {text: t('cancel'), style: 'cancel'},
+      { text: t('cancel'), style: 'cancel' },
       {
         text: t('delete'),
         style: 'destructive',
@@ -613,10 +613,10 @@ export default function NotesListScreen() {
 
   // Add the sort options array
   const sortOptions = [
-    {label: t('newest_to_oldest'), value: 'newest'},
-    {label: t('oldest_to_newest'), value: 'oldest'},
-    {label: t('a_to_z'), value: 'az'},
-    {label: t('z_to_a'), value: 'za'},
+    { label: t('newest_to_oldest'), value: 'newest' },
+    { label: t('oldest_to_newest'), value: 'oldest' },
+    { label: t('a_to_z'), value: 'az' },
+    { label: t('z_to_a'), value: 'za' },
   ];
 
   // Enhanced keyboard dismiss handler
@@ -815,20 +815,20 @@ export default function NotesListScreen() {
               <ActivityIndicator size="large" color={theme.colors.primary} />
             </View>
           ) : (
-            <View style={{flex: 1}}>
+            <View style={{ flex: 1 }}>
               <FlatList
                 data={
                   activeView === 'all'
                     ? ([
-                        ...localNotes.map(note => ({...note, isLocal: true})),
-                        ...getSortedNotes(),
-                      ] as any[])
+                      ...localNotes.map(note => ({ ...note, isLocal: true })),
+                      ...getSortedNotes(),
+                    ] as any[])
                     : folders
                 }
-                renderItem={({item}) =>
+                renderItem={({ item }) =>
                   activeView === 'all' ? (
                     // @ts-ignore
-                    renderItem({item, isLocalNote: item.isLocal})
+                    renderItem({ item, isLocalNote: item.isLocal })
                   ) : (
                     <SwipeableFolderCard
                       folder={item}
@@ -846,7 +846,7 @@ export default function NotesListScreen() {
                 keyExtractor={item =>
                   activeView === 'all'
                     ? // @ts-ignore
-                      item.isLocal
+                    item.isLocal
                       ? `local-${item.id}`
                       : item.id
                     : item.id
@@ -928,7 +928,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 40,
     borderBottomRightRadius: 40,
     shadowColor: '#000',
-    shadowOffset: {width: 0, height: 2},
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
   },
   settingsIcon: {
@@ -1176,7 +1176,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 24,
     shadowColor: '#000',
-    shadowOffset: {width: 0, height: 2},
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 3,

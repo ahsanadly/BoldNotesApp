@@ -1,10 +1,10 @@
-import React, {useEffect} from 'react';
-import {View, StyleSheet, Platform} from 'react-native';
-import {useSelector, useDispatch} from 'react-redux';
-import {usePostHog} from 'posthog-react-native';
+import React, { useEffect } from 'react';
+import { View, StyleSheet, Platform } from 'react-native';
+import { useSelector, useDispatch } from 'react-redux';
+import { usePostHog } from 'posthog-react-native';
 import IntroSlider from '../components/IntroSlider';
-import {setAppInstalled} from '../store/slices/settingsSlice';
-import {RootState} from '../store';
+import { setAppInstalled } from '../store/slices/settingsSlice';
+import { RootState } from '../store';
 
 const IntroScreen = () => {
   const posthog = usePostHog();

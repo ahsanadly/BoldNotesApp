@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useState, useEffect, useMemo} from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -14,42 +14,42 @@ import {
   KeyboardAvoidingView,
   Linking,
 } from 'react-native';
-import {useSelector, useDispatch} from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import {
   useRoute,
   useNavigation,
   NavigationProp,
   ParamListBase,
 } from '@react-navigation/native';
-import type {RouteProp} from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import Markdown from 'react-native-markdown-display';
-import {theme} from '../constants/THEME';
-import type {RootState} from '../store';
+import { theme } from '../constants/THEME';
+import type { RootState } from '../store';
 import Header from '../components/Header';
-import {FONTS} from '../constants/fonts';
+import { FONTS } from '../constants/fonts';
 import Screen from '../components/Screen';
-import {supabase} from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import AudioPlayer from '../components/AudioPlayer';
 import ShareNoteModal from '../components/ShareNoteModal';
-import {useShareNote} from '../hooks/useShareNote';
+import { useShareNote } from '../hooks/useShareNote';
 import * as Sentry from '@sentry/react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {setFolders} from '../store/slices/foldersSlice';
+import { setFolders } from '../store/slices/foldersSlice';
 import Modal from 'react-native-modal';
 import Toast from 'react-native-toast-message';
-import AIChat, {Message} from '../components/AIChat';
-import {askGeminiAboutNote} from '../utils/geminiChat';
-import {useTranslation} from 'react-i18next';
+import AIChat, { Message } from '../components/AIChat';
+import { askGeminiAboutNote } from '../utils/geminiChat';
+import { useTranslation } from 'react-i18next';
 import LogoHeader from '../components/Header/LogoHeader';
 import ShareIcon from '../assets/Icons/Share.png';
-import {Note, setNotes} from '../store/slices/notesSlice';
+import { Note, setNotes } from '../store/slices/notesSlice';
 import SaveIcon from '../assets/Icons/SaveIcon.png';
 import SaveSmallIcon from '../assets/Icons/SaveSmall.png';
-import {requestReview} from '../native/StoreReviewModule';
-import {formatMarkdownHeadings} from '../lib/markdown.helper';
-import {generateSummary} from '../utils/generateGeminiSummary';
+import { requestReview } from '../native/StoreReviewModule';
+import { formatMarkdownHeadings } from '../lib/markdown.helper';
+import { generateSummary } from '../utils/generateGeminiSummary';
 import DotsIcon from '../assets/Icons/Menu.png';
 
 const APP_STORE_ID = '6745902872';
@@ -58,7 +58,7 @@ import CheckIcon from '../assets/Icons/Check.png';
 import PlusIcon from '../assets/Icons/Plus.png';
 
 type RootStackParamList = {
-  NoteView: {noteId: string};
+  NoteView: { noteId: string };
 };
 
 type NoteViewScreenRouteProp = RouteProp<RootStackParamList, 'NoteView'>;
@@ -86,7 +86,7 @@ const TabContent = ({
   setShowReviewModal: (showReviewModal: boolean) => void;
   setShowAddToFolderAlert: (showAddToFolderAlert: boolean) => void;
 }) => {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const user = useSelector((state: RootState) => state.auth.user);
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
   const [isRegeneratingSummary, setIsRegeneratingSummary] = useState(false);
@@ -124,7 +124,7 @@ const TabContent = ({
               <View
                 style={[
                   styles.speakerAvatar,
-                  {backgroundColor: speakerColors[segment.speaker]},
+                  { backgroundColor: speakerColors[segment.speaker] },
                 ]}>
                 <Text style={styles.speakerInitial}>
                   {segment.speaker.charAt(0)}
@@ -155,7 +155,7 @@ const TabContent = ({
       };
 
       // Save user message to Supabase
-      const {error: userMessageError} = await supabase
+      const { error: userMessageError } = await supabase
         .from('chat_messages')
         .insert({
           note_id: currentNote.id,
@@ -176,10 +176,10 @@ const TabContent = ({
         transcript: currentNote?.transcript
           ? Array.isArray(currentNote.transcript)
             ? currentNote.transcript
-                .map(
-                  seg => `${seg.speaker ? seg.speaker + ': ' : ''}${seg.text}`,
-                )
-                .join('\n')
+              .map(
+                seg => `${seg.speaker ? seg.speaker + ': ' : ''}${seg.text}`,
+              )
+              .join('\n')
             : currentNote.transcript
           : currentNote?.text,
         question: message,
@@ -193,7 +193,7 @@ const TabContent = ({
       };
 
       // Save AI message to Supabase
-      const {error: aiMessageError} = await supabase
+      const { error: aiMessageError } = await supabase
         .from('chat_messages')
         .insert({
           note_id: currentNote.id,
@@ -332,7 +332,7 @@ const TabContent = ({
       }
 
       // Update the note in Supabase
-      const {error: updateError} = await supabase
+      const { error: updateError } = await supabase
         .from('notes')
         .update({
           summary: summaryResult.markdown,
@@ -389,7 +389,7 @@ const TabContent = ({
 
     try {
       // Delete all chat messages from Supabase
-      const {error} = await supabase
+      const { error } = await supabase
         .from('chat_messages')
         .delete()
         .eq('note_id', currentNote.id)
@@ -484,14 +484,14 @@ const TabContent = ({
               <Text style={styles.feedbackPrompt}>How did we do?</Text>
               <View style={styles.feedbackButtons}>
                 <TouchableOpacity
-                  style={[styles.feedbackButton, {borderColor: '#FF3B30'}]}
+                  style={[styles.feedbackButton, { borderColor: '#FF3B30' }]}
                   onPress={() => setShowFeedbackModal(true)}>
                   <MaterialIcon name="thumb-down" size={28} color="#FF3B30" />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[
                     styles.feedbackButton,
-                    {borderColor: '#4CD964', marginLeft: 12},
+                    { borderColor: '#4CD964', marginLeft: 12 },
                     isSavingFeedback && styles.feedbackButtonDisabled,
                   ]}
                   onPress={async () => {
@@ -503,7 +503,7 @@ const TabContent = ({
                         await hasGivenSatisfiedFeedback(user?.id);
 
                       // Record positive feedback
-                      const {error} = await supabase.from('feedback').insert({
+                      const { error } = await supabase.from('feedback').insert({
                         user_id: user?.id,
                         note_id: currentNote?.id,
                         feedback_text: 'Satisfied',
@@ -615,7 +615,7 @@ const openAppStoreReview = async () => {
 // Add this function before the NoteViewScreen component
 const hasGivenSatisfiedFeedback = async (userId: string): Promise<boolean> => {
   try {
-    const {data, error} = await supabase
+    const { data, error } = await supabase
       .from('feedback')
       .select('id')
       .eq('user_id', userId)
@@ -660,7 +660,7 @@ export default function NoteViewScreen() {
   const [showMenu, setShowMenu] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isChatLoading, setIsChatLoading] = useState(false);
-  const {t} = useTranslation();
+  const { t } = useTranslation();
 
   const {
     isModalVisible,
@@ -798,11 +798,11 @@ export default function NoteViewScreen() {
   };
 
   const fetchFolders = async () => {
-    const {data, error} = await supabase
+    const { data, error } = await supabase
       .from('folders')
       .select('*')
       .eq('user_id', user?.id)
-      .order('created_at', {ascending: false});
+      .order('created_at', { ascending: false });
     if (!error && data) {
       dispatch(setFolders(data));
     }
@@ -814,7 +814,7 @@ export default function NoteViewScreen() {
       setIsFolderStatusLoading(false);
       return;
     }
-    const {data, error} = await supabase
+    const { data, error } = await supabase
       .from('folder_notes')
       .select('folder_id')
       .eq('note_id', currentNote.id);
@@ -846,7 +846,7 @@ export default function NoteViewScreen() {
     if (!newFolderName.trim()) {
       return;
     }
-    const {data, error} = await supabase
+    const { data, error } = await supabase
       .from('folders')
       .insert({
         name: newFolderName.trim(),
@@ -879,11 +879,11 @@ export default function NoteViewScreen() {
     if (!currentNote?.id) return;
 
     try {
-      const {data, error} = await supabase
+      const { data, error } = await supabase
         .from('chat_messages')
         .select('*')
         .eq('note_id', currentNote.id)
-        .order('timestamp', {ascending: true});
+        .order('timestamp', { ascending: true });
 
       if (error) throw error;
 
@@ -929,15 +929,15 @@ export default function NoteViewScreen() {
     if (!newTitle.trim() || !currentNote?.id) return;
 
     try {
-      const {error} = await supabase
+      const { error } = await supabase
         .from('notes')
-        .update({title: newTitle.trim()})
+        .update({ title: newTitle.trim() })
         .eq('id', currentNote.id);
 
       if (error) throw error;
 
       // Update local state
-      const updatedNote = {...currentNote, title: newTitle.trim()};
+      const updatedNote = { ...currentNote, title: newTitle.trim() };
       const updatedNotes = notes.map(note =>
         note.id === currentNote.id ? updatedNote : note,
       );
@@ -1020,7 +1020,7 @@ export default function NoteViewScreen() {
               },
             });
 
-            const {error: noteError} = await supabase
+            const { error: noteError } = await supabase
               .from('notes')
               .delete()
               .eq('id', currentNote.id);
@@ -1029,7 +1029,7 @@ export default function NoteViewScreen() {
               throw noteError;
             }
 
-            const {error: storageError} = await supabase.storage
+            const { error: storageError } = await supabase.storage
               .from('recordings')
               .remove([`${currentNote.id}.m4a`]);
 
@@ -1069,7 +1069,7 @@ export default function NoteViewScreen() {
 
     setIsLoadingFeedback(true);
     try {
-      const {error} = await supabase.from('feedback').insert({
+      const { error } = await supabase.from('feedback').insert({
         user_id: user?.id,
         note_id: currentNote?.id,
         feedback_text: feedbackText.trim(),
@@ -1109,7 +1109,7 @@ export default function NoteViewScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{flex: 1}}
+      style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen style={styles.container}>
         <View style={styles.mainHeaderContainer}>
@@ -1219,12 +1219,12 @@ export default function NoteViewScreen() {
 
         <View style={styles.tabContainer}>
           {[
-            {name: t('summary'), key: 'summary'},
+            { name: t('summary'), key: 'summary' },
             {
               name: t('transcript'),
               key: 'transcript',
             },
-            {name: t('chat'), key: 'chat'},
+            { name: t('chat'), key: 'chat' },
           ].map(tab =>
             tab ? (
               <TouchableOpacity
@@ -1249,7 +1249,7 @@ export default function NoteViewScreen() {
         <View
           style={[
             styles.contentContainerFixed,
-            {marginBottom: activeTab !== 'chat' ? 16 : 0},
+            { marginBottom: activeTab !== 'chat' ? 16 : 0 },
           ]}>
           <TabContent
             activeTab={activeTab}
@@ -1493,7 +1493,7 @@ export default function NoteViewScreen() {
           avoidKeyboard={true}>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={{flex: 1}}>
+            style={{ flex: 1 }}>
             <TouchableOpacity
               onPress={() => {
                 setShowFeedbackModal(false);
@@ -1613,7 +1613,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
     shadowColor: '#000',
-    shadowOffset: {width: 0, height: 1},
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
     elevation: 2,
@@ -1698,7 +1698,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF',
     borderRadius: 24,
     shadowColor: '#000',
-    shadowOffset: {width: 0, height: 2},
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 6,
     elevation: 2,

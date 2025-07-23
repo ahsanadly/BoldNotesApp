@@ -1,4 +1,4 @@
-import React, {useState, useRef, useEffect, useCallback, useMemo} from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,24 +13,24 @@ import FirstImage from '../assets/Intro/Intro1.png';
 import SecondImage from '../assets/Intro/Intro2.png';
 import ThirdImage from '../assets/Intro/Intro3.png';
 import FourthImage from '../assets/Intro/Intro4.png';
-import {theme} from '../constants/THEME';
+import { theme } from '../constants/THEME';
 import SocialLoginButtons from './SocialLoginButtons';
-import {supabase} from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import {
   useNavigation,
   NavigationProp,
   ParamListBase,
 } from '@react-navigation/native';
-import {useDispatch} from 'react-redux';
-import {setUser} from '../store/slices/authSlice';
-import {appleAuth} from '@invertase/react-native-apple-authentication';
-import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import { useDispatch } from 'react-redux';
+import { setUser } from '../store/slices/authSlice';
+import { appleAuth } from '@invertase/react-native-apple-authentication';
+import { useMarketingServiceHooks } from '../lib/useMarketingServiceHooks';
 import * as Sentry from '@sentry/react-native';
-import {authorize} from 'react-native-app-auth';
+import { authorize } from 'react-native-app-auth';
 import * as RNLocalize from 'react-native-localize';
-import {useFeatureFlag, usePostHog} from 'posthog-react-native';
+import { useFeatureFlag, usePostHog } from 'posthog-react-native';
 import Logo from '../assets/Logo/Logo.png';
-import {FONTS} from '../constants/fonts';
+import { FONTS } from '../constants/fonts';
 
 // Memoize slider data to prevent recreation
 const sliderData = [
@@ -61,7 +61,7 @@ const sliderData = [
 ];
 
 const PaginationItem = React.memo(
-  ({index, activeIndex}: {index: number; activeIndex: number}) => {
+  ({ index, activeIndex }: { index: number; activeIndex: number }) => {
     return (
       <View
         style={[
@@ -83,14 +83,14 @@ const config = {
 };
 
 const IntroSlider = () => {
-  const {width: screenWidth, height: screenHeight} = Dimensions.get('window');
+  const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
   const [activeIndex, setActiveIndex] = useState(0);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [appleLoading, setAppleLoading] = useState(false);
   const [carouselReady, setCarouselReady] = useState(false);
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const dispatch = useDispatch();
-  const {identifyUser} = useMarketingServiceHooks();
+  const { identifyUser } = useMarketingServiceHooks();
   const carouselRef = useRef<any>(null);
   const posthog = usePostHog();
   const dimensionsListenerRef = useRef<any>(null);
@@ -152,8 +152,8 @@ const IntroSlider = () => {
         provider: 'google',
       });
       const authState = await authorize(config);
-      const {idToken} = authState;
-      const {data, error} = await supabase.auth.signInWithIdToken({
+      const { idToken } = authState;
+      const { data, error } = await supabase.auth.signInWithIdToken({
         provider: 'google',
         token: idToken,
       });
@@ -230,9 +230,9 @@ const IntroSlider = () => {
           console.log('User cancelled Apple Sign In');
           return;
         }
-        const {identityToken, nonce} = appleAuthRequestResponse;
+        const { identityToken, nonce } = appleAuthRequestResponse;
         if (identityToken) {
-          const {data, error} = await supabase.auth.signInWithIdToken({
+          const { data, error } = await supabase.auth.signInWithIdToken({
             provider: 'apple',
             token: identityToken,
             nonce: nonce,
@@ -303,16 +303,16 @@ const IntroSlider = () => {
 
   // Memoize render item to prevent recreation
   const renderItem = useCallback(
-    ({item, index}: {item: any; index: number}) => {
+    ({ item, index }: { item: any; index: number }) => {
       return (
         <View style={styles.slide}>
           <Image
             source={item.image}
             style={[styles.image]}
             resizeMode="contain"
-            // Remove onLoad callback to prevent excessive re-renders
+          // Remove onLoad callback to prevent excessive re-renders
           />
-          <View style={[styles.textContainer, {marginTop: 20}]}>
+          <View style={[styles.textContainer, { marginTop: 20 }]}>
             <Text style={styles.title}>{item.title}</Text>
             <Text style={styles.description}>{item.description}</Text>
           </View>
@@ -347,7 +347,7 @@ const IntroSlider = () => {
             parallaxScrollingOffset: 50,
           }}
           onSnapToItem={setActiveIndex}
-          style={[styles.carousel, {width: dimensions.width}]}
+          style={[styles.carousel, { width: dimensions.width }]}
           enabled={true}
           panGestureHandlerProps={{
             activeOffsetX: [-10, 10],

@@ -1,8 +1,10 @@
 import React from 'react';
-import {View, StyleSheet, StatusBar, ViewProps} from 'react-native';
+import { View, StyleSheet, StatusBar, ViewProps } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 // import RevenueCatUI from 'react-native-purchases-ui';
 import Toast from 'react-native-toast-message';
+import { POSTHOG_API_KEY, POSTHOG_HOST } from '../constants/API_KEYS';
+import { PostHogProvider } from 'posthog-react-native';
 
 interface ScreenProps extends ViewProps {
   children: React.ReactNode;
@@ -10,7 +12,7 @@ interface ScreenProps extends ViewProps {
   useGradient?: boolean; // Set to false if you don't want the gradient
 }
 
-const Screen: React.FC<ScreenProps> = ({children, style, ...props}) => {
+const Screen: React.FC<ScreenProps> = ({ children, style, ...props }) => {
   const Container = View;
 
   return (

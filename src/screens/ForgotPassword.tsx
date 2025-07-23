@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,12 +7,12 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
-import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {theme} from '../constants/THEME';
-import {supabase} from '../lib/supabase';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { theme } from '../constants/THEME';
+import { supabase } from '../lib/supabase';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
-import {useTranslation} from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -23,11 +23,11 @@ type ValidationErrors = {
   general?: string;
 };
 
-export default function ForgotPasswordScreen({navigation}: Props) {
+export default function ForgotPasswordScreen({ navigation }: Props) {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
 
@@ -60,7 +60,7 @@ export default function ForgotPasswordScreen({navigation}: Props) {
         },
       });
 
-      const {error} = await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: 'com.boldnotes.app://reset-password/new-password',
       });
 
@@ -104,7 +104,7 @@ export default function ForgotPasswordScreen({navigation}: Props) {
   const handleEmailChange = (text: string) => {
     setEmail(text);
     if (errors.email) {
-      setErrors(prev => ({...prev, email: undefined}));
+      setErrors(prev => ({ ...prev, email: undefined }));
     }
   };
 

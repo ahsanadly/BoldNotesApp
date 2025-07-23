@@ -1,4 +1,4 @@
-import React, {useCallback, useState} from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -13,21 +13,21 @@ import {
   useFocusEffect,
 } from '@react-navigation/native';
 import Header from '../components/Header';
-import {supabase} from '../lib/supabase';
-import {theme} from '../constants/THEME';
-import {FONTS} from '../constants/fonts';
+import { supabase } from '../lib/supabase';
+import { theme } from '../constants/THEME';
+import { FONTS } from '../constants/fonts';
 import SwipeableNoteCard from '../components/NoteCard';
 import Screen from '../components/Screen';
 import moment from 'moment';
-import {useShareNote} from '../hooks/useShareNote';
+import { useShareNote } from '../hooks/useShareNote';
 import ShareNoteModal from '../components/ShareNoteModal';
-import {Note} from '../store/slices/notesSlice';
-import {Collection} from '../store/slices/foldersSlice';
+import { Note } from '../store/slices/notesSlice';
+import { Collection } from '../store/slices/foldersSlice';
 
 export default function FolderScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const {folderId} = route.params as {folderId: string};
+  const { folderId } = route.params as { folderId: string };
   const [notes, setNotes] = useState<Note[] | []>([]);
   const [folder, setFolder] = useState<Collection | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,18 +49,18 @@ export default function FolderScreen() {
 
   const fetchFolderAndNotes = useCallback(async () => {
     setLoading(true);
-    const {data: folderData} = await supabase
+    const { data: folderData } = await supabase
       .from('folders')
       .select('*')
       .eq('id', folderId)
       .single();
     setFolder(folderData);
     // Fetch notes in this folder
-    const {data: folderNotes}: any = await supabase
+    const { data: folderNotes }: any = await supabase
       .from('folder_notes')
       .select('note_id, notes(*)')
       .eq('folder_id', folderId);
-    setNotes(folderNotes?.map((fn: {notes: Note[]}) => fn.notes) || []);
+    setNotes(folderNotes?.map((fn: { notes: Note[] }) => fn.notes) || []);
     setLoading(false);
   }, [folderId]);
 
@@ -76,7 +76,7 @@ export default function FolderScreen() {
       'Remove from Collection',
       'This will remove the note from the collection',
       [
-        {text: 'Cancel', style: 'cancel'},
+        { text: 'Cancel', style: 'cancel' },
         {
           text: 'Remove',
           style: 'destructive',
@@ -93,12 +93,12 @@ export default function FolderScreen() {
     );
   };
 
-  const renderNote = ({item}: {item: Note}) => (
+  const renderNote = ({ item }: { item: Note }) => (
     <SwipeableNoteCard
       title={item.title}
       date={moment(item.created_at).format('Do MMM, YYYY')}
       // @ts-ignore
-      onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
+      onPress={() => navigation.navigate('NoteView', { noteId: item.id })}
       onShare={() => {
         openShareModal({
           id: item.id,

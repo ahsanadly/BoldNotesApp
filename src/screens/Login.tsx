@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,17 +8,17 @@ import {
   ActivityIndicator,
   Platform,
 } from 'react-native';
-import {useDispatch} from 'react-redux';
-import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {setUser} from '../store/slices/authSlice';
-import {theme} from '../constants/THEME';
-import {supabase} from '../lib/supabase';
+import { useDispatch } from 'react-redux';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { setUser } from '../store/slices/authSlice';
+import { theme } from '../constants/THEME';
+import { supabase } from '../lib/supabase';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
 import * as RNLocalize from 'react-native-localize';
-import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
-import {usePostHog} from 'posthog-react-native';
-import {useTranslation} from 'react-i18next';
+import { useMarketingServiceHooks } from '../lib/useMarketingServiceHooks';
+import { usePostHog } from 'posthog-react-native';
+import { useTranslation } from 'react-i18next';
 // import Icon from 'react-native-vector-icons/MaterialCommunityIcons';  // Commented as not needed right now
 
 type Props = {
@@ -31,15 +31,15 @@ type ValidationErrors = {
   general?: string;
 };
 
-export default function LoginScreen({navigation}: Props) {
+export default function LoginScreen({ navigation }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const dispatch = useDispatch();
-  const {identifyUser} = useMarketingServiceHooks();
+  const { identifyUser } = useMarketingServiceHooks();
   const posthog = usePostHog();
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
 
@@ -82,7 +82,7 @@ export default function LoginScreen({navigation}: Props) {
         },
       });
 
-      const {data, error} = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -149,7 +149,7 @@ export default function LoginScreen({navigation}: Props) {
     setEmail(text);
     // Clear email error when user starts typing
     if (errors.email) {
-      setErrors(prev => ({...prev, email: undefined}));
+      setErrors(prev => ({ ...prev, email: undefined }));
     }
   };
 
@@ -157,7 +157,7 @@ export default function LoginScreen({navigation}: Props) {
     setPassword(text);
     // Clear password error when user starts typing
     if (errors.password) {
-      setErrors(prev => ({...prev, password: undefined}));
+      setErrors(prev => ({ ...prev, password: undefined }));
     }
   };
 

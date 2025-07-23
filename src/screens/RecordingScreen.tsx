@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useState, useEffect, useRef} from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -19,30 +19,30 @@ import AudioRecorderPlayer, {
   AVEncoderAudioQualityIOSType,
   AVEncodingOption,
 } from 'react-native-audio-recorder-player';
-import {useDispatch} from 'react-redux';
-import {addNote} from '../store/slices/notesSlice';
-import {addLocalNote} from '../store/slices/localNotesSlice';
-import {theme} from '../constants/THEME';
+import { useDispatch } from 'react-redux';
+import { addNote } from '../store/slices/notesSlice';
+import { addLocalNote } from '../store/slices/localNotesSlice';
+import { theme } from '../constants/THEME';
 import RNFS from 'react-native-fs';
-import {useNavigation} from '@react-navigation/native';
-import type {RootState} from '../store';
-import {useSelector} from 'react-redux';
-import {usePostHog, useFeatureFlag} from 'posthog-react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { RootState } from '../store';
+import { useSelector } from 'react-redux';
+import { usePostHog, useFeatureFlag } from 'posthog-react-native';
 import DownloadIcon from '../assets/Icons/Save.png';
-import {FONTS} from '../constants/fonts';
+import { FONTS } from '../constants/fonts';
 import ProcessingLoader from '../components/ProcessingLoader';
 import Header from '../components/Header';
 import * as Sentry from '@sentry/react-native';
-import {useTranslation} from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import LogoHeader from '../components/Header/LogoHeader';
 import StartRecording from '../assets/Icons/Record.png';
 import PauseRecording from '../assets/Icons/Pause.png';
 import RecordingSettingsBar from '../components/RecordingSettingsBar';
 import LottieView from 'lottie-react-native';
 import VoiceRecording from '../assets/Animations/VoiceRecording.json';
-import {check, PERMISSIONS, request, RESULTS} from 'react-native-permissions';
-import {useStopwatch} from 'react-timer-hook';
-import {processRecording} from '../utils/recordingProcessor';
+import { check, PERMISSIONS, request, RESULTS } from 'react-native-permissions';
+import { useStopwatch } from 'react-timer-hook';
+import { processRecording } from '../utils/recordingProcessor';
 import NativeAudioSession from '../native/NativeAudioSession';
 
 interface RecordingScreeniOSProps {
@@ -57,7 +57,7 @@ export default function RecordingScreen({
   const animationRef = useRef<LottieView>(null);
 
   const posthog = usePostHog();
-  const {t} = useTranslation();
+  const { t } = useTranslation();
 
   // Add feature flag for LiveActivity
   const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
@@ -90,16 +90,16 @@ export default function RecordingScreen({
   const [recordingLanguage, setRecordingLanguage] =
     useState(initialNotesLanguage);
 
-  const {email, name} = useSelector((state: RootState) => state.auth.user);
+  const { email, name } = useSelector((state: RootState) => state.auth.user);
   const [paused, setPaused] = useState(false);
   const showAppLogo = useSelector(
     (state: RootState) => state.settings.showAppLogo,
   );
   const [processingSteps, setProcessingSteps] = useState([
-    {label: 'Processing Your Recording', completed: false, current: true},
-    {label: 'Creating Transcript', completed: false, current: false},
-    {label: 'Creating Summary', completed: false, current: false},
-    {label: 'Saving Note', completed: false, current: false},
+    { label: 'Processing Your Recording', completed: false, current: true },
+    { label: 'Creating Transcript', completed: false, current: false },
+    { label: 'Creating Summary', completed: false, current: false },
+    { label: 'Saving Note', completed: false, current: false },
   ]);
 
   // Use the react-timer-hook for smooth timer display
@@ -128,11 +128,11 @@ export default function RecordingScreen({
     setProcessingSteps(prevSteps => {
       return prevSteps.map((step, index) => {
         if (index < stepIndex) {
-          return {...step, completed: true, current: false};
+          return { ...step, completed: true, current: false };
         } else if (index === stepIndex) {
-          return {...step, completed: false, current: true};
+          return { ...step, completed: false, current: true };
         } else {
-          return {...step, completed: false, current: false};
+          return { ...step, completed: false, current: false };
         }
       });
     });
@@ -195,10 +195,10 @@ export default function RecordingScreen({
         duration: totalSeconds,
       });
       setProcessingSteps([
-        {label: 'Processing Your Recording', completed: false, current: true},
-        {label: 'Creating Transcript', completed: false, current: false},
-        {label: 'Creating Summary', completed: false, current: false},
-        {label: 'Saving Note', completed: false, current: false},
+        { label: 'Processing Your Recording', completed: false, current: true },
+        { label: 'Creating Transcript', completed: false, current: false },
+        { label: 'Creating Summary', completed: false, current: false },
+        { label: 'Saving Note', completed: false, current: false },
       ]);
       setIsProcessing(true);
       setProcessingProgress(10);
@@ -241,7 +241,7 @@ export default function RecordingScreen({
               });
             } else {
               // @ts-ignore
-              navigation.replace('NoteView', {noteId: processingResult.noteId});
+              navigation.replace('NoteView', { noteId: processingResult.noteId });
             }
 
             // Final cleanup after navigation - wrapped with feature flag
@@ -513,8 +513,8 @@ export default function RecordingScreen({
     return `${minutes.toString().padStart(2, '0')}:${seconds
       .toString()
       .padStart(2, '0')}.${Math.floor(milliseconds / 10)
-      .toString()
-      .padStart(2, '0')}`;
+        .toString()
+        .padStart(2, '0')}`;
   };
 
   // Format time for Live Activity (minutes and seconds only)

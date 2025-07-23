@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -10,13 +10,13 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
-import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {theme} from '../constants/THEME';
-import {supabase} from '../lib/supabase';
-import {usePostHog} from 'posthog-react-native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { theme } from '../constants/THEME';
+import { supabase } from '../lib/supabase';
+import { usePostHog } from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
-import {useTranslation} from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   navigation: NativeStackNavigationProp<any>;
@@ -30,7 +30,7 @@ type ValidationErrors = {
 
 export const checkEmailExists = async (email: string): Promise<boolean> => {
   try {
-    const {error} = await supabase.auth.signInWithPassword({
+    const { error } = await supabase.auth.signInWithPassword({
       email: email,
       password: 'dummy-password-for-check', // Use a dummy password
     });
@@ -46,14 +46,14 @@ export const checkEmailExists = async (email: string): Promise<boolean> => {
   }
 };
 
-export default function SignupScreen({navigation}: Props) {
+export default function SignupScreen({ navigation }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [verificationSent, setVerificationSent] = useState(false);
   const posthog = usePostHog();
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
 
@@ -96,7 +96,7 @@ export default function SignupScreen({navigation}: Props) {
       posthog.capture('signup_started', {
         email: email.toLowerCase(),
       });
-      const {error} = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signUp({
         email,
         password,
       });
@@ -142,7 +142,7 @@ export default function SignupScreen({navigation}: Props) {
     setEmail(text);
     // Clear email error when user starts typing
     if (errors.email) {
-      setErrors(prev => ({...prev, email: undefined}));
+      setErrors(prev => ({ ...prev, email: undefined }));
     }
   };
 
@@ -150,7 +150,7 @@ export default function SignupScreen({navigation}: Props) {
     setPassword(text);
     // Clear password error when user starts typing
     if (errors.password) {
-      setErrors(prev => ({...prev, password: undefined}));
+      setErrors(prev => ({ ...prev, password: undefined }));
     }
   };
 
@@ -382,5 +382,5 @@ const styles = StyleSheet.create({
   redirectLoader: {
     marginTop: 10,
   },
-  margin20: {marginTop: 20},
+  margin20: { marginTop: 20 },
 });

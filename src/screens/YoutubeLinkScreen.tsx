@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -12,33 +12,33 @@ import {
   Image,
   Clipboard,
 } from 'react-native';
-import {useDispatch, useSelector} from 'react-redux';
-import {useNavigation} from '@react-navigation/native';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigation } from '@react-navigation/native';
 import RNFS from 'react-native-fs';
-import {decode} from 'base64-arraybuffer';
-import {usePostHog} from 'posthog-react-native';
+import { decode } from 'base64-arraybuffer';
+import { usePostHog } from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import Sound from 'react-native-sound';
-import {addNote} from '../store/slices/notesSlice';
+import { addNote } from '../store/slices/notesSlice';
 import {
   checkAuthStatus,
   supabase,
   sendNoteEmailWithLoops,
 } from '../lib/supabase';
-import {generateUUID} from '../utils/idGenerator';
-import {generateSummary} from '../utils/generateGeminiSummary';
-import {transcribeText} from '../utils/transcriptionGenerator';
-import {incrementNoteCount, checkNoteCount} from '../lib/notes.counthelper';
-import type {RootState} from '../store';
+import { generateUUID } from '../utils/idGenerator';
+import { generateSummary } from '../utils/generateGeminiSummary';
+import { transcribeText } from '../utils/transcriptionGenerator';
+import { incrementNoteCount, checkNoteCount } from '../lib/notes.counthelper';
+import type { RootState } from '../store';
 import Header from '../components/Header';
 import ProcessingLoader from '../components/ProcessingLoader';
-import {FONTS} from '../constants/fonts';
+import { FONTS } from '../constants/fonts';
 import LanguageSelector from '../components/LanguageSelector';
-import {theme} from '../constants/THEME';
-import {YOUTUBE_API_KEY, SHARE_WEBSITE_URL} from '../constants/API_KEYS';
-import {useTranslation} from 'react-i18next';
+import { theme } from '../constants/THEME';
+import { YOUTUBE_API_KEY, SHARE_WEBSITE_URL } from '../constants/API_KEYS';
+import { useTranslation } from 'react-i18next';
 import appsFlyer from 'react-native-appsflyer';
-import {CustomerIO} from 'customerio-reactnative';
+import { CustomerIO } from 'customerio-reactnative';
 import YoutubeIcon from '../assets/Icons/Youtube.png';
 import CopyIcon from '../assets/Icons/Copy.png';
 import WarningIcon from '../assets/Icons/Warning.png';
@@ -52,7 +52,7 @@ export default function YoutubeLinkScreen() {
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
   const [isAudioLanguageModalVisible, setIsAudioLanguageModalVisible] =
@@ -63,14 +63,14 @@ export default function YoutubeLinkScreen() {
   const [selectedSummaryLanguage, setSelectedSummaryLanguage] =
     useState(notesLanguage);
   const [youtubeUrl, setYoutubeUrl] = useState('');
-  const {email, name} = useSelector((state: RootState) => state.auth.user);
+  const { email, name } = useSelector((state: RootState) => state.auth.user);
 
   // Add processing steps state
   const [processingSteps, setProcessingSteps] = useState([
-    {label: 'Processing Your File', completed: false, current: true},
-    {label: 'Creating Transcript', completed: false, current: false},
-    {label: 'Creating Summary', completed: false, current: false},
-    {label: 'Saving Note', completed: false, current: false},
+    { label: 'Processing Your File', completed: false, current: true },
+    { label: 'Creating Transcript', completed: false, current: false },
+    { label: 'Creating Summary', completed: false, current: false },
+    { label: 'Saving Note', completed: false, current: false },
   ]);
 
   // Add function to update processing steps
@@ -79,13 +79,13 @@ export default function YoutubeLinkScreen() {
       return prevSteps.map((step, index) => {
         if (index < stepIndex) {
           // Previous steps are completed
-          return {...step, completed: true, current: false};
+          return { ...step, completed: true, current: false };
         } else if (index === stepIndex) {
           // Current step is active but not completed
-          return {...step, completed: false, current: true};
+          return { ...step, completed: false, current: true };
         } else {
           // Future steps are neither completed nor current
-          return {...step, completed: false, current: false};
+          return { ...step, completed: false, current: false };
         }
       });
     });
@@ -149,9 +149,9 @@ export default function YoutubeLinkScreen() {
     try {
       // Reset processing steps
       setProcessingSteps([
-        {label: 'Fetching Transcript', completed: false, current: true},
-        {label: 'Creating Summary', completed: false, current: false},
-        {label: 'Saving Note', completed: false, current: false},
+        { label: 'Fetching Transcript', completed: false, current: true },
+        { label: 'Creating Summary', completed: false, current: false },
+        { label: 'Saving Note', completed: false, current: false },
       ]);
 
       // Fetch transcript
@@ -192,7 +192,7 @@ export default function YoutubeLinkScreen() {
         throw new Error('Authentication required');
       }
 
-      const {data: noteData, error: dbError} = await supabase
+      const { data: noteData, error: dbError } = await supabase
         .from('notes')
         .insert({
           user_id: session?.user.id,
@@ -251,7 +251,7 @@ export default function YoutubeLinkScreen() {
 
       // Navigate to note view
       setTimeout(() => {
-        navigation.replace('NoteView', {noteId: noteData.id});
+        navigation.replace('NoteView', { noteId: noteData.id });
       }, 500);
     } catch (error) {
       console.error('Error processing YouTube video:', error);

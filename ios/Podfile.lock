@@ -8,16 +8,16 @@ PODS:
   - AppAuth/Core (2.0.0)
   - AppAuth/ExternalUserAgent (2.0.0):
     - AppAuth/Core
-  - AppsFlyerFramework (6.16.2):
-    - AppsFlyerFramework/Main (= 6.16.2)
-  - AppsFlyerFramework/Main (6.16.2)
+  - AppsFlyerFramework (6.17.1):
+    - AppsFlyerFramework/Main (= 6.17.1)
+  - AppsFlyerFramework/Main (6.17.1)
   - boost (1.84.0)
   - BVLinearGradient (2.8.3):
     - React-Core
-  - customerio-reactnative (4.3.1):
-    - customerio-reactnative/nopush (= 4.3.1)
-    - CustomerIO/DataPipelines (= 3.10.4)
-    - CustomerIO/MessagingInApp (= 3.10.4)
+  - customerio-reactnative (4.5.1):
+    - customerio-reactnative/nopush (= 4.5.1)
+    - CustomerIO/DataPipelines (= 3.10.9)
+    - CustomerIO/MessagingInApp (= 3.10.9)
     - DoubleConversion
     - glog
     - hermes-engine
@@ -38,10 +38,10 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - customerio-reactnative/nopush (4.3.1):
-    - CustomerIO/DataPipelines (= 3.10.4)
-    - CustomerIO/MessagingInApp (= 3.10.4)
-    - CustomerIO/MessagingPush (= 3.10.4)
+  - customerio-reactnative/nopush (4.5.1):
+    - CustomerIO/DataPipelines (= 3.10.9)
+    - CustomerIO/MessagingInApp (= 3.10.9)
+    - CustomerIO/MessagingPush (= 3.10.9)
     - DoubleConversion
     - glog
     - hermes-engine
@@ -62,92 +62,98 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - CustomerIO/DataPipelines (3.10.4):
-    - CustomerIODataPipelines (= 3.10.4)
-  - CustomerIO/MessagingInApp (3.10.4):
-    - CustomerIOMessagingInApp (= 3.10.4)
-  - CustomerIO/MessagingPush (3.10.4):
-    - CustomerIOMessagingPush (= 3.10.4)
-  - CustomerIOCommon (3.10.4)
-  - CustomerIODataPipelines (3.10.4):
+  - CustomerIO/DataPipelines (3.10.9):
+    - CustomerIODataPipelines (= 3.10.9)
+  - CustomerIO/MessagingInApp (3.10.9):
+    - CustomerIOMessagingInApp (= 3.10.9)
+  - CustomerIO/MessagingPush (3.10.9):
+    - CustomerIOMessagingPush (= 3.10.9)
+  - CustomerIOCommon (3.10.9)
+  - CustomerIODataPipelines (3.10.9):
     - "AnalyticsSwiftCIO (= 1.7.3+cio.1)"
-    - CustomerIOCommon (= 3.10.4)
-    - CustomerIOTrackingMigration (= 3.10.4)
-  - CustomerIOMessagingInApp (3.10.4):
-    - CustomerIOCommon (= 3.10.4)
-  - CustomerIOMessagingPush (3.10.4):
-    - CustomerIOCommon (= 3.10.4)
-  - CustomerIOTrackingMigration (3.10.4):
-    - CustomerIOCommon (= 3.10.4)
+    - CustomerIOCommon (= 3.10.9)
+    - CustomerIOTrackingMigration (= 3.10.9)
+  - CustomerIOMessagingInApp (3.10.9):
+    - CustomerIOCommon (= 3.10.9)
+  - CustomerIOMessagingPush (3.10.9):
+    - CustomerIOCommon (= 3.10.9)
+  - CustomerIOTrackingMigration (3.10.9):
+    - CustomerIOCommon (= 3.10.9)
   - DoubleConversion (1.1.6)
   - fast_float (6.1.4)
   - FBLazyVector (0.78.1)
-  - Firebase/CoreOnly (11.12.0):
-    - FirebaseCore (~> 11.12.0)
-  - Firebase/Messaging (11.12.0):
+  - Firebase/CoreOnly (11.15.0):
+    - FirebaseCore (~> 11.15.0)
+  - Firebase/Messaging (11.15.0):
     - Firebase/CoreOnly
-    - FirebaseMessaging (~> 11.12.0)
-  - FirebaseAnalytics (11.12.0):
-    - FirebaseAnalytics/AdIdSupport (= 11.12.0)
-    - FirebaseCore (~> 11.12.0)
+    - FirebaseMessaging (~> 11.15.0)
+  - FirebaseAnalytics (11.15.0):
+    - FirebaseAnalytics/Default (= 11.15.0)
+    - FirebaseCore (~> 11.15.0)
     - FirebaseInstallations (~> 11.0)
-    - GoogleUtilities/AppDelegateSwizzler (~> 8.0)
-    - GoogleUtilities/MethodSwizzler (~> 8.0)
-    - GoogleUtilities/Network (~> 8.0)
-    - "GoogleUtilities/NSData+zlib (~> 8.0)"
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/MethodSwizzler (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
     - nanopb (~> 3.30910.0)
-  - FirebaseAnalytics/AdIdSupport (11.12.0):
-    - FirebaseCore (~> 11.12.0)
+  - FirebaseAnalytics/Default (11.15.0):
+    - FirebaseCore (~> 11.15.0)
     - FirebaseInstallations (~> 11.0)
-    - GoogleAppMeasurement (= 11.12.0)
-    - GoogleUtilities/AppDelegateSwizzler (~> 8.0)
-    - GoogleUtilities/MethodSwizzler (~> 8.0)
-    - GoogleUtilities/Network (~> 8.0)
-    - "GoogleUtilities/NSData+zlib (~> 8.0)"
+    - GoogleAppMeasurement/Default (= 11.15.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/MethodSwizzler (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
     - nanopb (~> 3.30910.0)
-  - FirebaseCore (11.12.0):
-    - FirebaseCoreInternal (~> 11.12.0)
-    - GoogleUtilities/Environment (~> 8.0)
-    - GoogleUtilities/Logger (~> 8.0)
-  - FirebaseCoreExtension (11.12.0):
-    - FirebaseCore (~> 11.12.0)
-  - FirebaseCoreInternal (11.12.0):
-    - "GoogleUtilities/NSData+zlib (~> 8.0)"
-  - FirebaseInstallations (11.12.0):
-    - FirebaseCore (~> 11.12.0)
-    - GoogleUtilities/Environment (~> 8.0)
-    - GoogleUtilities/UserDefaults (~> 8.0)
+  - FirebaseCore (11.15.0):
+    - FirebaseCoreInternal (~> 11.15.0)
+    - GoogleUtilities/Environment (~> 8.1)
+    - GoogleUtilities/Logger (~> 8.1)
+  - FirebaseCoreExtension (11.15.0):
+    - FirebaseCore (~> 11.15.0)
+  - FirebaseCoreInternal (11.15.0):
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
+  - FirebaseInstallations (11.15.0):
+    - FirebaseCore (~> 11.15.0)
+    - GoogleUtilities/Environment (~> 8.1)
+    - GoogleUtilities/UserDefaults (~> 8.1)
     - PromisesObjC (~> 2.4)
-  - FirebaseMessaging (11.12.0):
-    - FirebaseCore (~> 11.12.0)
+  - FirebaseMessaging (11.15.0):
+    - FirebaseCore (~> 11.15.0)
     - FirebaseInstallations (~> 11.0)
     - GoogleDataTransport (~> 10.0)
-    - GoogleUtilities/AppDelegateSwizzler (~> 8.0)
-    - GoogleUtilities/Environment (~> 8.0)
-    - GoogleUtilities/Reachability (~> 8.0)
-    - GoogleUtilities/UserDefaults (~> 8.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/Environment (~> 8.1)
+    - GoogleUtilities/Reachability (~> 8.1)
+    - GoogleUtilities/UserDefaults (~> 8.1)
     - nanopb (~> 3.30910.0)
   - fmt (11.0.2)
   - glog (0.3.5)
-  - GoogleAppMeasurement (11.12.0):
-    - GoogleAppMeasurement/AdIdSupport (= 11.12.0)
-    - GoogleUtilities/AppDelegateSwizzler (~> 8.0)
-    - GoogleUtilities/MethodSwizzler (~> 8.0)
-    - GoogleUtilities/Network (~> 8.0)
-    - "GoogleUtilities/NSData+zlib (~> 8.0)"
+  - GoogleAdsOnDeviceConversion (2.1.0):
+    - GoogleUtilities/Logger (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
     - nanopb (~> 3.30910.0)
-  - GoogleAppMeasurement/AdIdSupport (11.12.0):
-    - GoogleAppMeasurement/WithoutAdIdSupport (= 11.12.0)
-    - GoogleUtilities/AppDelegateSwizzler (~> 8.0)
-    - GoogleUtilities/MethodSwizzler (~> 8.0)
-    - GoogleUtilities/Network (~> 8.0)
-    - "GoogleUtilities/NSData+zlib (~> 8.0)"
+  - GoogleAppMeasurement/Core (11.15.0):
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/MethodSwizzler (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
     - nanopb (~> 3.30910.0)
-  - GoogleAppMeasurement/WithoutAdIdSupport (11.12.0):
-    - GoogleUtilities/AppDelegateSwizzler (~> 8.0)
-    - GoogleUtilities/MethodSwizzler (~> 8.0)
-    - GoogleUtilities/Network (~> 8.0)
-    - "GoogleUtilities/NSData+zlib (~> 8.0)"
+  - GoogleAppMeasurement/Default (11.15.0):
+    - GoogleAdsOnDeviceConversion (= 2.1.0)
+    - GoogleAppMeasurement/Core (= 11.15.0)
+    - GoogleAppMeasurement/IdentitySupport (= 11.15.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/MethodSwizzler (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
+    - nanopb (~> 3.30910.0)
+  - GoogleAppMeasurement/IdentitySupport (11.15.0):
+    - GoogleAppMeasurement/Core (= 11.15.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/MethodSwizzler (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
     - nanopb (~> 3.30910.0)
   - GoogleDataTransport (10.1.0):
     - nanopb (~> 3.30910.0)
@@ -184,7 +190,7 @@ PODS:
   - hermes-engine/Pre-built (0.78.1)
   - JSONSafeEncoding (2.0.0)
   - lottie-ios (4.5.0)
-  - lottie-react-native (7.2.2):
+  - lottie-react-native (7.2.4):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -212,11 +218,11 @@ PODS:
   - nanopb/decode (3.30910.0)
   - nanopb/encode (3.30910.0)
   - PromisesObjC (2.4.0)
-  - PurchasesHybridCommon (13.33.0):
-    - RevenueCat (= 5.26.0)
-  - PurchasesHybridCommonUI (13.33.0):
-    - PurchasesHybridCommon (= 13.33.0)
-    - RevenueCatUI (= 5.26.0)
+  - PurchasesHybridCommon (14.2.0):
+    - RevenueCat (= 5.32.0)
+  - PurchasesHybridCommonUI (14.2.0):
+    - PurchasesHybridCommon (= 14.2.0)
+    - RevenueCatUI (= 5.32.0)
   - RCT-Folly (2024.11.18.00):
     - boost
     - DoubleConversion
@@ -1450,10 +1456,10 @@ PODS:
   - react-native-app-auth (8.0.3):
     - AppAuth (>= 1.7.6)
     - React-Core
-  - react-native-appsflyer (6.16.2):
-    - AppsFlyerFramework (= 6.16.2)
+  - react-native-appsflyer (6.17.1):
+    - AppsFlyerFramework (= 6.17.1)
     - React
-  - react-native-document-picker (10.1.3):
+  - react-native-document-picker (10.1.5):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1478,7 +1484,7 @@ PODS:
     - React-Core
   - react-native-html-to-pdf (0.12.0):
     - React-Core
-  - react-native-safe-area-context (5.4.1):
+  - react-native-safe-area-context (5.5.2):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1491,8 +1497,8 @@ PODS:
     - React-featureflags
     - React-graphics
     - React-ImageManager
-    - react-native-safe-area-context/common (= 5.4.1)
-    - react-native-safe-area-context/fabric (= 5.4.1)
+    - react-native-safe-area-context/common (= 5.5.2)
+    - react-native-safe-area-context/fabric (= 5.5.2)
     - React-NativeModulesApple
     - React-RCTFabric
     - React-rendererdebug
@@ -1501,7 +1507,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - react-native-safe-area-context/common (5.4.1):
+  - react-native-safe-area-context/common (5.5.2):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1522,7 +1528,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - react-native-safe-area-context/fabric (5.4.1):
+  - react-native-safe-area-context/fabric (5.5.2):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1536,49 +1542,6 @@ PODS:
     - React-graphics
     - React-ImageManager
     - react-native-safe-area-context/common
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/bridging
-    - ReactCommon/turbomodule/core
-    - Yoga
-  - react-native-slider (4.5.7):
-    - DoubleConversion
-    - glog
-    - hermes-engine
-    - RCT-Folly (= 2024.11.18.00)
-    - RCTRequired
-    - RCTTypeSafety
-    - React-Core
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-ImageManager
-    - react-native-slider/common (= 4.5.7)
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/bridging
-    - ReactCommon/turbomodule/core
-    - Yoga
-  - react-native-slider/common (4.5.7):
-    - DoubleConversion
-    - glog
-    - hermes-engine
-    - RCT-Folly (= 2024.11.18.00)
-    - RCTRequired
-    - RCTTypeSafety
-    - React-Core
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-ImageManager
     - React-NativeModulesApple
     - React-RCTFabric
     - React-rendererdebug
@@ -1876,14 +1839,14 @@ PODS:
     - React-logger (= 0.78.1)
     - React-perflogger (= 0.78.1)
     - React-utils (= 0.78.1)
-  - RevenueCat (5.26.0)
-  - RevenueCatUI (5.26.0):
-    - RevenueCat (= 5.26.0)
+  - RevenueCat (5.32.0)
+  - RevenueCatUI (5.32.0):
+    - RevenueCat (= 5.32.0)
   - RNAppleAuthentication (2.4.1):
     - React-Core
-  - RNAudioRecorderPlayer (3.6.12):
+  - RNAudioRecorderPlayer (3.6.14):
     - React-Core
-  - RNBootSplash (6.3.8):
+  - RNBootSplash (6.3.10):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1925,7 +1888,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNCClipboard (1.16.2):
+  - RNCClipboard (1.16.3):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1948,17 +1911,17 @@ PODS:
     - Yoga
   - RNDeviceInfo (14.0.4):
     - React-Core
-  - RNFBApp (22.2.0):
-    - Firebase/CoreOnly (= 11.12.0)
+  - RNFBApp (22.4.0):
+    - Firebase/CoreOnly (= 11.15.0)
     - React-Core
-  - RNFBMessaging (22.2.0):
-    - Firebase/Messaging (= 11.12.0)
+  - RNFBMessaging (22.4.0):
+    - Firebase/Messaging (= 11.15.0)
     - FirebaseCoreExtension
     - React-Core
     - RNFBApp
   - RNFS (2.20.0):
     - React-Core
-  - RNGestureHandler (2.25.0):
+  - RNGestureHandler (2.27.2):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1980,7 +1943,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNLocalize (3.4.1):
+  - RNLocalize (3.5.1):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2001,10 +1964,10 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNPaywalls (8.11.2):
-    - PurchasesHybridCommonUI (= 13.33.0)
+  - RNPaywalls (8.11.10):
+    - PurchasesHybridCommonUI (= 14.2.0)
     - React-Core
-  - RNPermissions (5.4.1):
+  - RNPermissions (5.4.2):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2025,35 +1988,10 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNPurchases (8.11.2):
-    - PurchasesHybridCommon (= 13.33.0)
+  - RNPurchases (8.11.10):
+    - PurchasesHybridCommon (= 14.2.0)
     - React-Core
-  - RNReanimated (3.18.0):
-    - DoubleConversion
-    - glog
-    - hermes-engine
-    - RCT-Folly (= 2024.11.18.00)
-    - RCTRequired
-    - RCTTypeSafety
-    - React-Core
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-hermes
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/bridging
-    - ReactCommon/turbomodule/core
-    - RNReanimated/reanimated (= 3.18.0)
-    - RNReanimated/worklets (= 3.18.0)
-    - Yoga
-  - RNReanimated/reanimated (3.18.0):
+  - RNReanimated (3.19.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2075,9 +2013,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNReanimated/reanimated/apple (= 3.18.0)
+    - RNReanimated/reanimated (= 3.19.0)
+    - RNReanimated/worklets (= 3.19.0)
     - Yoga
-  - RNReanimated/reanimated/apple (3.18.0):
+  - RNReanimated/reanimated (3.19.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2099,32 +2038,9 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
+    - RNReanimated/reanimated/apple (= 3.19.0)
     - Yoga
-  - RNReanimated/worklets (3.18.0):
-    - DoubleConversion
-    - glog
-    - hermes-engine
-    - RCT-Folly (= 2024.11.18.00)
-    - RCTRequired
-    - RCTTypeSafety
-    - React-Core
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-hermes
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/bridging
-    - ReactCommon/turbomodule/core
-    - RNReanimated/worklets/apple (= 3.18.0)
-    - Yoga
-  - RNReanimated/worklets/apple (3.18.0):
+  - RNReanimated/reanimated/apple (3.19.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2147,7 +2063,54 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNScreens (4.11.1):
+  - RNReanimated/worklets (3.19.0):
+    - DoubleConversion
+    - glog
+    - hermes-engine
+    - RCT-Folly (= 2024.11.18.00)
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-hermes
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - RNReanimated/worklets/apple (= 3.19.0)
+    - Yoga
+  - RNReanimated/worklets/apple (3.19.0):
+    - DoubleConversion
+    - glog
+    - hermes-engine
+    - RCT-Folly (= 2024.11.18.00)
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-hermes
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - Yoga
+  - RNScreens (4.13.1):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2168,9 +2131,9 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNScreens/common (= 4.11.1)
+    - RNScreens/common (= 4.13.1)
     - Yoga
-  - RNScreens/common (4.11.1):
+  - RNScreens/common (4.13.1):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2192,7 +2155,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNSentry (6.15.0):
+  - RNSentry (6.18.1):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2213,7 +2176,7 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - Sentry/HybridSDK (= 8.52.0)
+    - Sentry/HybridSDK (= 8.53.2)
     - Yoga
   - RNSound (0.11.2):
     - React-Core
@@ -2284,7 +2247,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - RNVectorIcons (10.2.0):
+  - RNVectorIcons (10.3.0):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -2305,7 +2268,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - Sentry/HybridSDK (8.52.0)
+  - Sentry/HybridSDK (8.53.2)
   - SocketRocket (0.7.1)
   - Sovran (1.1.2)
   - Superscript (0.2.8)
@@ -2386,7 +2349,6 @@ DEPENDENCIES:
   - react-native-get-random-values (from `../node_modules/react-native-get-random-values`)
   - react-native-html-to-pdf (from `../node_modules/react-native-html-to-pdf`)
   - react-native-safe-area-context (from `../node_modules/react-native-safe-area-context`)
-  - "react-native-slider (from `../node_modules/@react-native-community/slider`)"
   - react-native-tracking-transparency (from `../node_modules/react-native-tracking-transparency`)
   - React-NativeModulesApple (from `../node_modules/react-native/ReactCommon/react/nativemodule/core/platform/ios`)
   - React-perflogger (from `../node_modules/react-native/ReactCommon/reactperflogger`)
@@ -2459,6 +2421,7 @@ SPEC REPOS:
     - FirebaseCoreInternal
     - FirebaseInstallations
     - FirebaseMessaging
+    - GoogleAdsOnDeviceConversion
     - GoogleAppMeasurement
     - GoogleDataTransport
     - GoogleUtilities
@@ -2570,8 +2533,6 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-html-to-pdf"
   react-native-safe-area-context:
     :path: "../node_modules/react-native-safe-area-context"
-  react-native-slider:
-    :path: "../node_modules/@react-native-community/slider"
   react-native-tracking-transparency:
     :path: "../node_modules/react-native-tracking-transparency"
   React-NativeModulesApple:
@@ -2680,136 +2641,136 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   AnalyticsSwiftCIO: cbded90bbfe53072cb1fa1bc091d249e99ef7c56
   AppAuth: 1c1a8afa7e12f2ec3a294d9882dfa5ab7d3cb063
-  AppsFlyerFramework: fe5303bffcdfd941d5f570c2d21eaaea982e7bdc
+  AppsFlyerFramework: 11ef2dea3fa755f9ed8ba53267012ee1c62d7dc0
   boost: 7e761d76ca2ce687f7cc98e698152abd03a18f90
-  BVLinearGradient: 880f91a7854faff2df62518f0281afb1c60d49a3
-  CustomerIO: 47b09737f3cd1d42998ac9cb50e7088cd1610ba8
-  customerio-reactnative: 1c0bc97fe4e7209a84c6612e59840710c1e69cff
-  CustomerIOCommon: d614d094309def0031a8b270cba37426042d4413
-  CustomerIODataPipelines: f8aa2fad1d11c3f193d8cdcc54faef9bab776d33
-  CustomerIOMessagingInApp: 7b03243264bfb82b767745dce8c181069e00bdab
-  CustomerIOMessagingPush: 7a4baf045b2686748f2099c461cfcfcc5b3ab1c3
-  CustomerIOTrackingMigration: 213d422ec5abe829d7be9a6254dd76f4dfe53e03
+  BVLinearGradient: cb006ba232a1f3e4f341bb62c42d1098c284da70
+  CustomerIO: 9a738b8bd4bffcc667383ea3dd70df61b56487b6
+  customerio-reactnative: 937f6320c20a91eacdbbaf08340c05ce104dea46
+  CustomerIOCommon: 2f07bbea33269c36c9a6d320c747e931cd7bcc51
+  CustomerIODataPipelines: 3c8a614656733cfcb1b3986c27287932deda2007
+  CustomerIOMessagingInApp: fc52c4a9430bc6756c9afc9e6b8444e82a53f10c
+  CustomerIOMessagingPush: ecfd89106c06dc9e298963f4718a4678366be36d
+  CustomerIOTrackingMigration: e1a7f81e73a26716c68cba956c63d5cdc5b526de
   DoubleConversion: cb417026b2400c8f53ae97020b2be961b59470cb
   fast_float: 06eeec4fe712a76acc9376682e4808b05ce978b6
   FBLazyVector: bba368dacede4c9dec7a58c9be5a2d3e9ea30cc7
-  Firebase: 735108d2d0b67827cd929bfe8254983907c4479f
-  FirebaseAnalytics: 2979c21ead00c520feff30db97ebadd669442f2a
-  FirebaseCore: 9d7a0caf39ec7317fbe13b3c7864c8c2acc60da8
-  FirebaseCoreExtension: 5e42645fd3f7c2c59ea5ed7641dd58f02bc565d1
-  FirebaseCoreInternal: 480d23e21f699cc7bcbc3d8eaa301f15d1e3ffaf
-  FirebaseInstallations: 41189d8b11007152d9e46ec844019f38a0a4282a
-  FirebaseMessaging: 3a5de79d8dce82b70815123c05dfb8825111f15d
+  Firebase: d99ac19b909cd2c548339c2241ecd0d1599ab02e
+  FirebaseAnalytics: 6433dfd311ba78084fc93bdfc145e8cb75740eae
+  FirebaseCore: efb3893e5b94f32b86e331e3bd6dadf18b66568e
+  FirebaseCoreExtension: edbd30474b5ccf04e5f001470bdf6ea616af2435
+  FirebaseCoreInternal: 9afa45b1159304c963da48addb78275ef701c6b4
+  FirebaseInstallations: 317270fec08a5d418fdbc8429282238cab3ac843
+  FirebaseMessaging: 3b26e2cee503815e01c3701236b020aa9b576f09
   fmt: a40bb5bd0294ea969aaaba240a927bd33d878cdd
   glog: eb93e2f488219332457c3c4eafd2738ddc7e80b8
-  GoogleAppMeasurement: 6ee0ee888bb1db802c49049001adb4013d7fe41b
+  GoogleAdsOnDeviceConversion: 2be6297a4f048459e0ae17fad9bfd2844e10cf64
+  GoogleAppMeasurement: 700dce7541804bec33db590a5c496b663fbe2539
   GoogleDataTransport: aae35b7ea0c09004c3797d53c8c41f66f219d6a7
   GoogleUtilities: 00c88b9a86066ef77f0da2fab05f65d7768ed8e1
   hermes-engine: f493b0a600aed5dc06532141603688a30a5b2f61
   JSONSafeEncoding: 54722ebc4fe1482e3e60a8450e1287481e32dd8b
   lottie-ios: a881093fab623c467d3bce374367755c272bdd59
-  lottie-react-native: 57ffc63285c1e5dcad6743dca0d3e1ed34cac598
+  lottie-react-native: b6bb414401f30c34d19e7e19ee38d590b7670e85
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
-  PurchasesHybridCommon: cce67d208599efd1557e7a4746d964179c00f55e
-  PurchasesHybridCommonUI: c853f6ae5241e03505ae7fa4867b3b89ddc7dd49
-  RCT-Folly: 36fe2295e44b10d831836cc0d1daec5f8abcf809
+  PurchasesHybridCommon: f1650b33e9a1dd04d5e8a40dfe757f39e63f935c
+  PurchasesHybridCommonUI: c573749b8317555ddda02d454d58f7a108462e79
+  RCT-Folly: e78785aa9ba2ed998ea4151e314036f6c49e6d82
   RCTDeprecation: 082fbc90409015eac1366795a0b90f8b5cb28efe
   RCTRequired: ca966f4da75b62ce3ea8c538d82cb5ecbb06f12a
   RCTTypeSafety: 2f0bc11f9584fde4c7e6d8b26577c97681051c00
   React: e6035d3a639f6668a18429aaf2fdc0c12b1e7a81
   React-callinvoker: 3740fb1716428dabd205486c818ce6a5999e7f11
-  React-Core: 91dda08e72d07375f41dc7ea00550804e0198282
-  React-CoreModules: 5ff502f2c460a74f77ec38164db50886516f403e
-  React-cxxreact: a064be4dcb707678007f90d17739f6a677c6c3de
+  React-Core: d12b31b149ff71e5054dec137d651a9955569321
+  React-CoreModules: e392c711449f260d9ba7556a264ef5cfacdab3f9
+  React-cxxreact: dcb3c48b13b298a270edefb24d2a9211809ff147
   React-debug: 2307e4eaa3f21be31182aabc6aa6cde1931703a7
-  React-defaultsnativemodule: 2ae0e30cdb335562dc3f3fba5fb4d8288a2d0942
-  React-domnativemodule: 509f12582d13fadb10361d1df1288b55d5e75baa
-  React-Fabric: 67b6780b8e1c3d7d6e585a268f5d1e54a16ec472
-  React-FabricComponents: 0134bdb1f35f7f8357c7648d49671e176f5151d9
-  React-FabricImage: dc15141d01afa465de904652a3b57e10e58cdf56
+  React-defaultsnativemodule: 60728861bf5b03fa213fd11542dcc5f87a4a3477
+  React-domnativemodule: a01a1868cd0d9df3a0c2aaec02c2869dfecd72b8
+  React-Fabric: 4d8b5732b48fee439af4153a1f5b50e8d9f26193
+  React-FabricComponents: 516ad7e5ac6f855c98df38238b3a6a586b05584c
+  React-FabricImage: b468b8e61e41d3b32650e556e40ff9bb28b75d58
   React-featureflags: d9f1c9549c740be588405cf32f46815dde40da68
-  React-featureflagsnativemodule: f67095fbb9b0387b1089f699fb8cddc1880d5344
-  React-graphics: 78850ac1948cdf389b87901114b649a24fed8002
-  React-hermes: d61c104904d2c5a2cb9390267085c17f284f149e
-  React-idlecallbacksnativemodule: 689e3d9e15583df257baa3511b4c3a2de5143f12
-  React-ImageManager: f0ac3380c7cb1dd511d43548b9d7fbce6df00dde
-  React-jserrorhandler: f1c13545ca63cf25586eaf115f97a9f3f1996664
-  React-jsi: 183f5f851fee72238c1ac807bbca39f9930d22cf
-  React-jsiexecutor: afee0663c97f2d32188e1b91fe16fc09377b5ce7
-  React-jsinspector: 38f63d8b58d49ecb873d153ab897173baf6e48a8
-  React-jsinspectortracing: 1e3427c3119901a5c2a3acdaa5891d1cd96cebaa
-  React-jsitracing: c158c22d2ae0b666e00588e7d08ae28200c4289a
-  React-logger: 88de26ac2b4ae3ebf55108f4be299f967151d0ec
-  React-Mapbuffer: 8b09f543e16b4b46f014113e90dfa7a8d75892b6
-  React-microtasksnativemodule: c552278ee39f89a9fc4ffbe0bf9316d1cf3c8729
-  react-native-app-auth: 149f01d2c824758453c9e7815217ded451974683
-  react-native-appsflyer: d52a08a5e687e4c2aca78519b0e258e1a82fad0a
-  react-native-document-picker: a49b394a9e00c036bb7ff1e13ec90c90d05c3439
-  react-native-get-random-values: 21325b2244dfa6b58878f51f9aa42821e7ba3d06
-  react-native-html-to-pdf: 4c5c6e26819fe202971061594058877aa9b25265
-  react-native-safe-area-context: 52678968e2d1e05ecdd6246348d7f1c4259aa6e1
-  react-native-slider: 01962232986a825f44af5e3537c2defe90ced096
-  react-native-tracking-transparency: 25ff1ff866e338c137c818bdec20526bb05ffcc1
-  React-NativeModulesApple: 1e30b3e42b7632af111ae8e1e29d7f212a68ab0f
-  React-perflogger: e1c8cc9ba55dfabb670966d73622eabcfa0ac29e
-  React-performancetimeline: c02e4180f8e815a0423d109849493c4bb643cc06
+  React-featureflagsnativemodule: 5133d429178fee252bd0b5fcb204c75c496b88a5
+  React-graphics: 53b9fa98a8cbe838e80d20a2cb242d2f1e9db249
+  React-hermes: 809429058aa7610601c552556a132df2f446fe0c
+  React-idlecallbacksnativemodule: 3b39fcbd2535ba43f05ae599666b532cc6d25154
+  React-ImageManager: 5ceb67a153ec8f25e0ff56bc40d2172b2d3e57d9
+  React-jserrorhandler: 1843c869e47d73e152f209bf5fd06ebd40ee9aaa
+  React-jsi: 0be2628a04b7ab6b60565ccc0e11069c6a3e5a91
+  React-jsiexecutor: cb431019ea945006b0ad62ba34dba8475926eda9
+  React-jsinspector: dabe35a99fa7fb088e1dad0f1cc97f2fa398f4c6
+  React-jsinspectortracing: 1d274806cfafd5c3133d7aaab354caf0dc0f3cb7
+  React-jsitracing: ed46156c5ad71f7736894d1387a54cf1b39c6df7
+  React-logger: 74ddb793d36b48bba176328c7af75e5e656fd405
+  React-Mapbuffer: 9089a8ef738526aa31bb993debfaff214c2bef5d
+  React-microtasksnativemodule: d4fd1d752f04965cd989beb8d28e896fa7f58605
+  react-native-app-auth: eb42594042a25455119a8c57194b4fd25b9352f4
+  react-native-appsflyer: 144d02fad170b5163a8911dc5d93468094e06f35
+  react-native-document-picker: e5b672c5a8bf5d87bd78d547dc62588aceef0fda
+  react-native-get-random-values: d16467cf726c618e9c7a8c3c39c31faa2244bbba
+  react-native-html-to-pdf: 7a49e6c58ac5221bcc093027b195f4b214f27a9d
+  react-native-safe-area-context: c53dbc193c96dfaacde1962d2474ce69c8e689e5
+  react-native-tracking-transparency: 15eb319f2b982070eb9831582af27d87badfa624
+  React-NativeModulesApple: ce75ed8f1188483be3620bf9dbb3b1286dd39bab
+  React-perflogger: 26d07766b033f84559bd520e949453dba8bf1cd8
+  React-performancetimeline: 24eb0a6a341a1b0d48bc75a961ee480db0bad47e
   React-RCTActionSheet: 9488eac05a056a124f500beaecf0a5bd722b2916
-  React-RCTAnimation: 25cab7e810ceffcbecaf80d481e8da88458fe16d
-  React-RCTAppDelegate: bc7081822fadf0ef7b0103ad7a1906d2872b1f4e
-  React-RCTBlob: 878e2cc90c812b6fd0a311d26f16c7a7d6fb3383
-  React-RCTFabric: c73cd20dcb076386e29261fae9d5cfd5d6160615
-  React-RCTFBReactNativeSpec: 992688432b262346c956a316b9b554496af4d21e
-  React-RCTImage: 86722acf9b025c586aaf27d7428e8f85a51a32fa
-  React-RCTLinking: e8e3c957074d5d37081e62c87f7c0896c1e9fb29
-  React-RCTNetwork: 49a1ef2960b23016d2e02707612696293e43cee5
-  React-RCTSettings: ad5b561160ea88c2cd117d7546d850840b5aca0a
-  React-RCTText: af6b82a41a437d5dec61946fb3d8fe93c059a039
-  React-RCTVibration: 7894e99bec0902b50dd630347421f03e34560e02
+  React-RCTAnimation: d4fe0beca00060dc3628d81ea65410180974a18a
+  React-RCTAppDelegate: 6c81adc5689b4276368c9dc61eec211b18ca82c0
+  React-RCTBlob: 1b89799400af7ca0ee598fa7d3bcd9d84ab1794d
+  React-RCTFabric: b4b568442d7468ad25126f8de3bbd51a010f10ee
+  React-RCTFBReactNativeSpec: 9487cf2e72e2b0da766afe2a71e1afca12e73325
+  React-RCTImage: 7042262e823fe7849f1263f054c24ef2f4394e9d
+  React-RCTLinking: 7cb75b965f19399f67e75f771f7bd6f097c263d1
+  React-RCTNetwork: b9a7eab793a36b3a74d4d184b917e59842a30a58
+  React-RCTSettings: 7866a50ecc34b202d736d1f4b9164bb711a68a9c
+  React-RCTText: ce131e974c81c0ea4a187f24db12b262a1beab01
+  React-RCTVibration: 16c24efa3a7fb96f6147ec129d554cc43b1ab707
   React-rendererconsistency: 31f87e51559385f02f7abbfa33b49ef84f87934b
-  React-rendererdebug: 590d068638efa691ed57f035561455e9bbb8e126
+  React-rendererdebug: 644562dd21dd432899408e400d1d6380f56921ae
   React-rncore: c39f07475d066378ef0de9158400005de9d76c20
-  React-RuntimeApple: b1b60cc5fca53efccbb4ad8dc87d5bc3a3f4bc0d
-  React-RuntimeCore: 7f8b1ac6c22e83b9d3564e907780393b6f36fb1d
+  React-RuntimeApple: 202bc9390ebfa4588c5322ab9dbdfde3c33d8e16
+  React-RuntimeCore: 038a6112dfa27eab1621c8ffaa09ea8add054c5b
   React-runtimeexecutor: f2fc17f0bbfa5a697d94d2f18d7d5f74c8d41c48
-  React-RuntimeHermes: 9f833c570593a880bb938b808425d8361a995863
-  React-runtimescheduler: d60bc1d2b5f196d8b85c37a95061b6139f334e5e
+  React-RuntimeHermes: 79b804c832efa7705a017d9b716f52172a00e8db
+  React-runtimescheduler: ed0cc6ec2dedd42598c813e8c35cfe75d170303c
   React-timing: 1c7cad05d27fb9c5f02bcb988d1e39dac344d144
-  React-utils: 8bb9a97cdabc2f6281955e2cef3f29214f9dd3dd
-  ReactAppDependencyProvider: 8a4769a6193da471cb229cf46e71cd11cd9a4acd
-  ReactCodegen: 684a73edf1b470489d78a9be498a442d7ce55112
-  ReactCommon: 646c9fb7fd3db3f1c4fdef21c045363cbd15aa2d
-  RevenueCat: 30ef961962ccc42c9cd0f375fdac62baee22238b
-  RevenueCatUI: 618d0069f337f5d4cd86b8b68c31d00eaa0f739c
-  RNAppleAuthentication: b2d8b5ccba86b5b1e55a1a2e858f7ac6d8a21816
-  RNAudioRecorderPlayer: 224c7de87722938aedce04000d09baa633148f5b
-  RNBootSplash: 16d46de0bf373129daea3a906993c2c7d022f5e6
-  RNCAsyncStorage: 481acf401089f312189e100815088ea5dafc583c
-  RNCClipboard: de1561c12ba8a15f143347993a382c6474c0d2d6
-  RNDeviceInfo: feea80a690d2bde1fe51461cf548039258bd03f2
-  RNFBApp: fa5825b36d8362ce9b993cac8bf070d116848640
-  RNFBMessaging: 32a107c0463048f1c03df06ab235bf56e976299a
-  RNFS: 4ac0f0ea233904cb798630b3c077808c06931688
-  RNGestureHandler: 3ca128bc8b8f15f04ba00dbbd05b90df34404b05
-  RNLocalize: 530c85d94ac53e0ce316f6fdf5d47545a687fca9
-  RNPaywalls: 7d22afda474e5402e1f380cbff7d1009e9b4cbe9
-  RNPermissions: 4bee044cd9ee2b22771d6c16d2b31c869771b4ff
-  RNPurchases: 5add0b4ba2e715f9c3c90afb3911103b3a85d45f
-  RNReanimated: 54fbd14d2d88e242e8f8ad46376db0c78ae88bd1
-  RNScreens: 39b2b81ef7e0d93386810ac7c1860b6248bb1e15
-  RNSentry: f136b308ee1070eead6fe5fcbee43ed1389f8c3b
-  RNSound: 6c156f925295bdc83e8e422e7d8b38d33bc71852
-  RNStoreReview: 7aa376002798f0047d49d79e291bb19a239347c0
-  RNSVG: 5d7992749922ef29078dcadcbac0d3546dc0a31d
-  RNVectorIcons: f3e9354fca73876447d183d4b18955e52cd3695c
-  Sentry: 6838d39e8bfc183a8bb6eb1c5e1b730c773ef1c1
+  React-utils: 656f3b31bdcdda2008a54f9b370f1267ae985d04
+  ReactAppDependencyProvider: 5da0393968ce2767e79f9fda7caa108592b9b63e
+  ReactCodegen: 5e0e4a579d3492d4cb81ed7caadbaae66a619b7e
+  ReactCommon: 00e8f55183ce1358c920a954cd588831ccf0c397
+  RevenueCat: 7e1d0768fb287c9983173c9b28e39ccbeeb828a9
+  RevenueCatUI: 61ddba6f94803f9b79c470ffe1e8b81d807c11ce
+  RNAppleAuthentication: c3dddf5918126c9aae85dc2e2ce9fb87835e9e04
+  RNAudioRecorderPlayer: b5ed41ccfe72a211a870bfe09ab36c046eb27d2a
+  RNBootSplash: 2ea9e379f3f11833babd86f9f77921b5739ff0a4
+  RNCAsyncStorage: 6a8127b6987dc9fbce778669b252b14c8355c7ce
+  RNCClipboard: 9f7b908de4bf4353871fb454c15fc03db4917b88
+  RNDeviceInfo: d863506092aef7e7af3a1c350c913d867d795047
+  RNFBApp: 12884d3bf9b3a0223efe4a0adce516edf72c4102
+  RNFBMessaging: e954bfb053a5c6bb10b26bae4bbc58a4edd41131
+  RNFS: 89de7d7f4c0f6bafa05343c578f61118c8282ed8
+  RNGestureHandler: 64139a6aa433bba9bf4c6d5fe5c3a27d9ec33b8d
+  RNLocalize: 42425dd92b391313396032b2302a245065c94d7b
+  RNPaywalls: d171a521a45a58e4fa647d80001266cfc5b3b0e5
+  RNPermissions: 11224adc6b3c378aff5b27ba58d3940ff54eb517
+  RNPurchases: f465d1bc4cc84c2ea46c528930ac602275e047b6
+  RNReanimated: 4c43ef5320aa90f4579828a82f1fe4ce20b06159
+  RNScreens: 7f6eb51c83b234bad37a07279567f371e7a23d07
+  RNSentry: 0e5646b02e2209c58c4a17a434cca9fa334a8b60
+  RNSound: 314cc5226453ef4a3314a196c65e8a65e5106a7b
+  RNStoreReview: a17b8ec7283c79129cdaf4a7effbdf74afb9d328
+  RNSVG: 8d7f4c865bb5eba4fbd097249b227b315b3d81f5
+  RNVectorIcons: a36e44cf650380fd1564ecf9d6c3f20ac910f04f
+  Sentry: 59993bffde4a1ac297ba6d268dc4bbce068d7c1b
   SocketRocket: d4aabe649be1e368d1318fdf28a022d714d65748
   Sovran: 117d186f9e9cd47a231ee48dace5cd064a4b8ec8
   Superscript: 82dbb40f502823160e75503ebc1b6bac756a503d
-  superwall-react-native: b51cc2950893b1c7741945ac083d10acc9ebbe9d
+  superwall-react-native: a7284492c70ba997321b9a9f466370079a94f70c
   SuperwallKit: 3ab5d4b65bf0b90da96aefc2bab31d3492c97d96
   Yoga: 464c847c822847c88560af530ca15273b8e45261
 
 PODFILE CHECKSUM: 90f9256e8e57613f8170fc69b3f672f624fb3bd6
 
-COCOAPODS: 1.15.2
+COCOAPODS: 1.16.2

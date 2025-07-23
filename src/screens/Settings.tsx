@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import Screen from '../components/Screen';
 import Header from '../components/Header';
 import SettingItem from '../components/SettingItem';
@@ -18,21 +18,21 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import {theme} from '../constants/THEME';
-import {FONTS} from '../constants/fonts';
+import { theme } from '../constants/THEME';
+import { FONTS } from '../constants/fonts';
 import {
   useNavigation,
   NavigationProp,
   ParamListBase,
 } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {supabase} from '../lib/supabase';
-import {logout} from '../store/slices/authSlice';
-import {resetNotes} from '../store/slices/notesSlice';
-import {resetTranscript} from '../store/slices/transcriptSlice';
-import {useDispatch, useSelector} from 'react-redux';
-import {RootState} from '../store';
-import {updateUser} from '../store/slices/authSlice';
+import { supabase } from '../lib/supabase';
+import { logout } from '../store/slices/authSlice';
+import { resetNotes } from '../store/slices/notesSlice';
+import { resetTranscript } from '../store/slices/transcriptSlice';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '../store';
+import { updateUser } from '../store/slices/authSlice';
 import LanguageSelector from '../components/LanguageSelector';
 import {
   setLanguage,
@@ -40,13 +40,13 @@ import {
   setShowAppLogo,
 } from '../store/slices/settingsSlice';
 import * as Sentry from '@sentry/react-native';
-import {languages} from '../lib/i18n';
-import {useTranslation} from 'react-i18next';
-import {resetSubscription} from '../store/slices/subscriptionSlice';
+import { languages } from '../lib/i18n';
+import { useTranslation } from 'react-i18next';
+import { resetSubscription } from '../store/slices/subscriptionSlice';
 import AppLogo from '../assets/Icons/LogoOption.png';
 import CustomAlert from '../components/CustomAlert';
 import DeviceInfo from 'react-native-device-info';
-import {getCurrentLanguageName} from '../lib/notes.counthelper';
+import { getCurrentLanguageName } from '../lib/notes.counthelper';
 import nameIcon from '../assets/Settings/name.png';
 import emailIcon from '../assets/Settings/email.png';
 import transcriptionIcon from '../assets/Settings/transcription.png';
@@ -63,15 +63,15 @@ import privacyIcon from '../assets/Settings/privacy.png';
 const Settings = () => {
   const dispatch = useDispatch();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
-  const {email, name} = useSelector((state: RootState) => state.auth.user);
+  const { email, name } = useSelector((state: RootState) => state.auth.user);
   const [isNameModalVisible, setIsNameModalVisible] = useState(false);
-  const {i18n, t} = useTranslation();
+  const { i18n, t } = useTranslation();
   const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const [isSendingFeedback, setIsSendingFeedback] = useState(false);
   const [newName, setNewName] = useState(name || '');
   const [isUpdatingName, setIsUpdatingName] = useState(false);
-  const {language, notesLanguage, showAppLogo} = useSelector(
+  const { language, notesLanguage, showAppLogo } = useSelector(
     (state: RootState) => state.settings,
   );
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
@@ -131,7 +131,7 @@ const Settings = () => {
           },
         },
       ],
-      {cancelable: true},
+      { cancelable: true },
     );
   };
 
@@ -149,7 +149,7 @@ const Settings = () => {
         },
       });
 
-      const {error} = await supabase.auth.updateUser({
+      const { error } = await supabase.auth.updateUser({
         data: {
           name: newName,
         },
@@ -158,7 +158,7 @@ const Settings = () => {
         throw error;
       }
 
-      dispatch(updateUser({name: newName}));
+      dispatch(updateUser({ name: newName }));
       setIsNameModalVisible(false);
       setSuccessMessage(t('name_changed_successfully'));
       setIsSuccessModalVisible(true);
@@ -240,7 +240,7 @@ const Settings = () => {
           },
         },
       ],
-      {cancelable: true},
+      { cancelable: true },
     );
   };
 
@@ -447,7 +447,7 @@ const Settings = () => {
               iconName="email-outline"
               label={t('email')}
               icon={emailIcon}
-              iconStyle={{width: 20, height: 18}}
+              iconStyle={{ width: 20, height: 18 }}
               value={email}
               disabled={true}
             />
@@ -587,7 +587,7 @@ const Settings = () => {
         onRequestClose={() => setIsNameModalVisible(false)}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{flex: 1}}>
+          style={{ flex: 1 }}>
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <View style={styles.modalHeader}>
@@ -644,7 +644,7 @@ const Settings = () => {
         onRequestClose={() => setIsFeedbackModalVisible(false)}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{flex: 1}}>
+          style={{ flex: 1 }}>
           <TouchableOpacity
             onPress={() => setIsFeedbackModalVisible(false)}
             style={styles.modalOverlay}>
@@ -702,7 +702,7 @@ const Settings = () => {
         isAppLanguage={false}
       />
       <LanguageSelector
-        onSelectLanguage={() => {}}
+        onSelectLanguage={() => { }}
         currentLanguage={i18n.language}
         isModalVisible={isAppLanguageModalVisible}
         onCloseModal={() => setIsAppLanguageModalVisible(false)}
