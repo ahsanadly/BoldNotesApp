@@ -62,7 +62,7 @@ import Toast from 'react-native-toast-message';
 import YoutubeLinkScreen from './src/screens/YoutubeLinkScreen';
 import './src/lib/i18n';
 import { requestTrackingPermission } from 'react-native-tracking-transparency';
-import PosthogWrapper from './src/components/PosthogWrapper';
+import { withPosthog } from './src/components/withPosthog';
 
 // Initialize CustomerIO immediately when the module loads
 const customerIOConfig: CioConfig = {
@@ -127,11 +127,11 @@ export const navigationRef = createNavigationContainerRef()
 function AuthStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Intro" component={(props: any) => <PosthogWrapper><IntroScreen {...props} /></PosthogWrapper>} />
-      <Stack.Screen name="Signup" component={(props: any) => <PosthogWrapper><SignupScreen {...props} /></PosthogWrapper>} />
-      <Stack.Screen name="Login" component={(props: any) => <PosthogWrapper><LoginScreen {...props} /></PosthogWrapper>} />
-      <Stack.Screen name="ForgotPassword" component={(props: any) => <PosthogWrapper><ForgotPasswordScreen {...props} /></PosthogWrapper>} />
-      <Stack.Screen name="NewPassword" component={(props: any) => <PosthogWrapper><NewPasswordScreen {...props} /></PosthogWrapper>} />
+      <Stack.Screen name="Intro" component={withPosthog(IntroScreen)} />
+      <Stack.Screen name="Signup" component={withPosthog(SignupScreen)} />
+      <Stack.Screen name="Login" component={withPosthog(LoginScreen)} />
+      <Stack.Screen name="ForgotPassword" component={withPosthog(ForgotPasswordScreen)} />
+      <Stack.Screen name="NewPassword" component={withPosthog(NewPasswordScreen)} />
     </Stack.Navigator>
   );
 }
@@ -177,13 +177,13 @@ const linking: LinkingOptions<any> = {
 function MainStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="NotesList" component={(props: any) => <PosthogWrapper><NotesListScreen {...props} /></PosthogWrapper>} />
-      <Stack.Screen name="Recording" component={(props: any) => <PosthogWrapper><RecordingScreen {...props} /></PosthogWrapper>} />
-      <Stack.Screen name="FileUpload" component={(props: any) => <PosthogWrapper><FileUploadScreen {...props} /></PosthogWrapper>} />
-      <Stack.Screen name="FolderScreen" component={(props: any) => <PosthogWrapper><FolderScreen {...props} /></PosthogWrapper>} />
-      <Stack.Screen name="YoutubeLink" component={(props: any) => <PosthogWrapper><YoutubeLinkScreen {...props} /></PosthogWrapper>} />
-      <Stack.Screen name="NoteView" component={(props: any) => <PosthogWrapper><NoteViewScreen {...props} /></PosthogWrapper>} />
-      <Stack.Screen name="Settings" component={(props: any) => <PosthogWrapper><Settings {...props} /></PosthogWrapper>} />
+      <Stack.Screen name="NotesList" component={withPosthog(NotesListScreen)} />
+      <Stack.Screen name="Recording" component={withPosthog(RecordingScreen)} />
+      <Stack.Screen name="FileUpload" component={withPosthog(FileUploadScreen)} />
+      <Stack.Screen name="FolderScreen" component={withPosthog(FolderScreen)} />
+      <Stack.Screen name="YoutubeLink" component={withPosthog(YoutubeLinkScreen)} />
+      <Stack.Screen name="NoteView" component={withPosthog(NoteViewScreen)} />
+      <Stack.Screen name="Settings" component={withPosthog(Settings)} />
     </Stack.Navigator>
   );
 }

@@ -489,15 +489,12 @@ export default function NotesListScreen() {
       return notes;
     }
     const query = searchQuery.toLowerCase();
-    console.log('🚀 ~ filteredNotes ~ query:', query);
     return notes.filter(
       note =>
         note.title.toLowerCase().includes(query) ||
         note.text.toLowerCase().includes(query),
     );
   }, [notes, searchQuery]);
-
-  console.log('🚀 ~ filteredNotes ~ filteredNotes:', filteredNotes);
 
   const getSortedNotes = useCallback(() => {
     const notesToSort = [...filteredNotes];

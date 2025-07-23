@@ -44,6 +44,7 @@ import { check, PERMISSIONS, request, RESULTS } from 'react-native-permissions';
 import { useStopwatch } from 'react-timer-hook';
 import { processRecording } from '../utils/recordingProcessor';
 import NativeAudioSession from '../native/NativeAudioSession';
+import Waveform from '../components/WaveForm';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -687,13 +688,14 @@ export default function RecordingScreen({
               style={paused ? styles.pauseRecording : styles.startRecording}
             />
           </TouchableOpacity>
-          <LottieView
+          <Waveform isPaused={paused} />
+          {/* <LottieView
             ref={animationRef}
             source={VoiceRecording}
             autoPlay={true}
             loop={true}
             style={styles.lottieAnimation}
-          />
+          /> */}
           <Text style={styles.tapToPauseRecording}>
             {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
           </Text>
@@ -730,9 +732,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
-  },
-  waveformContainer: {
-    marginTop: 100,
   },
   headerBackIcon: {
     tintColor: theme.icon.dark,
@@ -799,7 +798,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.BOLD,
     textAlign: 'center',
     fontWeight: '700',
-    marginTop: 10,
   },
   startRecording: {
     width: 80,
