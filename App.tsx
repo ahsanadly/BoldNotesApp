@@ -36,8 +36,6 @@ import { SuperWallDelegateMain } from './src/delegates/SuperWallDelegate';
 import {
   APPSFLYER_APP_ID,
   APPSFLYER_DEV_KEY,
-  POSTHOG_API_KEY,
-  POSTHOG_HOST,
   SENTRY_DSN,
   SUPERWALL_API_KEY,
 } from './src/constants/API_KEYS';

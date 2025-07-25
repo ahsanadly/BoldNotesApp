@@ -1,10 +1,5 @@
 import React from 'react';
 import { View, StyleSheet, StatusBar, ViewProps } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
-// import RevenueCatUI from 'react-native-purchases-ui';
-import Toast from 'react-native-toast-message';
-import { POSTHOG_API_KEY, POSTHOG_HOST } from '../constants/API_KEYS';
-import { PostHogProvider } from 'posthog-react-native';
 
 interface ScreenProps extends ViewProps {
   children: React.ReactNode;

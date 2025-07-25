@@ -1,4 +1,4 @@
-import {Swipeable, RectButton} from 'react-native-gesture-handler';
+import { Swipeable, RectButton } from 'react-native-gesture-handler';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Feather from 'react-native-vector-icons/MaterialCommunityIcons';
 import {
@@ -9,11 +9,11 @@ import {
   Image,
   Platform,
 } from 'react-native';
-import {useRef} from 'react';
-import {theme} from '../constants/THEME';
+import { useRef } from 'react';
+import { theme } from '../constants/THEME';
 
 import moment from 'moment';
-import {FONTS} from '../constants/fonts';
+import { FONTS } from '../constants/fonts';
 import TrashIcon from '../assets/Icons/Bin.png';
 import BookmarkIcon from '../assets/Icons/BookmarkFolder.png';
 import ChevronIcon from '../assets/Icons/ChevronRight.png';
@@ -40,7 +40,7 @@ const SwipeableFolderCard = ({
           onDelete(folder.id);
         }}>
         <Image source={TrashIcon} style={styles.actionIcon} />
-        <Text style={styles.actionText}>Delete</Text>
+        <Text style={styles.actionText}>Remove</Text>
       </RectButton>
     </View>
   );
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 12,
   },
   actionIcon: {
-    width: 24,
+    width: 20,
     height: 24,
     tintColor: '#FFFFFF',
   },

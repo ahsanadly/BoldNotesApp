@@ -51,6 +51,7 @@ import { requestReview } from '../native/StoreReviewModule';
 import { formatMarkdownHeadings } from '../lib/markdown.helper';
 import { generateSummary } from '../utils/generateGeminiSummary';
 import DotsIcon from '../assets/Icons/Menu.png';
+import { SAMPLE_NOTE } from '../constants/sampleNote';
 
 const APP_STORE_ID = '6745902872';
 
@@ -73,6 +74,7 @@ const TabContent = ({
   setShowFeedbackModal,
   setShowReviewModal,
   setShowAddToFolderAlert,
+  isSampleNote,
 }: {
   activeTab: string;
   currentNote: Note;
@@ -85,6 +87,7 @@ const TabContent = ({
   setShowFeedbackModal: (showFeedbackModal: boolean) => void;
   setShowReviewModal: (showReviewModal: boolean) => void;
   setShowAddToFolderAlert: (showAddToFolderAlert: boolean) => void;
+  isSampleNote: boolean;
 }) => {
   const { t } = useTranslation();
   const user = useSelector((state: RootState) => state.auth.user);
@@ -154,18 +157,19 @@ const TabContent = ({
         timestamp: new Date(),
       };
 
-      // Save user message to Supabase
-      const { error: userMessageError } = await supabase
-        .from('chat_messages')
-        .insert({
-          note_id: currentNote.id,
-          user_id: user.id,
-          text: message,
-          sender: 'user',
-          timestamp: userMessage.timestamp,
-        });
-
-      if (userMessageError) throw userMessageError;
+      // Only save to Supabase if not a sample note
+      if (!isSampleNote) {
+        const { error: userMessageError } = await supabase
+          .from('chat_messages')
+          .insert({
+            note_id: currentNote.id,
+            user_id: user.id,
+            text: message,
+            sender: 'user',
+            timestamp: userMessage.timestamp,
+          });
+        if (userMessageError) throw userMessageError;
+      }
 
       setMessages((prevMessages: Message[]) => [...prevMessages, userMessage]);
       setIsChatLoading(true);
@@ -192,19 +196,20 @@ const TabContent = ({
         timestamp: new Date(),
       };
 
-      // Save AI message to Supabase
-      const { error: aiMessageError } = await supabase
-        .from('chat_messages')
-        .insert({
-          note_id: currentNote.id,
-          user_id: user.id,
-          text: aiMessage.text,
-          sender: 'ai',
-          timestamp: aiMessage.timestamp,
-        });
-
-      if (aiMessageError) {
-        throw aiMessageError;
+      // Only save to Supabase if not a sample note
+      if (!isSampleNote) {
+        const { error: aiMessageError } = await supabase
+          .from('chat_messages')
+          .insert({
+            note_id: currentNote.id,
+            user_id: user.id,
+            text: aiMessage.text,
+            sender: 'ai',
+            timestamp: aiMessage.timestamp,
+          });
+        if (aiMessageError) {
+          throw aiMessageError;
+        }
       }
 
       setMessages((prevMessages: Message[]) => [...prevMessages, aiMessage]);
@@ -468,7 +473,6 @@ const TabContent = ({
           </View>
         );
       }
-      console.log('********', formatMarkdownHeadings(currentNote.summary));
       return currentNote.summary ? (
         <ScrollView
           style={styles.scrollView}
@@ -588,6 +592,7 @@ const TabContent = ({
             onSendMessage={handleSendMessage}
             onClearHistory={handleClearChatHistory}
             isLoading={isChatLoading}
+            isSampleNote={isSampleNote}
           />
         </View>
       );
@@ -640,8 +645,11 @@ export default function NoteViewScreen() {
   const route = useRoute<NoteViewScreenRouteProp>();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const notes = useSelector((state: RootState) => state.notes.notes);
-  const currentNote = notes.find(note => note.id === route.params.noteId);
-  console.log('🚀 ~ NoteViewScreen ~ currentNote:', currentNote);
+  // If the noteId is the sample note, use the sample note directly
+  const isSampleNote = route.params.noteId === SAMPLE_NOTE.id;
+  const currentNote = isSampleNote
+    ? SAMPLE_NOTE
+    : notes.find(note => note.id === route.params.noteId);
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentPosition, setCurrentPosition] = useState(0);
@@ -922,7 +930,18 @@ export default function NoteViewScreen() {
   };
 
   useEffect(() => {
-    fetchChatMessages();
+    if (isSampleNote) {
+      setMessages([
+        {
+          id: 'welcome',
+          text: t('ai_assistant_message'),
+          sender: 'ai',
+          timestamp: new Date(),
+        },
+      ]);
+    } else {
+      fetchChatMessages();
+    }
   }, [currentNote?.id]);
 
   const handleUpdateTitle = async () => {
@@ -1113,7 +1132,7 @@ export default function NoteViewScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen style={styles.container}>
         <View style={styles.mainHeaderContainer}>
-          <View style={styles.headerContainer}>
+          <View style={styles.mainHeaderContainer}>
             <Header
               title={t('insights')}
               onBackPress={() => navigation.goBack()}
@@ -1147,11 +1166,11 @@ export default function NoteViewScreen() {
                     style={styles.minu5Margin}>
                     <Image source={ShareIcon} style={styles.shareIcon} />
                   </TouchableOpacity>
-                  <TouchableOpacity
+                 {!isSampleNote && <TouchableOpacity
                     onPress={() => setShowMenu(true)}
                     style={styles.minu5Margin}>
                     <Image source={DotsIcon} style={styles.dotsIcon} />
-                  </TouchableOpacity>
+                  </TouchableOpacity>}
                 </View>
               }
             />
@@ -1162,7 +1181,7 @@ export default function NoteViewScreen() {
               <View style={styles.noteDateContainer}>
                 <View style={styles.noteDateInfo}>
                   <Text style={styles.noteDate}>
-                    {new Date(currentNote.created_at).toLocaleDateString(
+                    {new Date(currentNote.created_at || '').toLocaleDateString(
                       'en-US',
                       {
                         day: 'numeric',
@@ -1183,7 +1202,7 @@ export default function NoteViewScreen() {
                     </View>
                   ) : undefined}
                 </View>
-                <TouchableOpacity
+                {!isSampleNote && <TouchableOpacity
                   disabled={isFolderStatusLoading}
                   onPress={() => {
                     setShowFolderModal(true);
@@ -1211,7 +1230,7 @@ export default function NoteViewScreen() {
                       ]}
                     />
                   )}
-                </TouchableOpacity>
+                </TouchableOpacity>}
               </View>
             </View>
           </View>
@@ -1260,6 +1279,8 @@ export default function NoteViewScreen() {
             setIsChatLoading={setIsChatLoading}
             setShowFeedbackModal={setShowFeedbackModal}
             setShowReviewModal={setShowReviewModal}
+            setShowAddToFolderAlert={() => { }}
+            isSampleNote={isSampleNote}
           />
         </View>
 

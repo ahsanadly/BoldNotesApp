@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,16 +8,17 @@ import {
   Image,
 } from 'react-native';
 import SettingItem from './SettingItem'; // Adjust path as needed
-import {FONTS} from '../constants/fonts';
+import { FONTS } from '../constants/fonts';
 import TranscriptionIcon from '../assets/Icons/Transcript.png';
 import AppLogoIcon from '../assets/Icons/LogoOption.png';
 import LanguageSelector from './LanguageSelector';
 import * as Sentry from '@sentry/react-native';
-import {getCurrentLanguageName} from '../lib/notes.counthelper';
+import { getCurrentLanguageName } from '../lib/notes.counthelper';
 import ArrowUpdown from '../assets/Icons/up-down.png';
 import transcriptionIcon from '../assets/Settings/transcription.png';
 import logoIcon from '../assets/Settings/logo.png';
-import {theme} from '../constants/THEME';
+import { theme } from '../constants/THEME';
+import CloseIcon from '../assets/Icons/Close.png';
 
 interface RecordingSettingsBarProps {
   currentLanguage: string;
@@ -85,27 +86,22 @@ const RecordingSettingsBar = ({
         <View style={styles.innerContainer}>
           <Text style={styles.label}>Recording Settings</Text>
           <TouchableOpacity
-            style={styles.languageContainer}
+            style={{ padding: 3 }}
             onPress={() => setExpanded(false)}>
-            <Text style={styles.language}>
-              {getCurrentLanguageName(currentLanguage)}
-            </Text>
-            <Image source={ArrowUpdown} style={styles.arrowUpdown} />
+            <Image source={CloseIcon} style={styles.closeIcon} />
           </TouchableOpacity>
         </View>
 
         <View style={styles.expandedContent}>
           <View style={styles.settingsItemContainer}>
-            <View>
-              <SettingItem
-                icon={transcriptionIcon}
-                label="Transcription"
-                value={getCurrentLanguageName(currentLanguage)}
-                onPress={() => {
-                  setIsNotesLanguageModalVisible(true);
-                }}
-              />
-            </View>
+            <SettingItem
+              icon={transcriptionIcon}
+              label="Transcription"
+              value={getCurrentLanguageName(currentLanguage)}
+              onPress={() => {
+                setIsNotesLanguageModalVisible(true);
+              }}
+            />
           </View>
         </View>
         <LanguageSelector
@@ -128,7 +124,7 @@ const styles = StyleSheet.create({
     paddingBottom: 50,
     backgroundColor: '#FAFAFA',
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.05)',
+    borderColor: '#EBEAED',
     borderRadius: 20,
     flexDirection: 'row',
     alignItems: 'center',
@@ -154,11 +150,13 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontFamily: FONTS.MANROPE.SEMI_BOLD,
-    color: '#051D2B',
+    color: '##263556',
+    fontWeight: "600"
   },
   settingsItemContainer: {
     borderWidth: 1,
     borderColor: '#EBEAED',
+    backgroundColor: '#fff',
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -195,16 +193,21 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: '#EBEAED',
   },
-  expandedContent: {width: '100%', marginTop: 20},
+  expandedContent: { width: '100%', marginTop: 20 },
   collapseButton: {
     alignSelf: 'center',
     marginBottom: 10,
     padding: 4,
-    transform: [{rotate: '180deg'}],
+    transform: [{ rotate: '180deg' }],
   },
   arrowUpdown: {
     width: 8,
     height: 12.33,
+  },
+  closeIcon: {
+    width: 20,
+    height: 20,
+    tintColor: '#263556',
   },
 });
 

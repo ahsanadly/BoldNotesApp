@@ -1,4 +1,4 @@
-import React, {useState, useRef, useEffect} from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -16,9 +16,9 @@ import Toast from 'react-native-toast-message';
 import Icon from 'react-native-vector-icons/FontAwesome';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Markdown from 'react-native-markdown-display';
-import {theme} from '../constants/THEME';
-import {FONTS} from '../constants/fonts';
-import {useTranslation} from 'react-i18next';
+import { theme } from '../constants/THEME';
+import { FONTS } from '../constants/fonts';
+import { useTranslation } from 'react-i18next';
 
 export type Message = {
   id: string;
@@ -32,6 +32,7 @@ type AIChatProps = {
   onSendMessage: (message: string) => void;
   onClearHistory?: () => void;
   isLoading?: boolean;
+  isSampleNote?: boolean;
 };
 
 export default function AIChat({
@@ -39,6 +40,7 @@ export default function AIChat({
   onSendMessage,
   onClearHistory,
   isLoading,
+  isSampleNote = false,
 }: AIChatProps) {
   const [inputText, setInputText] = useState('');
   const [shouldAutoScroll, setShouldAutoScroll] = useState(true);
@@ -53,7 +55,7 @@ export default function AIChat({
 
   // Handle scroll events
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const {layoutMeasurement, contentOffset, contentSize} = event.nativeEvent;
+    const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
     const paddingToBottom = 20;
     const isCloseToBottom =
       layoutMeasurement.height + contentOffset.y >=
@@ -64,7 +66,7 @@ export default function AIChat({
   // Auto scroll to bottom when new messages arrive
   useEffect(() => {
     if (shouldAutoScroll && scrollViewRef.current) {
-      scrollViewRef.current.scrollToEnd({animated: true});
+      scrollViewRef.current.scrollToEnd({ animated: true });
     }
   }, [internalMessages, shouldAutoScroll]);
 
@@ -137,7 +139,7 @@ export default function AIChat({
     );
   };
 
-  const {t} = useTranslation();
+  const { t } = useTranslation();
 
   // Only show clear button if there are messages beyond the welcome message
   const hasChatHistory = internalMessages.length > 1;
@@ -147,7 +149,7 @@ export default function AIChat({
       <ScrollView
         ref={scrollViewRef}
         style={styles.messagesContainer}
-        contentContainerStyle={[styles.messagesContent, {paddingBottom: 16}]}
+        contentContainerStyle={[styles.messagesContent, { paddingBottom: 16 }]}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
@@ -165,7 +167,7 @@ export default function AIChat({
       </ScrollView>
 
       {/* Floating Clear History Button */}
-      {hasChatHistory && (
+      {hasChatHistory && !isSampleNote && (
         <View style={styles.floatingClearContainer}>
           <TouchableOpacity
             style={styles.floatingClearButton}
@@ -207,42 +209,44 @@ export default function AIChat({
       </View>
 
       {/* Custom Clear History Modal */}
-      <Modal
-        visible={showClearModal}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={cancelClearHistory}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            <View style={styles.modalHeader}>
-              <View style={styles.modalIconContainer}>
-                <MaterialIcon name="alert-circle" size={24} color="#FF6B35" />
+      {!isSampleNote && (
+        <Modal
+          visible={showClearModal}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={cancelClearHistory}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContainer}>
+              <View style={styles.modalHeader}>
+                <View style={styles.modalIconContainer}>
+                  <MaterialIcon name="alert-circle" size={24} color="#FF6B35" />
+                </View>
+                <Text style={styles.modalTitle}>Attention</Text>
               </View>
-              <Text style={styles.modalTitle}>Attention</Text>
-            </View>
 
-            <Text style={styles.modalDescription}>
-              Clearing this history may improve response quality when history is
-              long. Be sure you have saved your responses before clearing, this
-              can not be undone.
-            </Text>
+              <Text style={styles.modalDescription}>
+                Clearing this history may improve response quality when history is
+                long. Be sure you have saved your responses before clearing, this
+                can not be undone.
+              </Text>
 
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.cancelButton]}
-                onPress={cancelClearHistory}>
-                <Text style={styles.cancelButtonText}>Cancel</Text>
-              </TouchableOpacity>
+              <View style={styles.modalButtons}>
+                <TouchableOpacity
+                  style={[styles.modalButton, styles.cancelButton]}
+                  onPress={cancelClearHistory}>
+                  <Text style={styles.cancelButtonText}>Cancel</Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[styles.modalButton, styles.confirmButton]}
-                onPress={confirmClearHistory}>
-                <Text style={styles.confirmButtonText}>Clear History</Text>
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modalButton, styles.confirmButton]}
+                  onPress={confirmClearHistory}>
+                  <Text style={styles.confirmButtonText}>Clear History</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      )}
     </View>
   );
 }

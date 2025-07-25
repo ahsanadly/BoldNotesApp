@@ -22,7 +22,7 @@ import Superwall from '@superwall/react-native-superwall';
 import * as Sentry from '@sentry/react-native';
 import { checkNoteCount } from '../lib/notes.counthelper';
 import { useMarketingServiceHooks } from '../lib/useMarketingServiceHooks';
-import { usePostHog } from 'posthog-react-native';
+import { useFeatureFlag, usePostHog } from 'posthog-react-native';
 import { useState } from 'react';
 
 const StartRecordingButtons = ({
@@ -41,6 +41,7 @@ const StartRecordingButtons = ({
   >(null);
   const { trackEvent } = useMarketingServiceHooks();
   const posthog = usePostHog();
+  const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
 
   const handleNavigation = (type: 'recording' | 'upload' | 'youtube') => {
     onPress?.();
@@ -48,7 +49,7 @@ const StartRecordingButtons = ({
       posthog.capture('recording_started', {
         user_id: user?.id || '',
       });
-      navigation.navigate('Recording' as never);
+      navigation.navigate('Recording' as never, {isLiveActivityEnabled});
     } else if (type === 'upload') {
       posthog.capture('file_upload_pressed', {
         user_id: user?.id || '',
@@ -80,9 +81,9 @@ const StartRecordingButtons = ({
       if (totalCount < 3) {
         handleNavigation(type);
       } else {
-        // trackEvent('subscription_viewed', {
-        //   user_id: user?.id,
-        // });
+        trackEvent('subscription_viewed', {
+          user_id: user?.id,
+        });
         await Superwall.shared.register({
           placement: 'RecordNote',
         });

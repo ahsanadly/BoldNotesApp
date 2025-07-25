@@ -56,8 +56,25 @@ import SortIcon from '../assets/Icons/Sort.png';
 import FloatingActionButtons from '../components/FloatingActionButtons';
 import SortModal from '../components/SortModal';
 import { handleResyncNote } from '../utils/resyncNote';
+import { SAMPLE_NOTE } from '../constants/sampleNote';
+import { useFeatureFlag } from 'posthog-react-native';
 
 type SortOption = 'newest' | 'oldest' | 'az' | 'za';
+
+// Helper function to format date with "Today at" and "Yesterday at" for recent dates
+const formatNoteDate = (dateString: string) => {
+  const now = moment();
+  const noteDate = moment(dateString);
+  const timeString = noteDate.format('h:mm A'); // e.g., "6:30 PM"
+
+  if (noteDate.isSame(now, 'day')) {
+    return `Today at ${timeString}`;
+  } else if (noteDate.isSame(now.clone().subtract(1, 'day'), 'day')) {
+    return `Yesterday at ${timeString}`;
+  } else {
+    return noteDate.format('Do MMM, YYYY');
+  }
+};
 
 const EmptyStateComponent = ({
   activeView,
@@ -149,6 +166,8 @@ export default function NotesListScreen() {
   const [isSortModalVisible, setIsSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const { t } = useTranslation();
+  const showSampleNote = useFeatureFlag('sample-recording-note');
+  console.log("🚀 ~ NotesListScreen ~ showSampleNote:", showSampleNote)
 
   const fetchFolders = useCallback(async () => {
     try {
@@ -304,7 +323,7 @@ export default function NotesListScreen() {
           title={item.title ? item?.title : 'Unsynced Note'}
           date={
             item.created_at
-              ? moment(item.created_at).format('Do MMM, YYYY')
+              ? formatNoteDate(item.created_at)
               : '-'
           }
           isLocalNote={true}
@@ -321,13 +340,13 @@ export default function NotesListScreen() {
     }
 
     // This is a note, not a folder!
+    const isSampleNote = item.id === SAMPLE_NOTE.id;
     return (
       <SwipeableNoteCard
         title={item?.title || 'Untitled Note'}
-        date={
-          item.created_at ? moment(item.created_at).format('Do MMM, YYYY') : '-'
-        }
+        date={item.created_at ? formatNoteDate(item.created_at) : '-'}
         folderName={item?.folder_name}
+        isYoutube={item.youtube_url}
         // @ts-ignore
         onPress={() => navigation.navigate('NoteView', { noteId: item.id })}
         onShare={() => {
@@ -340,6 +359,7 @@ export default function NotesListScreen() {
           });
         }}
         onDelete={() => deleteNote(item.id)}
+        disableSwipe={isSampleNote}
       />
     );
   };
@@ -485,6 +505,15 @@ export default function NotesListScreen() {
   }, []);
 
   const filteredNotes = useMemo(() => {
+    // If no notes and no local notes, and not searching, show the sample note
+    if (
+      showSampleNote &&
+      !searchQuery.trim() &&
+      notes.length === 0 &&
+      localNotes.length === 0
+    ) {
+      return [SAMPLE_NOTE];
+    }
     if (!searchQuery.trim()) {
       return notes;
     }
@@ -494,7 +523,7 @@ export default function NotesListScreen() {
         note.title.toLowerCase().includes(query) ||
         note.text.toLowerCase().includes(query),
     );
-  }, [notes, searchQuery]);
+  }, [notes, localNotes.length, searchQuery, showSampleNote]);
 
   const getSortedNotes = useCallback(() => {
     const notesToSort = [...filteredNotes];

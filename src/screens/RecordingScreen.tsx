@@ -13,6 +13,7 @@ import {
   Linking,
   NativeEventEmitter,
   NativeModules,
+  AppState,
 } from 'react-native';
 import AudioRecorderPlayer, {
   AudioSet,
@@ -45,23 +46,20 @@ import { useStopwatch } from 'react-timer-hook';
 import { processRecording } from '../utils/recordingProcessor';
 import NativeAudioSession from '../native/NativeAudioSession';
 import Waveform from '../components/WaveForm';
+import PulseButtonSkia from '../components/PauseButton';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
 }
 
-export default function RecordingScreen({
-  hideHeader = false,
-}: RecordingScreeniOSProps) {
+export default function RecordingScreen(props: any) {
   const dispatch = useDispatch();
   const navigation = useNavigation();
   const animationRef = useRef<LottieView>(null);
-
+  const hideHeader = false
   const posthog = usePostHog();
   const { t } = useTranslation();
-
-  // Add feature flag for LiveActivity
-  const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
+  const isLiveActivityEnabled = props.route.params.isLiveActivityEnabled;
 
   const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
 
@@ -93,6 +91,7 @@ export default function RecordingScreen({
 
   const { email, name } = useSelector((state: RootState) => state.auth.user);
   const [paused, setPaused] = useState(false);
+  const [isAppInBackground, setIsAppInBackground] = useState(false);
   const showAppLogo = useSelector(
     (state: RootState) => state.settings.showAppLogo,
   );
@@ -551,55 +550,27 @@ export default function RecordingScreen({
   //   isLiveActivityEnabled,
   // ]);
 
-  // const [appState, setAppState] = useState(AppState.currentState);
-  // const [wasInterrupted, setWasInterrupted] = useState(false);
+  // App state tracking for background/foreground
+  useEffect(() => {
+    const handleAppStateChange = (nextAppState: string) => {
+      if (nextAppState === 'active') {
+        // App came back to foreground
+        setIsAppInBackground(false);
+      } else if (nextAppState.match(/inactive|background/)) {
+        // App went to background
+        setIsAppInBackground(true);
+      }
+    };
 
-  // useEffect(() => {
-  //   const handleAppStateChange = (nextAppState: string) => {
-  //     console.log('App state changed from', appState, 'to', nextAppState);
+    const subscription = AppState.addEventListener(
+      'change',
+      handleAppStateChange,
+    );
 
-  //     if (appState.match(/inactive|background/) && nextAppState === 'active') {
-  //       // App came back to foreground
-  //       console.log('App returned to foreground');
-  //       setWasInterrupted(false);
-  //     } else if (nextAppState.match(/inactive|background/)) {
-  //       // App went to background
-  //       console.log('App went to background');
-  //       if (recording && !paused) {
-  //         // Auto-pause recording when app goes to background
-  //         handlePauseStateChange(true);
-  //         setWasInterrupted(true);
-  //         try {
-  //           audioRecorderPlayer.pauseRecorder();
-  //           animationRef.current?.pause();
-  //           pauseStopwatch();
-  //           posthog.capture('recording_paused_background', {
-  //             duration: totalSeconds,
-  //           });
-  //         } catch (error) {
-  //           console.error('Error pausing recording on background:', error);
-  //           Sentry.captureException(error, {
-  //             tags: {
-  //               component: 'recording-screen',
-  //               action: 'pause-on-background',
-  //             },
-  //           });
-  //         }
-  //       }
-  //     }
-
-  //     setAppState(nextAppState);
-  //   };
-
-  //   const subscription = AppState.addEventListener(
-  //     'change',
-  //     handleAppStateChange,
-  //   );
-
-  //   return () => {
-  //     subscription?.remove();
-  //   };
-  // }, [appState, recording, paused, totalSeconds]);
+    return () => {
+      subscription?.remove();
+    };
+  }, []);
 
   // Handle local language change
   const handleRecordingLanguageChange = (newLanguage: string) => {
@@ -679,7 +650,7 @@ export default function RecordingScreen({
               {formatTime()}
             </Text>
           </View>
-          <TouchableOpacity
+          {/* <TouchableOpacity
             style={styles.startRecordingContainer}
             onPress={() => handlePauseResume()}
             activeOpacity={0.5}>
@@ -687,8 +658,16 @@ export default function RecordingScreen({
               source={paused ? StartRecording : PauseRecording}
               style={paused ? styles.pauseRecording : styles.startRecording}
             />
-          </TouchableOpacity>
-          <Waveform isPaused={paused} />
+          </TouchableOpacity> */}
+          {!isAppInBackground && (
+            <>
+              <PulseButtonSkia
+                paused={paused}
+                onPress={() => handlePauseResume()}
+              />
+              <Waveform isPaused={paused} />
+            </>
+          )}
           {/* <LottieView
             ref={animationRef}
             source={VoiceRecording}
@@ -696,9 +675,11 @@ export default function RecordingScreen({
             loop={true}
             style={styles.lottieAnimation}
           /> */}
-          <Text style={styles.tapToPauseRecording}>
-            {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
-          </Text>
+          {!isAppInBackground && (
+            <Text style={styles.tapToPauseRecording}>
+              {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
+            </Text>
+          )}
           {paused ? (
             <View style={styles.bottomContainer}>
               <TouchableOpacity
