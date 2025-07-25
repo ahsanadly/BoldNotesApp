@@ -3,6 +3,9 @@ import AVFoundation
 import React
 import ActivityKit
 
+// Note: BoldNotesRecorderTimerAttributes should be accessible from the main app target
+// If you get compilation errors, ensure the Live Activity extension target is properly linked
+
 @objc(NativeAudioSession)
 class NativeAudioSession: NSObject {
   var taskID: UIBackgroundTaskIdentifier = .invalid
@@ -49,17 +52,50 @@ class NativeAudioSession: NSObject {
   func startLiveActivityTimer() {
     do {
       if #available(iOS 16.1, *){
-        let boldNotesAttributes = BoldNotesRecorderTimerAttributes(name: "Bold Notes Recorder")
-        let boldNotesContentState = BoldNotesRecorderTimerAttributes.ContentState(recordingTime: "00:00.00", isRecording: true)
-        let activity = try Activity<BoldNotesRecorderTimerAttributes>.request(attributes: boldNotesAttributes, contentState: boldNotesContentState, pushType: nil)
-        
-        self.currentActivity = activity
-        print("✅ Live Activity started successfully")
-      }else{
+        // Only clean up if we have a current activity
+        if let currentActivity = currentActivity {
+          print("🔍 Found current activity, cleaning up before starting new one...")
+          self.currentActivity = nil
+          
+          // End the current activity in background
+          Task {
+            do {
+              let finalState = BoldNotesRecorderTimerAttributes.ContentState(recordingTime: "Recording Complete", isRecording: false)
+              await currentActivity.update(using: finalState)
+              await currentActivity.end(ActivityContent(state: finalState, staleDate: nil), dismissalPolicy: .immediate)
+              print("✅ Current activity ended successfully")
+            } catch {
+              print("❌ Error ending current activity: \(error)")
+            }
+          }
+          
+          // Wait a moment before creating new activity
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            self.createNewActivity()
+          }
+        } else {
+          // No current activity, create new one immediately
+          createNewActivity()
+        }
+      } else {
         print("❌ Live Activity is not supported on this iOS version")
       }
-    }catch(let error){
+    } catch(let error) {
       print("❌ Error starting Live Activity: \(error)")
+    }
+  }
+  
+  // Helper method to create new activity
+  private func createNewActivity() {
+    do {
+      let boldNotesAttributes = BoldNotesRecorderTimerAttributes(name: "Bold Notes Recorder")
+      let boldNotesContentState = BoldNotesRecorderTimerAttributes.ContentState(recordingTime: "00:00.00", isRecording: true)
+      let activity = try Activity<BoldNotesRecorderTimerAttributes>.request(attributes: boldNotesAttributes, contentState: boldNotesContentState, pushType: nil)
+      
+      self.currentActivity = activity
+      print("✅ Live Activity started successfully")
+    } catch(let error) {
+      print("❌ Error creating new Live Activity: \(error)")
     }
   }
   
@@ -85,50 +121,12 @@ class NativeAudioSession: NSObject {
   func endLiveActivityTimer() {
     print("🔄 Attempting to end Live Activity...")
     
-    // End current activity immediately with better error handling
-    if let activity = currentActivity {
-      print("📱 Found current activity, ending it...")
-      Task {
-        do {
-          // Use a final state update before ending
-          let finalState = BoldNotesRecorderTimerAttributes.ContentState(recordingTime: "Recording Complete", isRecording: false)
-          await activity.update(using: finalState)
-          
-          // Wait a moment for the update to process
-          try await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
-          
-          await activity.end()
-          print("✅ Current Live Activity ended successfully")
-        } catch {
-          print("❌ Error ending current Live Activity: \(error)")
-        }
-      }
-      currentActivity = nil
-    } else {
-      print("⚠️ No current activity found")
-    }
+    // Clear current activity reference first
+    currentActivity = nil
     
-    // Also end any other activities that might be running
+    // End all activities in a single task to avoid race conditions
     Task {
-      do {
-        let allActivities = Activity<BoldNotesRecorderTimerAttributes>.activities
-        print("🔍 Found \(allActivities.count) total activities")
-        
-        for activity in allActivities {
-          // Update to final state before ending
-          let finalState = BoldNotesRecorderTimerAttributes.ContentState(recordingTime: "Recording Complete", isRecording: false)
-          await activity.update(using: finalState)
-          
-          // Wait a moment for the update to process
-          try await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
-          
-          await activity.end()
-          print("✅ Ended activity: \(activity.id)")
-        }
-        print("✅ All Live Activities ended successfully")
-      } catch {
-        print("❌ Error ending all Live Activities: \(error)")
-      }
+      await self.endAllActivities()
     }
   }
 
@@ -136,50 +134,50 @@ class NativeAudioSession: NSObject {
   func forceEndAllActivities() {
     print("🚨 Force ending all Live Activities...")
     
-    // Force end all activities with proper state updates
-    let allActivities = Activity<BoldNotesRecorderTimerAttributes>.activities
-    print("🔍 Force ending \(allActivities.count) activities")
-    
-    for activity in allActivities {
-      Task {
-        do {
-          // Update to final state before ending
-          let finalState = BoldNotesRecorderTimerAttributes.ContentState(recordingTime: "Recording Complete", isRecording: false)
-          await activity.update(using: finalState)
-          
-          // Wait a moment for the update to process
-          try await Task.sleep(nanoseconds: 200_000_000) // 0.2 seconds
-          
-          await activity.end()
-          print("✅ Force ended activity: \(activity.id)")
-        } catch {
-          print("❌ Error force ending activity: \(error)")
-        }
-      }
-    }
-    
-    // Clear current activity
+    // Clear current activity reference first
     currentActivity = nil
-    print("✅ Force end completed")
+    
+    // End all activities in a single task
+    Task {
+      await self.endAllActivities()
+    }
   }
   
   @objc
   func checkAndEndRemainingActivities() {
     Task {
-      let remainingActivities = Activity<BoldNotesRecorderTimerAttributes>.activities
-      if !remainingActivities.isEmpty {
-        print("🔍 Found \(remainingActivities.count) remaining activities, ending them...")
-        for activity in remainingActivities {
-          do {
-            await activity.end()
-            print("✅ Ended remaining activity: \(activity.id)")
-          } catch {
-            print("❌ Error ending remaining activity: \(error)")
-          }
-        }
-      } else {
-        print("✅ No remaining activities found")
+      await self.endAllActivities()
+    }
+  }
+  
+  // Private helper method to end all activities consistently
+  private func endAllActivities() async {
+    do {
+      let allActivities = Activity<BoldNotesRecorderTimerAttributes>.activities
+      print("🔍 Found \(allActivities.count) activities to end")
+      
+      if allActivities.isEmpty {
+        print("✅ No activities found to end")
+        return
       }
+      
+      for activity in allActivities {
+        do {
+          // Update to final state before ending
+          let finalState = BoldNotesRecorderTimerAttributes.ContentState(recordingTime: "Recording Complete", isRecording: false)
+          await activity.update(using: finalState)
+          
+          // End immediately with dismissal policy - wrap in ActivityContent
+          await activity.end(ActivityContent(state: finalState, staleDate: nil), dismissalPolicy: .immediate)
+          print("✅ Ended activity: \(activity.id)")
+        } catch {
+          print("❌ Error ending activity \(activity.id): \(error)")
+        }
+      }
+      
+      print("✅ All Live Activities ended successfully")
+    } catch {
+      print("❌ Error in endAllActivities: \(error)")
     }
   }
 

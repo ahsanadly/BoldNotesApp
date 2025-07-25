@@ -59,7 +59,7 @@ export default function RecordingScreen(props: any) {
   const hideHeader = false
   const posthog = usePostHog();
   const { t } = useTranslation();
-  const isLiveActivityEnabled = props.route.params.isLiveActivityEnabled;
+  const isLiveActivityEnabled = true ;//props.route.params.isLiveActivityEnabled;
 
   const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
 
@@ -119,8 +119,12 @@ export default function RecordingScreen(props: any) {
   // Live Activity timer update effect - wrapped with feature flag
   useEffect(() => {
     if (recording && Platform.OS === 'ios' && isLiveActivityEnabled) {
-      const formattedTime = formatLiveActivityTime();
-      NativeAudioSession.updateLiveActivityTimer(formattedTime, !paused);
+      try {
+        const formattedTime = formatLiveActivityTime();
+        NativeAudioSession.updateLiveActivityTimer(formattedTime, !paused);
+      } catch (error) {
+        console.error('Error updating Live Activity timer:', error);
+      }
     }
   }, [totalSeconds, recording, paused, isLiveActivityEnabled]);
 
@@ -169,7 +173,11 @@ export default function RecordingScreen(props: any) {
 
         // Start Live Activity on iOS - wrapped with feature flag
         if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-          NativeAudioSession.startLiveActivityTimer();
+          try {
+            NativeAudioSession.startLiveActivityTimer();
+          } catch (error) {
+            console.error('Error starting Live Activity:', error);
+          }
         }
       } catch (error) {
         console.error('Error starting recording:', error);
@@ -188,7 +196,11 @@ export default function RecordingScreen(props: any) {
 
       // End Live Activity on iOS - wrapped with feature flag
       if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-        NativeAudioSession.endLiveActivityTimer();
+        try {
+          NativeAudioSession.endLiveActivityTimer();
+        } catch (error) {
+          console.error('Error ending Live Activity:', error);
+        }
       }
 
       posthog.capture('recording_save_initiated', {
@@ -225,14 +237,17 @@ export default function RecordingScreen(props: any) {
 
         if (processingResult.success) {
           setProcessingProgress(95);
-          // Ensure Live Activity is ended before navigation - wrapped with feature flag
+          
+          // Final cleanup of Live Activity before navigation
           if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-            NativeAudioSession.endLiveActivityTimer();
-            // Force end all activities after a short delay
-            // setTimeout(() => {
-            //   NativeAudioSession.forceEndAllActivities();
-            // }, 500);
+            try {
+              // Force end all activities to ensure cleanup
+              NativeAudioSession.forceEndAllActivities();
+            } catch (error) {
+              console.error('Error force ending Live Activities:', error);
+            }
           }
+          
           setTimeout(() => {
             if (hideHeader) {
               // @ts-ignore
@@ -243,14 +258,7 @@ export default function RecordingScreen(props: any) {
               // @ts-ignore
               navigation.replace('NoteView', { noteId: processingResult.noteId });
             }
-
-            // Final cleanup after navigation - wrapped with feature flag
-            if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-              setTimeout(() => {
-                NativeAudioSession.checkAndEndRemainingActivities();
-              }, 1000);
-            }
-          }, 1500); // Increased delay to ensure Live Activity ends
+          }, 1000); // Reduced delay since we're doing cleanup before navigation
         } else {
           // Handle local save case
           setIsProcessing(false);
@@ -272,14 +280,16 @@ export default function RecordingScreen(props: any) {
         console.error('Recording processing error:', error);
         setIsProcessing(false);
         setProcessingProgress(0);
-        // Ensure Live Activity is ended on error - wrapped with feature flag
+        
+        // Ensure Live Activity is ended on error
         if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-          NativeAudioSession.endLiveActivityTimer();
-          // Force end all activities after a short delay
-          setTimeout(() => {
+          try {
             NativeAudioSession.forceEndAllActivities();
-          }, 500);
+          } catch (liveActivityError) {
+            console.error('Error ending Live Activity on error:', liveActivityError);
+          }
         }
+        
         Alert.alert('Error', 'Failed to save recording. Please try again.');
       }
     }
@@ -300,11 +310,15 @@ export default function RecordingScreen(props: any) {
 
         // End Live Activity on iOS - wrapped with feature flag
         if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-          NativeAudioSession.endLiveActivityTimer();
-          // Force end all activities after a short delay
-          setTimeout(() => {
-            NativeAudioSession.forceEndAllActivities();
-          }, 500);
+          try {
+            NativeAudioSession.endLiveActivityTimer();
+            // Force end all activities after a short delay
+            setTimeout(() => {
+              NativeAudioSession.forceEndAllActivities();
+            }, 500);
+          } catch (error) {
+            console.error('Error ending Live Activity during cleanup:', error);
+          }
         }
       }
     } catch (error) {
@@ -323,9 +337,12 @@ export default function RecordingScreen(props: any) {
       cleanupRecording();
       // Ensure Live Activity is ended when component unmounts - wrapped with feature flag
       if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-        NativeAudioSession.endLiveActivityTimer();
-        // Force end all activities
-        NativeAudioSession.forceEndAllActivities();
+        try {
+          NativeAudioSession.endLiveActivityTimer();
+          NativeAudioSession.forceEndAllActivities();
+        } catch (error) {
+          console.error('Error ending Live Activity on unmount:', error);
+        }
       }
     };
   }, [isLiveActivityEnabled]);
@@ -384,8 +401,12 @@ export default function RecordingScreen(props: any) {
 
         // Update Live Activity to show paused state - wrapped with feature flag
         if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-          const formattedTime = formatLiveActivityTime();
-          NativeAudioSession.updateLiveActivityTimer(formattedTime, false);
+          try {
+            const formattedTime = formatLiveActivityTime();
+            NativeAudioSession.updateLiveActivityTimer(formattedTime, false);
+          } catch (error) {
+            console.error('Error updating Live Activity on pause:', error);
+          }
         }
 
         console.log('✅ Recording paused successfully');
@@ -422,8 +443,12 @@ export default function RecordingScreen(props: any) {
 
         // Update Live Activity to show recording state - wrapped with feature flag
         if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-          const formattedTime = formatLiveActivityTime();
-          NativeAudioSession.updateLiveActivityTimer(formattedTime, true);
+          try {
+            const formattedTime = formatLiveActivityTime();
+            NativeAudioSession.updateLiveActivityTimer(formattedTime, true);
+          } catch (error) {
+            console.error('Error updating Live Activity on resume:', error);
+          }
         }
 
         console.log('✅ Recording resumed successfully');
