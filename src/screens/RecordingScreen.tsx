@@ -243,6 +243,8 @@ export default function RecordingScreen(props: any) {
           addLocalNote,
           updateProcessingStep,
           setProcessingProgress,
+          NativeAudioSession: NativeAudioSession,
+          isLiveActivityEnabled: isLiveActivityEnabled,
         });
 
         if (processingResult.success) {
@@ -251,7 +253,7 @@ export default function RecordingScreen(props: any) {
           // Update Live Activity with final processing step
           if (Platform.OS === 'ios' && isLiveActivityEnabled) {
             try {
-              NativeAudioSession.updateLiveActivityProcessing('Note Saved Successfully!', 100);
+              NativeAudioSession.updateLiveActivityProcessing('Note Saved!', 100);
             } catch (error) {
               console.error('Error updating Live Activity with final status:', error);
             }

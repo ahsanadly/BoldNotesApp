@@ -359,7 +359,8 @@ export default function NotesListScreen() {
           });
         }}
         onDelete={() => deleteNote(item.id)}
-        disableSwipe={isSampleNote}
+        disableSwipe={false}
+        isSampleNote={isSampleNote}
       />
     );
   };

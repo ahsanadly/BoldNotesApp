@@ -195,41 +195,41 @@ function RootNavigator() {
 
   useEffect(() => {
     // Listen for auth state changes
-    let subs: any = null;
+    // let subs: any = null;
+    // const init = async () => {
+    //   try {
+    //     const {
+    //       data: { subscription },
+    //     } = supabase.auth.onAuthStateChange(async (event, session) => {
+    //       if (event === 'SIGNED_IN' && session?.user) {
+    //         // Set user identity in Sentry for better error tracking
+    //         Sentry.setUser({
+    //           id: session.user.id,
+    //           email: session.user.email,
+    //           username: session.user.user_metadata.name,
+    //         });
+
+    //         // dispatch(
+    //         //   setUser({
+    //         //     email: session.user.email,
+    //         //     id: session.user.id,
+    //         //     name: session.user.user_metadata.name,
+    //         //   }),
+    //         // );
+    //       } else if (event === 'SIGNED_OUT') {
+    //         // Clear user data from Sentry when logged out
+    //         Sentry.setUser(null);
+    //         dispatch(logout());
+    //       }
+    //     });
+    //     subs = subscription;
+    //   } catch (error) {
+    //     Sentry.captureException(error);
+    //     console.error('Error setting up auth state change listener:', error);
+    //   }
+    // };
     const init = async () => {
-      try {
-        const {
-          data: { subscription },
-        } = supabase.auth.onAuthStateChange(async (event, session) => {
-          if (event === 'SIGNED_IN' && session?.user) {
-            // Set user identity in Sentry for better error tracking
-            Sentry.setUser({
-              id: session.user.id,
-              email: session.user.email,
-              username: session.user.user_metadata.name,
-            });
-
-            // dispatch(
-            //   setUser({
-            //     email: session.user.email,
-            //     id: session.user.id,
-            //     name: session.user.user_metadata.name,
-            //   }),
-            // );
-          } else if (event === 'SIGNED_OUT') {
-            // Clear user data from Sentry when logged out
-            Sentry.setUser(null);
-            dispatch(logout());
-          }
-        });
-        subs = subscription;
-      } catch (error) {
-        Sentry.captureException(error);
-        console.error('Error setting up auth state change listener:', error);
-      }
-    };
-
-    init().finally(async () => {
+    // init().finally(async () => {
       try {
         await refreshSubscription();
         await BootSplash.hide({ fade: true });
@@ -239,11 +239,12 @@ function RootNavigator() {
         Sentry.captureException(error);
         console.error('Error hiding BootSplash:', error);
       }
-    });
-
-    return () => {
-      subs?.unsubscribe();
-    };
+    // });
+    }
+    init()
+    // return () => {
+    //   subs?.unsubscribe();
+    // };
   }, [dispatch]);
 
   return (

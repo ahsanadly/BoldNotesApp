@@ -13,6 +13,7 @@ import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 import {CustomerIO} from 'customerio-reactnative';
 import {generateUUID} from './idGenerator';
 import {runWithBackgroundSession} from '../native/NativeAudioSession';
+import { Platform } from 'react-native';
 
 // Types
 interface ProcessingResult {
@@ -370,6 +371,8 @@ export const processRecording = async ({
   addLocalNote,
   updateProcessingStep,
   setProcessingProgress,
+  NativeAudioSession,
+  isLiveActivityEnabled,
 }: {
   audioPath: string;
   user: any;
@@ -383,6 +386,8 @@ export const processRecording = async ({
   addLocalNote: any;
   updateProcessingStep: (step: number) => void;
   setProcessingProgress: (progress: number) => void;
+  NativeAudioSession: any;
+  isLiveActivityEnabled: boolean;
 }): Promise<ProcessingResult> => {
   const noteId = generateUUID();
   let localAudioPath = audioPath;
@@ -422,7 +427,13 @@ export const processRecording = async ({
 
       setProcessingProgress(65);
       updateProcessingStep(1);
-
+      if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+        try {
+          NativeAudioSession.updateLiveActivityProcessing('Creating Transncript', 25);
+        } catch (error) {
+          console.error('Error updating Live Activity for processing:', error);
+        }
+      }
       // Process transcription
       const transcriptionResult = await processTranscription(
         uploadResult.audioPublicUrl!,
@@ -434,7 +445,13 @@ export const processRecording = async ({
 
       setProcessingProgress(75);
       updateProcessingStep(2);
-
+      if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+        try {
+          NativeAudioSession.updateLiveActivityProcessing('Creating Summary', 50);
+        } catch (error) {
+          console.error('Error updating Live Activity for processing:', error);
+        }
+      }
       // Process summary
       const summaryResult = await processSummary(
         transcriptionResult.transcriptText!,
@@ -449,6 +466,13 @@ export const processRecording = async ({
       setProcessingProgress(85);
       updateProcessingStep(3);
 
+      if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+        try {
+          NativeAudioSession.updateLiveActivityProcessing('Saving Note', 75);
+        } catch (error) {
+          console.error('Error updating Live Activity for processing:', error);
+        }
+      }
       // Save to database
       const dbResult = await saveNoteToDatabase(
         session,

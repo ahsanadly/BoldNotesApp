@@ -7,6 +7,7 @@ import {
   Image,
   ActivityIndicator,
   Platform,
+  Alert,
 } from 'react-native';
 import { Swipeable, RectButton } from 'react-native-gesture-handler';
 import { FONTS } from '../constants/fonts';
@@ -30,6 +31,7 @@ interface SwipeableNoteCardProps {
   folderName?: string | null;
   isYoutube?: boolean;
   disableSwipe?: boolean;
+  isSampleNote?: boolean;
 }
 
 const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
@@ -44,6 +46,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
   folderName,
   isYoutube,
   disableSwipe = false,
+  isSampleNote = false,
 }) => {
   const swipeableRef = useRef<Swipeable>(null);
 
@@ -51,15 +54,25 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
     swipeableRef.current?.close();
   };
 
+  const handleDeleteAction = () => {
+    closeSwipeable();
+    if (isSampleNote) {
+      Alert.alert(
+        'Sample Note',
+        'This is a sample note, you cannot delete this note',
+        [{ text: 'OK' }]
+      );
+    } else {
+      onDelete?.();
+    }
+  };
+
   const renderRightActions = (_progress: any, _dragX: any) => {
     return (
       <View style={styles.rightActionsContainer}>
         <RectButton
           style={styles.deleteAction}
-          onPress={() => {
-            closeSwipeable();
-            onDelete?.();
-          }}>
+          onPress={handleDeleteAction}>
           <Image source={TrashIcon} style={styles.actionIcon} />
           <Text style={styles.actionText}>Delete</Text>
         </RectButton>
@@ -67,7 +80,8 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
     );
   };
 
-  if (disableSwipe) {
+  // If disableSwipe is true and it's not a sample note, render without swipe
+  if (disableSwipe && !isSampleNote) {
     return (
       <View style={styles.swipeableContainer}>
         <TouchableOpacity
@@ -191,6 +205,19 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
               </View>
             )}
           </View>
+          {isSampleNote && (
+            <View style={styles.shareAndFolderContainerSample}>
+              <View style={styles.folderContainerSample}>
+                <Image source={BookmarkIcon} style={styles.bookmarkIcon} />
+                <Text
+                  style={styles.folderNameSample}
+                  numberOfLines={1}
+                  ellipsizeMode="tail">
+                  Sample Recording
+                </Text>
+              </View>
+            </View>
+          )}
         </TouchableOpacity>
       </Swipeable>
     </View>
