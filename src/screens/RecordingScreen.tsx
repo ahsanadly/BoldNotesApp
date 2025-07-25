@@ -59,7 +59,7 @@ export default function RecordingScreen(props: any) {
   const hideHeader = false
   const posthog = usePostHog();
   const { t } = useTranslation();
-  const isLiveActivityEnabled = true ;//props.route.params.isLiveActivityEnabled;
+  const isLiveActivityEnabled = props.route.params.isLiveActivityEnabled;
 
   const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
 

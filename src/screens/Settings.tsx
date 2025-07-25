@@ -82,6 +82,7 @@ const Settings = () => {
   const [isAppLanguageModalVisible, setIsAppLanguageModalVisible] =
     useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [isDeleteAccountModalVisible, setIsDeleteAccountModalVisible] = useState(false);
 
   const handleLogout = () => {
     Alert.alert(
@@ -559,14 +560,21 @@ const Settings = () => {
               }
               onPress={handleLogout}
             />
-            <View style={styles.divider} />
+          </View>
+        </View>
 
+        {/* Danger Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Danger</Text>
+          <View style={styles.settingsItemContainer}>
             <SettingItem
               icon={deleteIcon}
               iconName="delete-outline"
               label={t('delete_account')}
+              labelColor="#FF3B30"
+              iconColor="#FF3B30"
               iconContainerStyle={styles.deleteAccountIconContainer}
-              onPress={handleDeleteAccount}
+              onPress={() => setIsDeleteAccountModalVisible(true)}
             />
           </View>
         </View>
@@ -709,6 +717,49 @@ const Settings = () => {
         isAppLanguage={true}
       />
       <AppLanguageModal />
+
+      {/* Delete Account Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={isDeleteAccountModalVisible}
+        onRequestClose={() => setIsDeleteAccountModalVisible(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{ flex: 1 }}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <View style={styles.swipeToCloseButton} />
+              </View>
+              <View style={styles.modalHeaderContainer}>
+                <View />
+                <Text style={styles.modalTitle}>Delete Account</Text>
+                <TouchableOpacity
+                  onPress={() => setIsDeleteAccountModalVisible(false)}
+                  style={styles.closeButton}>
+                  <Icon name="close" size={24} color="#000" />
+                </TouchableOpacity>
+                <View />
+              </View>
+              <View style={styles.modalBody}>
+                <Text style={styles.deleteAccountSubtitle}>Sorry to see you go.</Text>
+                <Text style={styles.deleteAccountMessage}>
+                  Just a quick reminder that closing your account means you will lose access to all of your recordings. And you will unfortunately have to take notes by hand again. 😞 
+                </Text>
+                <TouchableOpacity
+                  style={styles.deleteAccountButton}
+                  onPress={() => {
+                    setIsDeleteAccountModalVisible(false);
+                    handleDeleteAccount();
+                  }}>
+                  <Text style={styles.deleteAccountButtonText}>Yes, delete my account</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </Screen>
   );
 };
@@ -997,6 +1048,34 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.REGULAR,
     color: '#999999',
     textAlign: 'center',
+  },
+  deleteAccountSubtitle: {
+    fontSize: 18,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    color: '#263556',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  deleteAccountMessage: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#71717A',
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: 32,
+  },
+  deleteAccountButton: {
+    backgroundColor: '#FF3B30',
+    borderRadius: 1000,
+    paddingVertical: 15,
+    alignItems: 'center',
+    borderColor: 'rgba(0, 0, 0, 0.16)',
+    borderWidth: 1,
+  },
+  deleteAccountButtonText: {
+    color: '#FFFFFF',
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontSize: 16,
   },
 });
 
