@@ -140,6 +140,16 @@ export default function RecordingScreen(props: any) {
         }
       });
     });
+    
+    // Update Live Activity with current processing step
+    if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+      try {
+        const currentStep = processingSteps[stepIndex]?.label || 'Processing...';
+        NativeAudioSession.updateLiveActivityProcessing(currentStep, stepIndex);
+      } catch (error) {
+        console.error('Error updating Live Activity processing:', error);
+      }
+    }
   };
 
   const handlePauseStateChange = (newPausedState: boolean) => {
@@ -194,12 +204,12 @@ export default function RecordingScreen(props: any) {
       animationRef.current?.pause();
       pauseStopwatch(); // Pause the stopwatch when recording stops
 
-      // End Live Activity on iOS - wrapped with feature flag
+      // Update Live Activity to show processing status instead of ending it
       if (Platform.OS === 'ios' && isLiveActivityEnabled) {
         try {
-          NativeAudioSession.endLiveActivityTimer();
+          NativeAudioSession.updateLiveActivityProcessing('Processing Your Recording', 0);
         } catch (error) {
-          console.error('Error ending Live Activity:', error);
+          console.error('Error updating Live Activity for processing:', error);
         }
       }
 
@@ -238,17 +248,25 @@ export default function RecordingScreen(props: any) {
         if (processingResult.success) {
           setProcessingProgress(95);
           
-          // Final cleanup of Live Activity before navigation
+          // Update Live Activity with final processing step
           if (Platform.OS === 'ios' && isLiveActivityEnabled) {
             try {
-              // Force end all activities to ensure cleanup
-              NativeAudioSession.forceEndAllActivities();
+              NativeAudioSession.updateLiveActivityProcessing('Note Saved Successfully!', 100);
             } catch (error) {
-              console.error('Error force ending Live Activities:', error);
+              console.error('Error updating Live Activity with final status:', error);
             }
           }
           
           setTimeout(() => {
+            // End Live Activity before navigation
+            if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+              try {
+                NativeAudioSession.forceEndAllActivities();
+              } catch (error) {
+                console.error('Error ending Live Activity before navigation:', error);
+              }
+            }
+            
             if (hideHeader) {
               // @ts-ignore
               navigation.navigate('NoteView', {
@@ -258,11 +276,21 @@ export default function RecordingScreen(props: any) {
               // @ts-ignore
               navigation.replace('NoteView', { noteId: processingResult.noteId });
             }
-          }, 1000); // Reduced delay since we're doing cleanup before navigation
+          }, 1000); // Show final status for 1 second before ending
         } else {
           // Handle local save case
           setIsProcessing(false);
           setProcessingProgress(0);
+          
+          // End Live Activity on local save
+          if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+            try {
+              NativeAudioSession.forceEndAllActivities();
+            } catch (error) {
+              console.error('Error ending Live Activity on local save:', error);
+            }
+          }
+          
           Alert.alert(
             'Connection is Unstable',
             "Don't worry your recording is saved. We will try and sync it again later.",
@@ -281,7 +309,7 @@ export default function RecordingScreen(props: any) {
         setIsProcessing(false);
         setProcessingProgress(0);
         
-        // Ensure Live Activity is ended on error
+        // End Live Activity on error
         if (Platform.OS === 'ios' && isLiveActivityEnabled) {
           try {
             NativeAudioSession.forceEndAllActivities();

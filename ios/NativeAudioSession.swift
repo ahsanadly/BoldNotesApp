@@ -118,6 +118,24 @@ class NativeAudioSession: NSObject {
   }
   
   @objc
+  func updateLiveActivityProcessing(_ processingStep: String, progress: Int) {
+    guard let activity = currentActivity else {
+      print("❌ No active Live Activity to update")
+      return
+    }
+    
+    Task {
+      do {
+        let newContentState = BoldNotesRecorderTimerAttributes.ContentState(recordingTime: processingStep, isRecording: false)
+        await activity.update(using: newContentState)
+        print("✅ Live Activity processing updated: \(processingStep)")
+      } catch {
+        print("❌ Error updating Live Activity processing: \(error)")
+      }
+    }
+  }
+  
+  @objc
   func endLiveActivityTimer() {
     print("🔄 Attempting to end Live Activity...")
     

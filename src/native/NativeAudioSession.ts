@@ -7,6 +7,7 @@ interface NativeAudioSessionInterface {
   endSession(): void;
   startLiveActivityTimer(): void;
   updateLiveActivityTimer(recordingTime: string, isRecording: boolean): void;
+  updateLiveActivityProcessing(processingStep: string, progress: number): void;
   endLiveActivityTimer(): void;
   forceEndAllActivities(): void;
   checkAndEndRemainingActivities(): void;

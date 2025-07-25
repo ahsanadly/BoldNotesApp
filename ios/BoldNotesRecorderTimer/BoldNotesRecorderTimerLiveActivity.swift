@@ -32,13 +32,15 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                     .frame(width: 32, height: 32) // Increased from 24x24
                 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(context.state.isRecording ? "Recording..." : "Paused")
+                    Text(getStatusText(context: context))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundColor(.white)
                     
                     Text(context.state.recordingTime)
-                        .font(.system(size: 24, weight: .bold, design: .monospaced))
+                        .font(.system(size: isProcessingMessage(context: context) ? 16 : 24, weight: .bold, design: .monospaced))
                         .foregroundColor(.white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                 }
                 
                 Spacer()
@@ -49,29 +51,11 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                     .frame(width: 8, height: 8)
                     .scaleEffect(context.state.isRecording ? 1.2 : 0.8)
                     .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: context.state.isRecording)
-                
-                // Done button - only show when recording is active
-                // if context.state.isRecording {
-                //     Button(action: {
-                //         print("🔄 'Done' button tapped in Live Activity!")
-                //         // This will trigger the URL scheme
-                //     }) {
-                //         Text("Pause")
-                //             .font(.system(size: 14, weight: .semibold))
-                //             .foregroundColor(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
-                //             .padding(.horizontal, 12)
-                //             .padding(.vertical, 6)
-                //             .background(Color.white)
-                //             .cornerRadius(8)
-                //     }
-                //     .buttonStyle(PlainButtonStyle())
-                // }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
             .activityBackgroundTint(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
             .activitySystemActionForegroundColor(Color.white)
-            // .widgetURL(URL(string: "boldnotes://done"))
 
         } dynamicIsland: { context in
             DynamicIsland {
@@ -84,7 +68,7 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                             .aspectRatio(contentMode: .fit)
                             .frame(width: 20, height: 20) // Increased from 16x16
                         
-                        Text(context.state.isRecording ? "Recording" : "Paused")
+                        Text(getStatusText(context: context))
                             .font(.system(size: 14, weight: .medium))
                             .foregroundColor(.white)
                     }
@@ -101,8 +85,10 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                 
                 DynamicIslandExpandedRegion(.center) {
                     Text(context.state.recordingTime)
-                        .font(.system(size: 28, weight: .bold, design: .monospaced))
+                        .font(.system(size: isProcessingMessage(context: context) ? 20 : 28, weight: .bold, design: .monospaced))
                         .foregroundColor(.white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                 }
                 
                 DynamicIslandExpandedRegion(.bottom) {
@@ -121,18 +107,44 @@ struct BoldNotesRecorderTimerLiveActivity: Widget {
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 18, height: 18) // Increased from 14x14
             } compactTrailing: {
-                Text(context.state.recordingTime)
-                    .font(.system(size: 12, weight: .bold, design: .monospaced))
-                    .foregroundColor(.white)
+                if isProcessingMessage(context: context) {
+                    // Show a processing indicator
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 8, height: 8)
+                        .scaleEffect(1.2)
+                        .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: true)
+                } else {
+                    Text(context.state.recordingTime)
+                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .foregroundColor(.white)
+                }
             } minimal: {
                 Image("Logo")
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 16, height: 16) // Increased from 12x12
             }
-            // .widgetURL(URL(string: "boldnotes://done"))
             .keylineTint(Color(red: 0.20, green: 0.80, blue: 0.46)) // #34CB76
         }
+    }
+    
+    // Helper functions to determine status and processing state
+    private func getStatusText(context: ActivityViewContext<BoldNotesRecorderTimerAttributes>) -> String {
+        if context.state.isRecording {
+            return "Recording..."
+        } else if isProcessingMessage(context: context) {
+            return "Processing"
+        } else {
+            return "Paused"
+        }
+    }
+    
+    private func isProcessingMessage(context: ActivityViewContext<BoldNotesRecorderTimerAttributes>) -> Bool {
+        return context.state.recordingTime.contains("Processing") || 
+               context.state.recordingTime.contains("Creating") || 
+               context.state.recordingTime.contains("Saving") ||
+               context.state.recordingTime.contains("Successfully")
     }
 }
 
