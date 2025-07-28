@@ -439,7 +439,7 @@
 				CODE_SIGN_ENTITLEMENTS = BoldNotes/BoldNotes.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = 265R83UVHF;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = BoldNotes/Info.plist;
@@ -478,7 +478,7 @@
 				CODE_SIGN_ENTITLEMENTS = BoldNotes/BoldNotes.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = 265R83UVHF;
 				INFOPLIST_FILE = BoldNotes/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Bold Notes AI";

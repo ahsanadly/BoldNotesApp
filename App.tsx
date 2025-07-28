@@ -42,6 +42,7 @@ import {
 import RecordingScreen from './src/screens/RecordingScreen';
 import FileUploadScreen from './src/screens/FileUploadScreen';
 import NewPasswordScreen from './src/screens/NewPassword';
+import ProcessingScreen from './src/screens/ProcessingScreen';
 import { createNavigationContainerRef } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -181,6 +182,7 @@ function MainStack() {
       <Stack.Screen name="FolderScreen" component={withPosthog(FolderScreen)} />
       <Stack.Screen name="YoutubeLink" component={withPosthog(YoutubeLinkScreen)} />
       <Stack.Screen name="NoteView" component={withPosthog(NoteViewScreen)} />
+      <Stack.Screen name="Processing" component={withPosthog(ProcessingScreen)} />
       <Stack.Screen name="Settings" component={withPosthog(Settings)} />
     </Stack.Navigator>
   );

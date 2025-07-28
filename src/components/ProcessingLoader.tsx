@@ -6,6 +6,7 @@ import CircularProgress from 'react-native-circular-progress-indicator';
 import LogoHeader from './Header/LogoHeader';
 import BackIcon from '../assets/Icons/Back.png';
 import { useTranslation } from 'react-i18next';
+import CrossIcon from '../assets/Icons/Cross.png';
 
 interface ProcessingLoaderProps {
   progress: number;
@@ -72,12 +73,16 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
   return (
     <View style={styles.container}>
       <SafeAreaView />
-      {showCloseButton && onClose && (
-        <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-          <Image source={BackIcon} style={styles.closeButtonIcon} />
-        </TouchableOpacity>
-      )}
-      <LogoHeader />
+      <View style={styles.headerContainer}>
+        <View />
+        {showCloseButton && onClose && (
+          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+            <Image source={CrossIcon} style={styles.closeButtonIcon} />
+          </TouchableOpacity>
+        )}
+        <LogoHeader />
+        <View />
+      </View>
       <View style={styles.content}>
         <View style={styles.progressContainer}>
           <CircularProgress
@@ -149,23 +154,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 80,
   },
+  headerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
   closeButton: {
     position: 'absolute',
-    top: 60,
     left: 20,
     zIndex: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     padding: 12,
-    borderRadius: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#EBEAED',
   },
   closeButtonIcon: {
-    width: 20,
-    height: 20,
+    width: 10,
+    height: 10,
     tintColor: '#051D2B',
   },
   title: {

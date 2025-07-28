@@ -17,7 +17,7 @@ import {
   Keyboard,
   TouchableWithoutFeedback,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, NavigationProp } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
 import { theme } from '../constants/THEME';
 import { RootState } from '../store';
@@ -129,8 +129,18 @@ const EmptyStateComponent = ({
   );
 };
 
+type RootStackParamList = {
+  NoteView: { noteId: string };
+  Processing: { processingNoteId: string };
+  FolderScreen: { folderId: string; folderName: string };
+  Settings: undefined;
+  Recording: { isLiveActivityEnabled?: boolean };
+  FileUpload: undefined;
+  YoutubeLink: undefined;
+};
+
 export default function NotesListScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const notes = useSelector((state: RootState) => state.notes.notes);
   const processingNotes = useSelector((state: RootState) => state.notes.processingNotes);
   const user = useSelector((state: RootState) => state.auth.user);
@@ -348,7 +358,11 @@ export default function NotesListScreen() {
           title={item.title || 'Processing...'}
           date={item.created_at ? formatNoteDate(item.created_at) : '-'}
           isProcessing={true}
-          onPress={() => {}} // Disabled for processing notes
+          onPress={() => {
+            // Navigate to processing screen to show current progress
+            console.log('🔄 Navigating to Processing screen for note:', item.id);
+            navigation.navigate('Processing', { processingNoteId: item.id });
+          }}
           onShare={() => {}} // No share for processing notes
           onDelete={() => {}} // No delete for processing notes
           disableSwipe={true}

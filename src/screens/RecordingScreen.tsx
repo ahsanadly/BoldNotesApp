@@ -340,23 +340,23 @@ export default function RecordingScreen(props: any) {
             // if (isProcessing) {
               // console.log('🚀 Navigating to NoteView with noteId:', processingResult.noteId);
               // console.log('🔄 Setting isProcessing to false before navigation');
-              if(navigation.canGoBack()) {
-                setIsProcessing(false); // Set processing to false before navigation
-                navigation.goBack()
-              } 
               // if (hideHeader) {
-              //   // @ts-ignore
-              //   navigation.navigate('NoteView', {
-              //     noteId: processingResult.noteId,
-              //   });
-              // } else {
-              //   // @ts-ignore
-              //   navigation.replace('NoteView', { noteId: processingResult.noteId });
-              // }
-            // } else {
-            //   console.log('⚠️ User is no longer on processing screen, skipping navigation');
-            // }
-          }, 1500); // Show final status for 1.5 seconds before ending
+                //   // @ts-ignore
+                //   navigation.navigate('NoteView', {
+                  //     noteId: processingResult.noteId,
+                  //   });
+                  // } else {
+                    //   // @ts-ignore
+                    //   navigation.replace('NoteView', { noteId: processingResult.noteId });
+                    // }
+                    // } else {
+                      //   console.log('⚠️ User is no longer on processing screen, skipping navigation');
+                      // }
+                    }, 1500); // Show final status for 1.5 seconds before ending
+                    if(navigation.canGoBack()) {
+                      setIsProcessing(false); // Set processing to false before navigation
+                      navigation.goBack()
+                    } 
         } else {
           // Handle local save case
           console.log('🔄 Setting isProcessing to false (local save)');

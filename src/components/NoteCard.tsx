@@ -93,7 +93,9 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
           <View style={styles.content}>
             <View style={styles.iconContainer}>
               {isProcessing ? (
-                <ActivityIndicator size="small" color={theme.colors.primary} style={styles.microphoneIcon} />
+                <View style={styles.processingContainer}>
+                  <ActivityIndicator size="small" color={theme.colors.primary} style={styles.microphoneIcon} />
+                </View>
               ) : (
                 <Image source={isYoutube ? YoutubeIcon : MicrophoneIcon} style={styles.microphoneIcon} />
               )}
@@ -156,7 +158,9 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
           <View style={styles.content}>
             <View style={styles.iconContainer}>
               {isProcessing ? (
-                <ActivityIndicator size="small" color={theme.colors.primary} style={styles.microphoneIcon} />
+                <View style={styles.processingContainer}>
+                  <ActivityIndicator size="small" color={theme.colors.primary} style={styles.microphoneIcon} />
+                </View>
               ) : (
                 <Image source={isYoutube ? YoutubeIcon : MicrophoneIcon} style={styles.microphoneIcon} />
               )}
@@ -398,6 +402,10 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingTop: 12,
     marginTop: 15
+  },
+  processingContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 
