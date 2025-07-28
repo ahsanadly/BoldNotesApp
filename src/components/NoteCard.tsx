@@ -27,6 +27,7 @@ interface SwipeableNoteCardProps {
   onDelete?: () => void;
   isLocalNote?: boolean;
   isLoading?: boolean;
+  isProcessing?: boolean;
   transcript?: string;
   folderName?: string | null;
   isYoutube?: boolean;
@@ -42,6 +43,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
   onDelete,
   isLocalNote,
   isLoading,
+  isProcessing,
   transcript,
   folderName,
   isYoutube,
@@ -90,7 +92,11 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
           activeOpacity={0.7}>
           <View style={styles.content}>
             <View style={styles.iconContainer}>
-              <Image source={isYoutube ? YoutubeIcon : MicrophoneIcon} style={styles.microphoneIcon} />
+              {isProcessing ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} style={styles.microphoneIcon} />
+              ) : (
+                <Image source={isYoutube ? YoutubeIcon : MicrophoneIcon} style={styles.microphoneIcon} />
+              )}
               <View style={styles.nameContainer}>
                 <Text
                   style={[styles.title, isLocalNote && styles.localNoteTitle]}
@@ -120,7 +126,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
                 </TouchableOpacity>
               </View>
           </View>
-          <View style={styles.shareAndFolderContainerSample}>
+          {/* <View style={styles.shareAndFolderContainerSample}>
               <View style={styles.folderContainerSample}>
                 <Image source={BookmarkIcon} style={styles.bookmarkIcon} />
                 <Text
@@ -130,7 +136,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
                   Sample Recording
                 </Text>
               </View>
-          </View>
+          </View> */}
         </TouchableOpacity>
       </View>
     );
@@ -149,7 +155,11 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
           activeOpacity={0.7}>
           <View style={styles.content}>
             <View style={styles.iconContainer}>
-              <Image source={isYoutube ? YoutubeIcon : MicrophoneIcon} style={styles.microphoneIcon} />
+              {isProcessing ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} style={styles.microphoneIcon} />
+              ) : (
+                <Image source={isYoutube ? YoutubeIcon : MicrophoneIcon} style={styles.microphoneIcon} />
+              )}
               <View style={styles.nameContainer}>
                 <Text
                   style={[styles.title, isLocalNote && styles.localNoteTitle]}

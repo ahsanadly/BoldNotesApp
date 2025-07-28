@@ -12,14 +12,31 @@ export interface Note {
   folder_name?: string;
 }
 
+export interface ProcessingNote {
+  id: string;
+  title: string;
+  audioPath: string;
+  duration: number;
+  created_at: string;
+  progress: number;
+  currentStep: number;
+  steps: Array<{
+    label: string;
+    completed: boolean;
+    current: boolean;
+  }>;
+}
+
 interface NotesState {
   notes: Note[];
   totalNotes: number;
+  processingNotes: ProcessingNote[];
 }
 
 const initialState: NotesState = {
   notes: [],
   totalNotes: 0,
+  processingNotes: [],
 };
 
 const notesSlice = createSlice({
@@ -44,9 +61,30 @@ const notesSlice = createSlice({
     setTotalNotes: (state, action) => {
       state.totalNotes = action.payload;
     },
+    addProcessingNote: (state, action: PayloadAction<ProcessingNote>) => {
+      state.processingNotes.unshift(action.payload);
+    },
+    updateProcessingNote: (state, action: PayloadAction<{id: string; updates: Partial<ProcessingNote>}>) => {
+      const {id, updates} = action.payload;
+      const index = state.processingNotes.findIndex(note => note.id === id);
+      if (index !== -1) {
+        state.processingNotes[index] = {...state.processingNotes[index], ...updates};
+      }
+    },
+    removeProcessingNote: (state, action: PayloadAction<string>) => {
+      state.processingNotes = state.processingNotes.filter(note => note.id !== action.payload);
+    },
   },
 });
 
-export const {addNote, resetNotes, updateNote, setNotes, setTotalNotes} =
-  notesSlice.actions;
+export const {
+  addNote, 
+  resetNotes, 
+  updateNote, 
+  setNotes, 
+  setTotalNotes,
+  addProcessingNote,
+  updateProcessingNote,
+  removeProcessingNote,
+} = notesSlice.actions;
 export default notesSlice.reducer;

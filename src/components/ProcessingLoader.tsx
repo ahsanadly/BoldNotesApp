@@ -1,9 +1,11 @@
 import React, {useEffect, useRef} from 'react';
-import {View, Text, StyleSheet, SafeAreaView, Animated} from 'react-native';
+import {View, Text, StyleSheet, SafeAreaView, Animated, TouchableOpacity, Image} from 'react-native';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
 import CircularProgress from 'react-native-circular-progress-indicator';
 import LogoHeader from './Header/LogoHeader';
+import BackIcon from '../assets/Icons/Back.png';
+import { useTranslation } from 'react-i18next';
 
 interface ProcessingLoaderProps {
   progress: number;
@@ -14,6 +16,8 @@ interface ProcessingLoaderProps {
     completed: boolean;
     current: boolean;
   }>;
+  onClose?: () => void;
+  showCloseButton?: boolean;
 }
 
 const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
@@ -25,8 +29,13 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
     {label: 'Creating Summary', completed: false, current: false},
     {label: 'Saving Note', completed: false, current: false},
   ],
+  onClose,
+  showCloseButton = false,
 }) => {
+  const { t } = useTranslation();
   const roundedProgress = Math.floor(progress);
+  
+  console.log('📊 ProcessingLoader received progress:', progress, 'rounded:', roundedProgress);
 
   // Find the current step index
   const currentStepIndex = steps.findIndex(step => step.current);
@@ -63,6 +72,11 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
   return (
     <View style={styles.container}>
       <SafeAreaView />
+      {showCloseButton && onClose && (
+        <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+          <Image source={BackIcon} style={styles.closeButtonIcon} />
+        </TouchableOpacity>
+      )}
       <LogoHeader />
       <View style={styles.content}>
         <View style={styles.progressContainer}>
@@ -77,6 +91,9 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
             activeStrokeWidth={28}
             progressValueColor={'transparent'}
             progressValueStyle={{opacity: 0}}
+            onAnimationComplete={() => {
+              console.log('🎯 CircularProgress animation completed for value:', roundedProgress);
+            }}
           />
           <View style={styles.percentageOverlay}>
             <Text style={styles.percentageText}>{roundedProgress}%</Text>
@@ -131,6 +148,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEFEFE',
     alignItems: 'center',
     paddingTop: 80,
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 60,
+    left: 20,
+    zIndex: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    padding: 12,
+    borderRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  closeButtonIcon: {
+    width: 20,
+    height: 20,
+    tintColor: '#051D2B',
   },
   title: {
     fontFamily: FONTS.MANROPE.BOLD,
@@ -208,7 +244,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.BOLD,
   },
   stepTextCompleted: {
-    color: 'rgba(5, 29, 43, 1)',
+    color: 'rgba(5, 43, 1)',
     fontFamily: FONTS.MANROPE.BOLD,
   },
   subMessage: {

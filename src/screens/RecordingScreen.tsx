@@ -21,7 +21,7 @@ import AudioRecorderPlayer, {
   AVEncodingOption,
 } from 'react-native-audio-recorder-player';
 import { useDispatch } from 'react-redux';
-import { addNote } from '../store/slices/notesSlice';
+import { addNote, addProcessingNote, updateProcessingNote, removeProcessingNote } from '../store/slices/notesSlice';
 import { addLocalNote } from '../store/slices/localNotesSlice';
 import { theme } from '../constants/THEME';
 import RNFS from 'react-native-fs';
@@ -81,6 +81,7 @@ export default function RecordingScreen(props: any) {
   const [audioRecorderPlayer] = useState(new AudioRecorderPlayer());
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
+  const [currentProcessingNoteId, setCurrentProcessingNoteId] = useState<string | null>(null);
 
   // Get the initial language from Redux but keep it local
   const initialNotesLanguage = useSelector(
@@ -130,7 +131,7 @@ export default function RecordingScreen(props: any) {
 
   const updateProcessingStep = (stepIndex: number) => {
     setProcessingSteps(prevSteps => {
-      return prevSteps.map((step, index) => {
+      const updatedSteps = prevSteps.map((step, index) => {
         if (index < stepIndex) {
           return { ...step, completed: true, current: false };
         } else if (index === stepIndex) {
@@ -139,17 +140,42 @@ export default function RecordingScreen(props: any) {
           return { ...step, completed: false, current: false };
         }
       });
-    });
-    
-    // Update Live Activity with current processing step
-    if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-      try {
-        const currentStep = processingSteps[stepIndex]?.label || 'Processing...';
-        NativeAudioSession.updateLiveActivityProcessing(currentStep, stepIndex);
-      } catch (error) {
-        console.error('Error updating Live Activity processing:', error);
+      
+      // If this is the final step (step 3), mark all steps as completed
+      if (stepIndex === 3) {
+        updatedSteps.forEach((step, index) => {
+          step.completed = true;
+          step.current = false;
+        });
       }
-    }
+      
+      // Update processing note in Redux
+      if (currentProcessingNoteId) {
+        dispatch(updateProcessingNote({
+          id: currentProcessingNoteId,
+          updates: {
+            currentStep: stepIndex,
+            steps: updatedSteps,
+          }
+        }));
+      }
+      
+      // Update Live Activity with current processing step
+      if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+        try {
+          const currentStep = updatedSteps[stepIndex]?.label || 'Processing...';
+          NativeAudioSession.updateLiveActivityProcessing(currentStep, stepIndex);
+        } catch (error) {
+          console.error('Error updating Live Activity processing:', error);
+        }
+      }
+      
+      return updatedSteps;
+    });
+  };
+
+  const handleCloseProcessing = () => {
+    navigation.goBack();
   };
 
   const handlePauseStateChange = (newPausedState: boolean) => {
@@ -222,13 +248,42 @@ export default function RecordingScreen(props: any) {
         { label: 'Creating Summary', completed: false, current: false },
         { label: 'Saving Note', completed: false, current: false },
       ]);
+      console.log('🔄 Setting isProcessing to true');
       setIsProcessing(true);
       setProcessingProgress(10);
+
+      // Generate processing note ID and add to Redux
+      const processingNoteId = `processing_${Date.now()}`;
+      setCurrentProcessingNoteId(processingNoteId);
+      
+      dispatch(addProcessingNote({
+        id: processingNoteId,
+        title: 'Processing...',
+        audioPath: '',
+        duration: totalSeconds,
+        created_at: new Date().toISOString(),
+        progress: 0,
+        currentStep: 0,
+        steps: [
+          { label: 'Processing Your Recording', completed: false, current: true },
+          { label: 'Creating Transcript', completed: false, current: false },
+          { label: 'Creating Summary', completed: false, current: false },
+          { label: 'Saving Note', completed: false, current: false },
+        ],
+      }));
 
       try {
         audioRecorderPlayer.removeRecordBackListener();
         const result = await audioRecorderPlayer.stopRecorder();
         setProcessingProgress(25);
+        
+        // Update processing note with actual audio path
+        dispatch(updateProcessingNote({
+          id: processingNoteId,
+          updates: {
+            audioPath: result,
+          }
+        }));
 
         const processingResult = await processRecording({
           audioPath: result,
@@ -242,13 +297,23 @@ export default function RecordingScreen(props: any) {
           addNote,
           addLocalNote,
           updateProcessingStep,
-          setProcessingProgress,
+          setProcessingProgress: (progress: number) => {
+            console.log('📊 RecordingScreen setProcessingProgress called with:', progress);
+            setProcessingProgress(progress);
+          },
           NativeAudioSession: NativeAudioSession,
           isLiveActivityEnabled: isLiveActivityEnabled,
+          processingNoteId: processingNoteId,
         });
 
         if (processingResult.success) {
-          setProcessingProgress(95);
+          console.log('✅ Processing result success, noteId:', processingResult.noteId);
+          // Progress is already set to 100% in processRecording function
+          // Remove processing note from Redux
+          if (currentProcessingNoteId) {
+            dispatch(removeProcessingNote(currentProcessingNoteId));
+            setCurrentProcessingNoteId(null);
+          }
           
           // Update Live Activity with final processing step
           if (Platform.OS === 'ios' && isLiveActivityEnabled) {
@@ -259,7 +324,9 @@ export default function RecordingScreen(props: any) {
             }
           }
           
+          console.log('⏰ Setting up timeout for navigation...');
           setTimeout(() => {
+            console.log('⏰ Timeout triggered, isProcessing:', isProcessing);
             // End Live Activity before navigation
             if (Platform.OS === 'ios' && isLiveActivityEnabled) {
               try {
@@ -269,20 +336,38 @@ export default function RecordingScreen(props: any) {
               }
             }
             
-            if (hideHeader) {
-              // @ts-ignore
-              navigation.navigate('NoteView', {
-                noteId: processingResult.noteId,
-              });
-            } else {
-              // @ts-ignore
-              navigation.replace('NoteView', { noteId: processingResult.noteId });
-            }
-          }, 1000); // Show final status for 1 second before ending
+            // Only navigate if user is still on processing screen
+            // if (isProcessing) {
+              // console.log('🚀 Navigating to NoteView with noteId:', processingResult.noteId);
+              // console.log('🔄 Setting isProcessing to false before navigation');
+              if(navigation.canGoBack()) {
+                setIsProcessing(false); // Set processing to false before navigation
+                navigation.goBack()
+              } 
+              // if (hideHeader) {
+              //   // @ts-ignore
+              //   navigation.navigate('NoteView', {
+              //     noteId: processingResult.noteId,
+              //   });
+              // } else {
+              //   // @ts-ignore
+              //   navigation.replace('NoteView', { noteId: processingResult.noteId });
+              // }
+            // } else {
+            //   console.log('⚠️ User is no longer on processing screen, skipping navigation');
+            // }
+          }, 1500); // Show final status for 1.5 seconds before ending
         } else {
           // Handle local save case
+          console.log('🔄 Setting isProcessing to false (local save)');
           setIsProcessing(false);
           setProcessingProgress(0);
+          
+          // Remove processing note from Redux
+          if (currentProcessingNoteId) {
+            dispatch(removeProcessingNote(currentProcessingNoteId));
+            setCurrentProcessingNoteId(null);
+          }
           
           // End Live Activity on local save
           if (Platform.OS === 'ios' && isLiveActivityEnabled) {
@@ -308,8 +393,15 @@ export default function RecordingScreen(props: any) {
         }
       } catch (error: any) {
         console.error('Recording processing error:', error);
+        console.log('🔄 Setting isProcessing to false (error)');
         setIsProcessing(false);
         setProcessingProgress(0);
+        
+        // Remove processing note from Redux
+        if (currentProcessingNoteId) {
+          dispatch(removeProcessingNote(currentProcessingNoteId));
+          setCurrentProcessingNoteId(null);
+        }
         
         // End Live Activity on error
         if (Platform.OS === 'ios' && isLiveActivityEnabled) {
@@ -638,7 +730,9 @@ export default function RecordingScreen(props: any) {
         <ProcessingLoader
           progress={processingProgress}
           steps={processingSteps}
-          subMessage="Longer recordings may take a few minutes to process, please do not close the app while processing!"
+          subMessage="Your recording is being processed in the background. You can close this screen and continue using the app."
+          onClose={handleCloseProcessing}
+          showCloseButton={true}
         />
       ) : hasPermissions === null ? (
         <View style={styles.container}>

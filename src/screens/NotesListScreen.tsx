@@ -21,7 +21,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
 import { theme } from '../constants/THEME';
 import { RootState } from '../store';
-import { Note, setNotes, setTotalNotes } from '../store/slices/notesSlice';
+import { Note, ProcessingNote, setNotes, setTotalNotes } from '../store/slices/notesSlice';
 import { removeLocalNote } from '../store/slices/localNotesSlice';
 import { checkAuthStatus, supabase } from '../lib/supabase';
 import moment from 'moment';
@@ -132,6 +132,7 @@ const EmptyStateComponent = ({
 export default function NotesListScreen() {
   const navigation = useNavigation();
   const notes = useSelector((state: RootState) => state.notes.notes);
+  const processingNotes = useSelector((state: RootState) => state.notes.processingNotes);
   const user = useSelector((state: RootState) => state.auth.user);
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
@@ -313,9 +314,11 @@ export default function NotesListScreen() {
   const renderItem = ({
     item,
     isLocalNote = false,
+    isProcessingNote = false,
   }: {
-    item: Note | any;
+    item: Note | ProcessingNote | any;
     isLocalNote?: boolean;
+    isProcessingNote?: boolean;
   }) => {
     if (isLocalNote) {
       return (
@@ -335,6 +338,20 @@ export default function NotesListScreen() {
           onShare={() => { }} // Empty function as we don't need share for local notes
           onDelete={() => deleteLocalNote(item.id)}
           isLoading={resyncingNoteId === item.id}
+        />
+      );
+    }
+
+    if (isProcessingNote) {
+      return (
+        <SwipeableNoteCard
+          title={item.title || 'Processing...'}
+          date={item.created_at ? formatNoteDate(item.created_at) : '-'}
+          isProcessing={true}
+          onPress={() => {}} // Disabled for processing notes
+          onShare={() => {}} // No share for processing notes
+          onDelete={() => {}} // No delete for processing notes
+          disableSwipe={true}
         />
       );
     }
@@ -847,6 +864,7 @@ export default function NotesListScreen() {
                 data={
                   activeView === 'all'
                     ? ([
+                      ...processingNotes.map(note => ({ ...note, isProcessing: true })),
                       ...localNotes.map(note => ({ ...note, isLocal: true })),
                       ...getSortedNotes(),
                     ] as any[])
@@ -855,7 +873,11 @@ export default function NotesListScreen() {
                 renderItem={({ item }) =>
                   activeView === 'all' ? (
                     // @ts-ignore
-                    renderItem({ item, isLocalNote: item.isLocal })
+                    renderItem({ 
+                      item, 
+                      isLocalNote: item.isLocal,
+                      isProcessingNote: item.isProcessing 
+                    })
                   ) : (
                     <SwipeableFolderCard
                       folder={item}

@@ -14,6 +14,7 @@ import {CustomerIO} from 'customerio-reactnative';
 import {generateUUID} from './idGenerator';
 import {runWithBackgroundSession} from '../native/NativeAudioSession';
 import { Platform } from 'react-native';
+import { updateProcessingNote, removeProcessingNote } from '../store/slices/notesSlice';
 
 // Types
 interface ProcessingResult {
@@ -373,6 +374,7 @@ export const processRecording = async ({
   setProcessingProgress,
   NativeAudioSession,
   isLiveActivityEnabled,
+  processingNoteId,
 }: {
   audioPath: string;
   user: any;
@@ -388,8 +390,22 @@ export const processRecording = async ({
   setProcessingProgress: (progress: number) => void;
   NativeAudioSession: any;
   isLiveActivityEnabled: boolean;
+  processingNoteId?: string;
 }): Promise<ProcessingResult> => {
   const noteId = generateUUID();
+
+  // Helper function to update processing note in Redux
+  const updateProcessingNoteInRedux = (progress: number, stepIndex: number) => {
+    if (processingNoteId && dispatch) {
+      dispatch(updateProcessingNote({
+        id: processingNoteId,
+        updates: {
+          progress,
+          currentStep: stepIndex,
+        }
+      }));
+    }
+  };
   let localAudioPath = audioPath;
   let localSummary = '';
   let localTitle = '';
@@ -397,6 +413,7 @@ export const processRecording = async ({
 
   // Wrap the entire processing in background session
   return runWithBackgroundSession(async () => {
+    console.log('🚀 Starting processRecording function');
     try {
       // Check authentication
       const session = await checkAuthStatus();
@@ -412,6 +429,7 @@ export const processRecording = async ({
         throw new Error('Authentication required');
       }
 
+      console.log('📊 Setting processing progress to 50%');
       setProcessingProgress(50);
 
       // Upload audio file
@@ -425,8 +443,10 @@ export const processRecording = async ({
         throw new Error(uploadResult.error);
       }
 
+      console.log('📊 Setting processing progress to 65%');
       setProcessingProgress(65);
       updateProcessingStep(1);
+      updateProcessingNoteInRedux(65, 1);
       if (Platform.OS === 'ios' && isLiveActivityEnabled) {
         try {
           NativeAudioSession.updateLiveActivityProcessing('Creating Transncript', 25);
@@ -443,8 +463,10 @@ export const processRecording = async ({
       }
       localTranscriptionData = transcriptionResult.transcript!;
 
+      console.log('📊 Setting processing progress to 75%');
       setProcessingProgress(75);
       updateProcessingStep(2);
+      updateProcessingNoteInRedux(75, 2);
       if (Platform.OS === 'ios' && isLiveActivityEnabled) {
         try {
           NativeAudioSession.updateLiveActivityProcessing('Creating Summary', 50);
@@ -463,8 +485,10 @@ export const processRecording = async ({
       localSummary = summaryResult.summary!;
       localTitle = summaryResult.title!;
 
+      console.log('📊 Setting processing progress to 85%');
       setProcessingProgress(85);
       updateProcessingStep(3);
+      updateProcessingNoteInRedux(85, 3);
 
       if (Platform.OS === 'ios' && isLiveActivityEnabled) {
         try {
@@ -512,14 +536,24 @@ export const processRecording = async ({
       // Track analytics
       await trackNoteCreation(session, dbResult.noteData!, posthog);
 
-      setProcessingProgress(95);
+      console.log('✅ Processing completed successfully, setting progress to 100%');
+      setProcessingProgress(100);
+      updateProcessingNoteInRedux(100, 3);
 
+      // Remove processing note from Redux when processing completes successfully
+      if (processingNoteId && dispatch) {
+        dispatch(removeProcessingNote(processingNoteId));
+      }
+
+      console.log('✅ Returning success result with noteId:', dbResult.noteData!.id);
+      console.log('🏁 processRecording function completed successfully');
       return {
         success: true,
         noteId: dbResult.noteData!.id,
       };
     } catch (error: any) {
-      console.error('Processing error:', error);
+      console.error('❌ Processing error:', error);
+      console.error('❌ Error stack:', error.stack);
 
       Sentry.captureException(error, {
         tags: {
@@ -550,6 +584,11 @@ export const processRecording = async ({
           error_type: error?.message,
         });
 
+        // Remove processing note from Redux when processing fails
+        if (processingNoteId && dispatch) {
+          dispatch(removeProcessingNote(processingNoteId));
+        }
+
         return {
           success: false,
           noteId,
@@ -564,6 +603,11 @@ export const processRecording = async ({
             action: 'save-local-recording',
           },
         });
+
+        // Remove processing note from Redux when processing fails completely
+        if (processingNoteId && dispatch) {
+          dispatch(removeProcessingNote(processingNoteId));
+        }
 
         return {
           success: false,
