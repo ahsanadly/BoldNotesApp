@@ -27,6 +27,7 @@ interface SwipeableNoteCardProps {
   onPress: () => void;
   onShare?: () => void;
   onDelete?: () => void;
+  onBookmark?: () => void;
   isLocalNote?: boolean;
   isLoading?: boolean;
   isProcessing?: boolean;
@@ -43,6 +44,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
   onPress,
   onShare,
   onDelete,
+  onBookmark,
   isLocalNote,
   isLoading,
   isProcessing,
@@ -209,8 +211,8 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
                   style={styles.bottomButtons}
                   onPress={() => {
                     if (!isSampleNote) {
-                      if (onShare) {
-                        onShare();
+                      if (onBookmark) {
+                        onBookmark();
                       }
                     } else {
                       Alert.alert(

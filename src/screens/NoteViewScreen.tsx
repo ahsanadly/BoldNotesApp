@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, { useState, useEffect, useMemo } from 'react';
+import React, {useState, useEffect, useMemo} from 'react';
 import {
   View,
   Text,
@@ -14,52 +14,51 @@ import {
   KeyboardAvoidingView,
   Linking,
 } from 'react-native';
-import { useSelector, useDispatch } from 'react-redux';
+import {useSelector, useDispatch} from 'react-redux';
 import {
   useRoute,
   useNavigation,
   NavigationProp,
   ParamListBase,
 } from '@react-navigation/native';
-import type { RouteProp } from '@react-navigation/native';
+import type {RouteProp} from '@react-navigation/native';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import Markdown from 'react-native-markdown-display';
-import { theme } from '../constants/THEME';
-import type { RootState } from '../store';
+import {theme} from '../constants/THEME';
+import type {RootState} from '../store';
 import Header from '../components/Header';
-import { FONTS } from '../constants/fonts';
+import {FONTS} from '../constants/fonts';
 import Screen from '../components/Screen';
-import { supabase } from '../lib/supabase';
+import {supabase} from '../lib/supabase';
 import AudioPlayer from '../components/AudioPlayer';
 import ShareNoteModal from '../components/ShareNoteModal';
-import { useShareNote } from '../hooks/useShareNote';
+import {useShareNote} from '../hooks/useShareNote';
 import * as Sentry from '@sentry/react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { setFolders } from '../store/slices/foldersSlice';
+import {setFolders} from '../store/slices/foldersSlice';
 import Modal from 'react-native-modal';
 import Toast from 'react-native-toast-message';
-import AIChat, { Message } from '../components/AIChat';
-import { askGeminiAboutNote } from '../utils/geminiChat';
-import { useTranslation } from 'react-i18next';
+import AIChat, {Message} from '../components/AIChat';
+import {askGeminiAboutNote} from '../utils/geminiChat';
+import {useTranslation} from 'react-i18next';
 import LogoHeader from '../components/Header/LogoHeader';
 import ShareIcon from '../assets/Icons/Share.png';
-import { Note, setNotes } from '../store/slices/notesSlice';
+import {Note, setNotes} from '../store/slices/notesSlice';
 import SaveIcon from '../assets/Icons/SaveIcon.png';
 import SaveSmallIcon from '../assets/Icons/SaveSmall.png';
-import { requestReview } from '../native/StoreReviewModule';
-import { formatMarkdownHeadings } from '../lib/markdown.helper';
-import { generateSummary } from '../utils/generateGeminiSummary';
+import {requestReview} from '../native/StoreReviewModule';
+import {formatMarkdownHeadings} from '../lib/markdown.helper';
+import {generateSummary} from '../utils/generateGeminiSummary';
 import DotsIcon from '../assets/Icons/Menu.png';
-import { SAMPLE_NOTE } from '../constants/sampleNote';
+import {SAMPLE_NOTE} from '../constants/sampleNote';
+import CollectionManager from '../components/CollectionManager';
+import {useCollectionManager} from '../hooks/useCollectionManager';
 
 const APP_STORE_ID = '6745902872';
 
-import CheckIcon from '../assets/Icons/Check.png';
-import PlusIcon from '../assets/Icons/Plus.png';
-
 type RootStackParamList = {
-  NoteView: { noteId: string };
+  NoteView: {noteId: string};
 };
 
 type NoteViewScreenRouteProp = RouteProp<RootStackParamList, 'NoteView'>;
@@ -89,7 +88,7 @@ const TabContent = ({
   setShowAddToFolderAlert: (showAddToFolderAlert: boolean) => void;
   isSampleNote: boolean;
 }) => {
-  const { t } = useTranslation();
+  const {t} = useTranslation();
   const user = useSelector((state: RootState) => state.auth.user);
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
   const [isRegeneratingSummary, setIsRegeneratingSummary] = useState(false);
@@ -127,7 +126,7 @@ const TabContent = ({
               <View
                 style={[
                   styles.speakerAvatar,
-                  { backgroundColor: speakerColors[segment.speaker] },
+                  {backgroundColor: speakerColors[segment.speaker]},
                 ]}>
                 <Text style={styles.speakerInitial}>
                   {segment.speaker.charAt(0)}
@@ -159,7 +158,7 @@ const TabContent = ({
 
       // Only save to Supabase if not a sample note
       if (!isSampleNote) {
-        const { error: userMessageError } = await supabase
+        const {error: userMessageError} = await supabase
           .from('chat_messages')
           .insert({
             note_id: currentNote.id,
@@ -180,10 +179,10 @@ const TabContent = ({
         transcript: currentNote?.transcript
           ? Array.isArray(currentNote.transcript)
             ? currentNote.transcript
-              .map(
-                seg => `${seg.speaker ? seg.speaker + ': ' : ''}${seg.text}`,
-              )
-              .join('\n')
+                .map(
+                  seg => `${seg.speaker ? seg.speaker + ': ' : ''}${seg.text}`,
+                )
+                .join('\n')
             : currentNote.transcript
           : currentNote?.text,
         question: message,
@@ -198,7 +197,7 @@ const TabContent = ({
 
       // Only save to Supabase if not a sample note
       if (!isSampleNote) {
-        const { error: aiMessageError } = await supabase
+        const {error: aiMessageError} = await supabase
           .from('chat_messages')
           .insert({
             note_id: currentNote.id,
@@ -337,7 +336,7 @@ const TabContent = ({
       }
 
       // Update the note in Supabase
-      const { error: updateError } = await supabase
+      const {error: updateError} = await supabase
         .from('notes')
         .update({
           summary: summaryResult.markdown,
@@ -394,7 +393,7 @@ const TabContent = ({
 
     try {
       // Delete all chat messages from Supabase
-      const { error } = await supabase
+      const {error} = await supabase
         .from('chat_messages')
         .delete()
         .eq('note_id', currentNote.id)
@@ -488,14 +487,14 @@ const TabContent = ({
               <Text style={styles.feedbackPrompt}>How did we do?</Text>
               <View style={styles.feedbackButtons}>
                 <TouchableOpacity
-                  style={[styles.feedbackButton, { borderColor: '#FF3B30' }]}
+                  style={[styles.feedbackButton, {borderColor: '#FF3B30'}]}
                   onPress={() => setShowFeedbackModal(true)}>
                   <MaterialIcon name="thumb-down" size={28} color="#FF3B30" />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[
                     styles.feedbackButton,
-                    { borderColor: '#4CD964', marginLeft: 12 },
+                    {borderColor: '#4CD964', marginLeft: 12},
                     isSavingFeedback && styles.feedbackButtonDisabled,
                   ]}
                   onPress={async () => {
@@ -507,7 +506,7 @@ const TabContent = ({
                         await hasGivenSatisfiedFeedback(user?.id);
 
                       // Record positive feedback
-                      const { error } = await supabase.from('feedback').insert({
+                      const {error} = await supabase.from('feedback').insert({
                         user_id: user?.id,
                         note_id: currentNote?.id,
                         feedback_text: 'Satisfied',
@@ -620,7 +619,7 @@ const openAppStoreReview = async () => {
 // Add this function before the NoteViewScreen component
 const hasGivenSatisfiedFeedback = async (userId: string): Promise<boolean> => {
   try {
-    const { data, error } = await supabase
+    const {data, error} = await supabase
       .from('feedback')
       .select('id')
       .eq('user_id', userId)
@@ -655,20 +654,27 @@ export default function NoteViewScreen() {
   const [currentPosition, setCurrentPosition] = useState(0);
   const [duration, setDuration] = useState(currentNote?.duration || 0);
   const [activeTab, setActiveTab] = useState('summary');
-  const [showFolderModal, setShowFolderModal] = useState(false);
   const folders = useSelector((state: RootState) => state.folders.folders);
   const user = useSelector((state: RootState) => state.auth.user);
   const dispatch = useDispatch();
-  const [newFolderName, setNewFolderName] = useState('');
-  const [noteFolderIds, setNoteFolderIds] = useState<string[]>([]);
-  const [isFolderStatusLoading, setIsFolderStatusLoading] = useState(false);
-  const [showCreateFolder, setShowCreateFolder] = useState(
-    folders.length === 0,
-  );
   const [showMenu, setShowMenu] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isChatLoading, setIsChatLoading] = useState(false);
-  const { t } = useTranslation();
+  const {t} = useTranslation();
+
+  // Use the new collection manager hook
+  const {
+    showCollectionModal,
+    noteFolderIds,
+    isFolderStatusLoading,
+    openCollectionModal,
+    closeCollectionModal,
+    handleCollectionChange,
+    fetchNoteFolders,
+  } = useCollectionManager({
+    noteId: currentNote?.id || '',
+    isSampleNote,
+  });
 
   const {
     isModalVisible,
@@ -805,79 +811,6 @@ export default function NoteViewScreen() {
     }
   };
 
-  const fetchFolders = async () => {
-    const { data, error } = await supabase
-      .from('folders')
-      .select('*')
-      .eq('user_id', user?.id)
-      .order('created_at', { ascending: false });
-    if (!error && data) {
-      dispatch(setFolders(data));
-    }
-  };
-
-  const fetchNoteFolders = async () => {
-    setIsFolderStatusLoading(true);
-    if (!currentNote?.id) {
-      setIsFolderStatusLoading(false);
-      return;
-    }
-    const { data, error } = await supabase
-      .from('folder_notes')
-      .select('folder_id')
-      .eq('note_id', currentNote.id);
-
-    if (!error && data) {
-      setNoteFolderIds(data.map(item => item.folder_id));
-    }
-    setIsFolderStatusLoading(false);
-  };
-
-  useEffect(() => {
-    fetchNoteFolders();
-    fetchFolders();
-  }, [showFolderModal, currentNote]);
-
-  const handleAddToFolder = async (folderId: string) => {
-    await supabase.from('folder_notes').insert({
-      folder_id: folderId,
-      note_id: currentNote?.id,
-    });
-
-    setShowFolderModal(false);
-    setMessageAlert('Added to collection');
-    setMessageAlertVisible(true);
-    fetchNoteFolders();
-  };
-
-  const handleCreateFolder = async () => {
-    if (!newFolderName.trim()) {
-      return;
-    }
-    const { data, error } = await supabase
-      .from('folders')
-      .insert({
-        name: newFolderName.trim(),
-        user_id: user?.id,
-      })
-      .select()
-      .single();
-    if (!error && data) {
-      dispatch(setFolders([...folders, data]));
-      setNewFolderName('');
-      // Add note to the new folder
-      await handleAddToFolder(data.id);
-    }
-  };
-
-  useEffect(() => {
-    if (folders.length === 0) {
-      setShowCreateFolder(true);
-    } else {
-      setShowCreateFolder(false);
-    }
-  }, [folders.length]);
-
   // Show only the welcome message initially
   useEffect(() => {
     setMessages([]);
@@ -887,11 +820,11 @@ export default function NoteViewScreen() {
     if (!currentNote?.id) return;
 
     try {
-      const { data, error } = await supabase
+      const {data, error} = await supabase
         .from('chat_messages')
         .select('*')
         .eq('note_id', currentNote.id)
-        .order('timestamp', { ascending: true });
+        .order('timestamp', {ascending: true});
 
       if (error) throw error;
 
@@ -948,15 +881,15 @@ export default function NoteViewScreen() {
     if (!newTitle.trim() || !currentNote?.id) return;
 
     try {
-      const { error } = await supabase
+      const {error} = await supabase
         .from('notes')
-        .update({ title: newTitle.trim() })
+        .update({title: newTitle.trim()})
         .eq('id', currentNote.id);
 
       if (error) throw error;
 
       // Update local state
-      const updatedNote = { ...currentNote, title: newTitle.trim() };
+      const updatedNote = {...currentNote, title: newTitle.trim()};
       const updatedNotes = notes.map(note =>
         note.id === currentNote.id ? updatedNote : note,
       );
@@ -1039,7 +972,7 @@ export default function NoteViewScreen() {
               },
             });
 
-            const { error: noteError } = await supabase
+            const {error: noteError} = await supabase
               .from('notes')
               .delete()
               .eq('id', currentNote.id);
@@ -1048,7 +981,7 @@ export default function NoteViewScreen() {
               throw noteError;
             }
 
-            const { error: storageError } = await supabase.storage
+            const {error: storageError} = await supabase.storage
               .from('recordings')
               .remove([`${currentNote.id}.m4a`]);
 
@@ -1088,7 +1021,7 @@ export default function NoteViewScreen() {
 
     setIsLoadingFeedback(true);
     try {
-      const { error } = await supabase.from('feedback').insert({
+      const {error} = await supabase.from('feedback').insert({
         user_id: user?.id,
         note_id: currentNote?.id,
         feedback_text: feedbackText.trim(),
@@ -1128,7 +1061,7 @@ export default function NoteViewScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={{flex: 1}}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen style={styles.container}>
         <View style={styles.mainHeaderContainer}>
@@ -1166,11 +1099,13 @@ export default function NoteViewScreen() {
                     style={styles.minu5Margin}>
                     <Image source={ShareIcon} style={styles.shareIcon} />
                   </TouchableOpacity>
-                 {!isSampleNote && <TouchableOpacity
-                    onPress={() => setShowMenu(true)}
-                    style={styles.minu5Margin}>
-                    <Image source={DotsIcon} style={styles.dotsIcon} />
-                  </TouchableOpacity>}
+                  {!isSampleNote && (
+                    <TouchableOpacity
+                      onPress={() => setShowMenu(true)}
+                      style={styles.minu5Margin}>
+                      <Image source={DotsIcon} style={styles.dotsIcon} />
+                    </TouchableOpacity>
+                  )}
                 </View>
               }
             />
@@ -1202,35 +1137,37 @@ export default function NoteViewScreen() {
                     </View>
                   ) : undefined}
                 </View>
-                {!isSampleNote && <TouchableOpacity
-                  disabled={isFolderStatusLoading}
-                  onPress={() => {
-                    setShowFolderModal(true);
-                  }}
-                  style={[
-                    styles.bookmarkContainer,
-                    {
-                      backgroundColor:
-                        noteFolderIds.length > 0 ? '#fff' : '#e4e4e4',
-                    },
-                  ]}>
-                  {isFolderStatusLoading ? (
-                    <View style={styles.activityContainer}>
-                      <ActivityIndicator size="small" color={'#FFF'} />
-                    </View>
-                  ) : (
-                    <Image
-                      source={SaveIcon}
-                      style={[
-                        styles.bookmarkIcon,
-                        {
-                          tintColor:
-                            noteFolderIds.length > 0 ? '#34CB76' : '#fff',
-                        },
-                      ]}
-                    />
-                  )}
-                </TouchableOpacity>}
+                {!isSampleNote && (
+                  <TouchableOpacity
+                    disabled={isFolderStatusLoading}
+                    onPress={() => {
+                      openCollectionModal();
+                    }}
+                    style={[
+                      styles.bookmarkContainer,
+                      {
+                        backgroundColor:
+                          noteFolderIds.length > 0 ? '#fff' : '#e4e4e4',
+                      },
+                    ]}>
+                    {isFolderStatusLoading ? (
+                      <View style={styles.activityContainer}>
+                        <ActivityIndicator size="small" color={'#FFF'} />
+                      </View>
+                    ) : (
+                      <Image
+                        source={SaveIcon}
+                        style={[
+                          styles.bookmarkIcon,
+                          {
+                            tintColor:
+                              noteFolderIds.length > 0 ? '#34CB76' : '#fff',
+                          },
+                        ]}
+                      />
+                    )}
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           </View>
@@ -1238,12 +1175,12 @@ export default function NoteViewScreen() {
 
         <View style={styles.tabContainer}>
           {[
-            { name: t('summary'), key: 'summary' },
+            {name: t('summary'), key: 'summary'},
             {
               name: t('transcript'),
               key: 'transcript',
             },
-            { name: t('chat'), key: 'chat' },
+            {name: t('chat'), key: 'chat'},
           ].map(tab =>
             tab ? (
               <TouchableOpacity
@@ -1268,7 +1205,7 @@ export default function NoteViewScreen() {
         <View
           style={[
             styles.contentContainerFixed,
-            { marginBottom: activeTab !== 'chat' ? 16 : 0 },
+            {marginBottom: activeTab !== 'chat' ? 16 : 0},
           ]}>
           <TabContent
             activeTab={activeTab}
@@ -1279,7 +1216,7 @@ export default function NoteViewScreen() {
             setIsChatLoading={setIsChatLoading}
             setShowFeedbackModal={setShowFeedbackModal}
             setShowReviewModal={setShowReviewModal}
-            setShowAddToFolderAlert={() => { }}
+            setShowAddToFolderAlert={() => {}}
             isSampleNote={isSampleNote}
           />
         </View>
@@ -1315,115 +1252,20 @@ export default function NoteViewScreen() {
           onShareURL={shareURL}
         />
 
-        <Modal
-          isVisible={showFolderModal}
-          onBackdropPress={() => setShowFolderModal(false)}
-          style={styles.folderModal}
-          backdropOpacity={0.3}
-          avoidKeyboard={true}>
-          <View style={styles.folderModalContainer}>
-            <View style={styles.folderModalHeader}>
-              <View style={styles.folderModalHeaderTitleContainer}>
-                <Image
-                  source={SaveSmallIcon}
-                  style={styles.folderModalTitleIcon}
-                />
-                <Text style={styles.folderModalTitle}>{t('collections')}</Text>
-              </View>
-              {/* {folders.length > 0 && !showCreateFolder && (
-                <TouchableOpacity
-                  onPress={() => setShowCreateFolder(true)}
-                  style={styles.folderModalPlusButton}>
-                  <Text style={styles.folderModalCreateFolderText}>
-                    {t('create_collection')}
-                  </Text>
-                </TouchableOpacity>
-              )} */}
-              <TouchableOpacity onPress={() => setShowFolderModal(false)}>
-                <MaterialIcon name="close" size={20} color="#212636" />
-              </TouchableOpacity>
-            </View>
-            <View style={styles.createFolderRow}>
-              <TextInput
-                style={styles.createFolderInput}
-                placeholder={t('new_collection_name')}
-                value={newFolderName}
-                onChangeText={setNewFolderName}
-                returnKeyType="done"
-                onSubmitEditing={handleCreateFolder}
-                placeholderTextColor="#7E8180"
-              />
-              <TouchableOpacity
-                style={styles.createFolderButton}
-                onPress={handleCreateFolder}>
-                <Text style={styles.createFolderButtonText}>{t('create')}</Text>
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={styles.folderListScroll}>
-              {folders.map(folder => {
-                const isInFolder = noteFolderIds.includes(folder.id);
-                return (
-                  <TouchableOpacity
-                    key={folder.id}
-                    style={[
-                      styles.folderListItem,
-                      isInFolder && styles.folderListItemInFolder,
-                    ]}
-                    onPress={() => {
-                      setIsFolderStatusLoading(true);
-                      if (isInFolder) {
-                        supabase
-                          .from('folder_notes')
-                          .delete()
-                          .eq('note_id', currentNote.id)
-                          .eq('folder_id', folder.id)
-                          .then(() => {
-                            fetchNoteFolders();
-                            setShowFolderModal(false);
-                            setIsFolderStatusLoading(false);
-                            setMessageAlert('Removed from collection');
-                            setMessageAlertVisible(true);
-                            setTimeout(() => {
-                              setMessageAlertVisible(false);
-                            }, 3500);
-                          });
-                      } else {
-                        supabase
-                          .from('folder_notes')
-                          .insert({
-                            folder_id: folder.id,
-                            note_id: currentNote.id,
-                          })
-                          .then(() => {
-                            fetchNoteFolders();
-                            setShowFolderModal(false);
-                            setIsFolderStatusLoading(false);
-                            setMessageAlert('Added to collection');
-                            setMessageAlertVisible(true);
-                            setTimeout(() => {
-                              setMessageAlertVisible(false);
-                            }, 3500);
-                          });
-                      }
-                    }}>
-                    <MaterialIcon
-                      name="bookmark"
-                      size={20}
-                      color={theme.colors.primary}
-                      style={styles.folderListIcon}
-                    />
-                    <Text style={styles.folderListName}>{folder.name}</Text>
-                    {isInFolder ? (
-                      <Image source={CheckIcon} style={styles.checkIcons} />
-                    ) : (
-                      <Image source={PlusIcon} style={styles.checkIcons} />
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </Modal>
+        <CollectionManager
+          isVisible={showCollectionModal}
+          onClose={closeCollectionModal}
+          noteId={currentNote?.id || ''}
+          onCollectionChange={handleCollectionChange}
+          onCollectionUpdate={() => {
+            // Refetch the current note to get updated folder information
+            if (currentNote?.id) {
+              fetchNoteFolders();
+            }
+          }}
+          showCreateFolder
+          isSampleNote={isSampleNote}
+        />
 
         <Modal
           isVisible={showMenu}
@@ -1514,7 +1356,7 @@ export default function NoteViewScreen() {
           avoidKeyboard={true}>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={{ flex: 1 }}>
+            style={{flex: 1}}>
             <TouchableOpacity
               onPress={() => {
                 setShowFeedbackModal(false);
@@ -1634,7 +1476,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: {width: 0, height: 1},
     shadowOpacity: 0.08,
     shadowRadius: 4,
     elevation: 2,
@@ -1719,7 +1561,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF',
     borderRadius: 24,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {width: 0, height: 2},
     shadowOpacity: 0.06,
     shadowRadius: 6,
     elevation: 2,
@@ -1977,91 +1819,6 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   transcriptContentContainer: {
-    flex: 1,
-  },
-  folderModal: {
-    justifyContent: 'flex-end',
-    margin: 0,
-  },
-  folderModalContainer: {
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    // maxHeight: '70%',
-    paddingBottom: 40,
-  },
-  folderModalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingRight: 20,
-    marginBottom: 16,
-  },
-  folderModalTitle: {
-    fontSize: 16,
-    fontFamily: FONTS.MANROPE.SEMI_BOLD,
-    fontWeight: '600',
-    color: '#212636',
-    flex: 1,
-  },
-  folderModalCreateFolderText: {
-    fontSize: 14,
-    fontFamily: FONTS.MANROPE.REGULAR,
-    flex: 1,
-    color: theme.colors.primary,
-  },
-  folderModalPlusButton: {
-    marginLeft: 10,
-    padding: 4,
-  },
-  createFolderRow: {
-    flexDirection: 'row',
-    marginTop: 10,
-    marginBottom: 16,
-    alignItems: 'center',
-  },
-  createFolderInput: {
-    flex: 1,
-    borderWidth: 2,
-    borderColor: '#EAEAEA',
-    borderRadius: 12,
-    padding: 10,
-    marginRight: 8,
-  },
-  createFolderButton: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-  },
-  createFolderButtonText: {
-    fontSize: 12,
-    color: '#fff',
-    fontWeight: '600',
-  },
-  createFolderCloseButton: {
-    marginLeft: 8,
-    padding: 4,
-  },
-  folderListScroll: {
-    maxHeight: 200,
-  },
-  folderListItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    opacity: 1,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EBEAED',
-  },
-  folderListItemInFolder: {
-    opacity: 0.7,
-  },
-  folderListIcon: {
-    marginRight: 12,
-  },
-  folderListName: {
-    fontSize: 16,
     flex: 1,
   },
   activityContainer: {
