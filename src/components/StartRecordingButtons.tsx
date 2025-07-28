@@ -28,9 +28,11 @@ import { useState } from 'react';
 const StartRecordingButtons = ({
   totalRecordingsCreated,
   onPress,
+  recordingLimit,
 }: {
   totalRecordingsCreated: number;
   onPress?: () => void;
+  recordingLimit: number;
 }) => {
   const navigation = useNavigation();
   const { isSubscribed, refresh: refreshSubscription } = useSubscription();
@@ -66,7 +68,7 @@ const StartRecordingButtons = ({
   const handlePressRecording = async (
     type: 'recording' | 'upload' | 'youtube',
   ) => {
-    return handleNavigation(type);
+    // return handleNavigation(type);
     if (loadingButton) {
       return;
     }
@@ -78,7 +80,7 @@ const StartRecordingButtons = ({
         return;
       }
       const totalCount = await checkNoteCount(user?.id ?? '');
-      if (totalCount < 3) {
+      if (totalCount < recordingLimit) {
         handleNavigation(type);
       } else {
         trackEvent('subscription_viewed', {

@@ -19,7 +19,7 @@ import {RootState} from '../store';
 import LanguageSelector from './LanguageSelector';
 import {setLanguage} from '../store/slices/settingsSlice';
 import * as Sentry from '@sentry/react-native';
-import {usePostHog} from 'posthog-react-native';
+import {useFeatureFlag, useFeatureFlagWithPayload, usePostHog} from 'posthog-react-native';
 // import {startLiveActivityTimer} from '../native/NativeAudioSession';
 
 const FloatingActionButtons = ({
@@ -34,6 +34,9 @@ const FloatingActionButtons = ({
   const dispatch = useDispatch();
   const posthog = usePostHog();
   const user = useSelector((state: RootState) => state.auth.user);
+  const [variant, payload] = useFeatureFlagWithPayload(
+    'free-recording-limit',
+  );
 
   const handleLanguageChange = (newLanguage: string) => {
     try {
@@ -91,6 +94,7 @@ const FloatingActionButtons = ({
           <StartRecordingButtons
             totalRecordingsCreated={totalRecordingsCreated}
             onPress={() => setIsModalVisible(false)}
+            recordingLimit={payload ? payload?.recording_limit : 3}
           />
         </View>
       </TouchableOpacity>

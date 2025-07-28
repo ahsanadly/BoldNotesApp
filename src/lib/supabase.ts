@@ -39,11 +39,6 @@ export const checkAuthStatus = async () => {
       data: {session},
       error,
     } = await supabase.auth.getSession();
-    console.log('Current session status:', {
-      hasSession: !!session,
-      userId: session?.user?.id,
-      error: error?.message,
-    });
     return session;
   } catch (error) {
     console.log('Error checking auth status:', error);
@@ -153,12 +148,6 @@ const identifyUserSuperWall = async (userId: string, email: string) => {
 };
 
 supabase.auth.onAuthStateChange(async (event, session) => {
-  console.log('Auth state changed:', event, session?.user?.id);
-  console.log(
-    '🚀 ~ supabase.auth.addUserToLoops ~ session?.user.id:',
-    session?.user.id,
-    event,
-  );
   if (event === 'SIGNED_IN' && session?.user.id) {
     try {
       await addUserToLoops(session.user.email!, session.user.id);

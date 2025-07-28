@@ -76,13 +76,13 @@ const customerIOConfig: CioConfig = {
 // Initialize CustomerIO at module level
 try {
   CustomerIO.initialize(customerIOConfig);
-  console.log('CustomerIO initialized successfully');
+  // console.log('CustomerIO initialized successfully');
 } catch (error) {
   console.error('Failed to initialize CustomerIO:', error);
 }
 
 if (__DEV__) {
-  console.log('AppsFlyer disabled in development mode');
+  // console.log('AppsFlyer disabled in development mode');
 } else {
   // Delay AppsFlyer initialization to prevent startup conflicts
   setTimeout(() => {
@@ -236,7 +236,6 @@ function RootNavigator() {
         await refreshSubscription();
         await BootSplash.hide({ fade: true });
         await requestTrackingPermission();
-        console.log('BootSplash has been hidden successfully');
       } catch (error) {
         Sentry.captureException(error);
         console.error('Error hiding BootSplash:', error);

@@ -26,7 +26,7 @@ import { removeLocalNote } from '../store/slices/localNotesSlice';
 import { checkAuthStatus, supabase } from '../lib/supabase';
 import moment from 'moment';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { usePostHog } from 'posthog-react-native';
+import { useFeatureFlagWithPayload, usePostHog } from 'posthog-react-native';
 import { FONTS } from '../constants/fonts';
 import ProfileIcon from '../assets/Icons/Person.png';
 import SearchIcon from '../assets/Icons/Search.png';
@@ -58,6 +58,7 @@ import SortModal from '../components/SortModal';
 import { handleResyncNote } from '../utils/resyncNote';
 import { SAMPLE_NOTE } from '../constants/sampleNote';
 import { useFeatureFlag } from 'posthog-react-native';
+import UpgradeToPro from '../components/UpgradeToPro';
 
 type SortOption = 'newest' | 'oldest' | 'az' | 'za';
 
@@ -116,14 +117,9 @@ const EmptyStateComponent = ({
           : t('create_collections_to_organize_your_recordings')}
       </Text>
       {activeView === 'all' && (
-        <Text style={styles.emptyStateText}>
+        <Text style={styles.emptyStateTitle}>
           {t('tap_to_record_description')}
         </Text>
-      )}
-      {activeView === 'all' && (
-        <StartRecordingButtons
-          totalRecordingsCreated={totalRecordingsCreated}
-        />
       )}
     </View>
   );
@@ -151,6 +147,9 @@ export default function NotesListScreen() {
   const { isSubscribed, refresh: refreshSubscription } = useSubscription();
   const posthog = usePostHog();
   const [loadingRecording, setLoadingRecording] = useState(false);
+  const [variant, payload] = useFeatureFlagWithPayload(
+    'free-recording-limit',
+  );
   const {
     isModalVisible,
     isGeneratingPDF,
@@ -178,8 +177,6 @@ export default function NotesListScreen() {
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const { t } = useTranslation();
   const showSampleNote = useFeatureFlag('sample-recording-note');
-  console.log("🚀 ~ NotesListScreen ~ showSampleNote:", showSampleNote)
-
   const fetchFolders = useCallback(async () => {
     try {
       // Fetch folders and note counts
@@ -330,10 +327,23 @@ export default function NotesListScreen() {
     isLocalNote?: boolean;
     isProcessingNote?: boolean;
   }) => {
+    // Handle empty state item
+    if (item.isEmptyState) {
+      return (
+        <EmptyStateComponent
+          activeView={activeView}
+          localNotes={localNotes}
+          totalRecordingsCreated={totalRecordingsCreated}
+          searchQuery={searchQuery}
+        />
+      );
+    }
     if (isLocalNote) {
       return (
         <SwipeableNoteCard
-          title={item.title ? item?.title : 'Unsynced Note'}
+          title={item.title ? item?.title : `New Bold Note - ${new Date().toLocaleDateString('en-US', {
+          weekday: 'long',
+        })}`}
           date={
             item.created_at
               ? formatNoteDate(item.created_at)
@@ -557,6 +567,16 @@ export default function NotesListScreen() {
     );
   }, [notes, localNotes.length, searchQuery, showSampleNote]);
 
+  // Check if we should show the sample note with empty state
+  const shouldShowSampleWithEmptyState = useMemo(() => {
+    return (
+      showSampleNote &&
+      !searchQuery.trim() &&
+      notes.length === 0 &&
+      localNotes.length === 0
+    );
+  }, [showSampleNote, searchQuery, notes.length, localNotes.length]);
+
   const getSortedNotes = useCallback(() => {
     const notesToSort = [...filteredNotes];
 
@@ -716,37 +736,7 @@ export default function NotesListScreen() {
               {isSubscribed || loadingRecording ? (
                 <LogoHeader />
               ) : (
-                <TouchableOpacity
-                  style={styles.recordingBadge}
-                  onPress={async () => {
-                    try {
-                      trackEvent('subscription_viewed', {
-                        user_id: user?.id,
-                      });
-                      await Superwall.shared.register({
-                        placement: 'RecordNote',
-                      });
-                    } catch (error) {
-                      console.error('Error opening paywall:', error);
-                      Sentry.captureException(error, {
-                        tags: {
-                          component: 'notes-list',
-                          action: 'open-paywall-from-badge',
-                        },
-                      });
-                    }
-                  }}>
-                  {totalRecordingsCreated >= 3 ? (
-                    <Text style={styles.badgeText}>
-                      {t('upgrade_to_pro')}{' '}
-                      <Icon name="crown" size={16} color="#FFFFFF" />
-                    </Text>
-                  ) : (
-                    <Text style={styles.badgeText}>
-                      {`${3 - totalRecordingsCreated} ${t('remaining')}`}
-                    </Text>
-                  )}
-                </TouchableOpacity>
+               <UpgradeToPro totalRecordingsCreated={totalRecordingsCreated} recordingLimit={payload ? payload?.recording_limit : 3} />
               )}
               <View style={styles.headerRight}>
                 <TouchableOpacity
@@ -881,6 +871,8 @@ export default function NotesListScreen() {
                       ...processingNotes.map(note => ({ ...note, isProcessing: true })),
                       ...localNotes.map(note => ({ ...note, isLocal: true })),
                       ...getSortedNotes(),
+                      // Add empty state item when showing sample note
+                      ...(shouldShowSampleWithEmptyState ? [{ id: 'empty-state', isEmptyState: true }] : []),
                     ] as any[])
                     : folders
                 }
@@ -909,7 +901,9 @@ export default function NotesListScreen() {
                 keyExtractor={item =>
                   activeView === 'all'
                     ? // @ts-ignore
-                    item.isLocal
+                    item.isEmptyState
+                      ? 'empty-state'
+                      : item.isLocal
                       ? `local-${item.id}`
                       : item.id
                     : item.id
@@ -928,12 +922,14 @@ export default function NotesListScreen() {
                   styles.contentBottomPadding,
                 ]}
                 ListEmptyComponent={
-                  <EmptyStateComponent
-                    activeView={activeView}
-                    localNotes={localNotes}
-                    totalRecordingsCreated={totalRecordingsCreated}
-                    searchQuery={searchQuery}
-                  />
+                  shouldShowSampleWithEmptyState ? null : (
+                    <EmptyStateComponent
+                      activeView={activeView}
+                      localNotes={localNotes}
+                      totalRecordingsCreated={totalRecordingsCreated}
+                      searchQuery={searchQuery}
+                    />
+                  )
                 }
                 refreshControl={
                   <RefreshControl
@@ -1121,7 +1117,7 @@ const styles = StyleSheet.create({
     gap: 20,
     paddingHorizontal: 20,
     textAlign: 'center',
-    marginTop: 100,
+    marginTop: 40,
   },
   emptyStateTitle: {
     fontSize: 16,
@@ -1202,8 +1198,8 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.REGULAR,
   },
   noRecordingIcon: {
-    width: 147,
-    height: 125,
+    width: 93.68,
+    height: 80,
     tintColor: theme.colors.primary,
   },
   clearButton: {
