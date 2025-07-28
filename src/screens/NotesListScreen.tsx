@@ -242,24 +242,33 @@ export default function NotesListScreen() {
           case 'GRANTED':
             const fcmToken = await messaging().getToken();
             CustomerIO.registerDeviceToken(fcmToken);
-            CustomerIO.setProfileAttributes({
-              isPushEnabled: true,
+            CustomerIO.identify({
+              userId: user?.id,
+              traits: {
+                isPushEnabled: true,
+              },
             });
             posthog.identify(user?.id, {
               isPushEnabled: true,
             });
             break;
           case 'DENIED':
-            CustomerIO.setProfileAttributes({
-              isPushEnabled: false,
+            CustomerIO.identify({
+              userId: user?.id,
+              traits: {
+                isPushEnabled: false,
+              },
             });
             posthog.identify(user?.id, {
               isPushEnabled: false,
             });
             break;
           case 'NOTDETERMINED':
-            CustomerIO.setProfileAttributes({
-              isPushEnabled: false,
+            CustomerIO.identify({
+              userId: user?.id,
+              traits: {
+                isPushEnabled: false,
+              },
             });
             posthog.identify(user?.id, {
               isPushEnabled: false,

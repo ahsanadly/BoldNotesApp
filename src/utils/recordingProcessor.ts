@@ -287,8 +287,11 @@ export const trackNoteCreation = async (
       id: noteData.id,
     });
 
-    CustomerIO.setProfileAttributes({
-      recording_count: noteCount ? noteCount + 1 : 1,
+    CustomerIO.identify({
+      userId: session?.user.id,
+      traits: {
+        recording_count: noteCount ? noteCount + 1 : 1,
+      }
     });
 
     posthog.identify(session?.user.id, {

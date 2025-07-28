@@ -3,6 +3,21 @@ import {GEMINI_API_KEY} from '../constants/API_KEYS';
 import * as Sentry from '@sentry/react-native';
 export const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
 
+// Helper function to strip markdown from text
+const stripMarkdown = (text: string): string => {
+  if (!text || typeof text !== 'string') {
+    return '';
+  }
+  
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '$1') // Remove bold
+    .replace(/\*(.*?)\*/g, '$1') // Remove italic
+    .replace(/`(.*?)`/g, '$1') // Remove inline code
+    .replace(/\[(.*?)\]\(.*?\)/g, '$1') // Remove links, keep text
+    .replace(/^#+\s*/g, '') // Remove heading markers
+    .trim();
+};
+
 const buildPrompt = (transcript: string, languageCode: string) => `
     Act as an expert AI meeting assistant. Given the following transcript, return a professional and well-structured meeting summary in the following format — translated fully to ${languageCode}:
 
@@ -60,7 +75,7 @@ export const generateSummary = async (
     const summary = response.data.candidates[0].content.parts[0].text;
     const titleMatch = summary.match(/TITLE:\s*(.*?)(?=\n)/);
     const heading = titleMatch
-      ? titleMatch[1].trim()
+      ? stripMarkdown(titleMatch[1].trim())
       : `New Bold Note - ${new Date().toLocaleDateString('en-US', {
           weekday: 'long',
         })}`;

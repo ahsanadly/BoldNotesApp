@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, {useState} from 'react';
 import {
   View,
   Text,
@@ -11,37 +11,37 @@ import {
   KeyboardAvoidingView,
   Image,
 } from 'react-native';
-import { useDispatch, useSelector } from 'react-redux';
-import { useNavigation } from '@react-navigation/native';
+import {useDispatch, useSelector} from 'react-redux';
+import {useNavigation} from '@react-navigation/native';
 import * as DocumentPicker from '@react-native-documents/picker';
 import RNFS from 'react-native-fs';
-import { decode } from 'base64-arraybuffer';
-import { usePostHog } from 'posthog-react-native';
+import {decode} from 'base64-arraybuffer';
+import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import Sound from 'react-native-sound';
-import { addNote } from '../store/slices/notesSlice';
+import {addNote} from '../store/slices/notesSlice';
 import {
   checkAuthStatus,
   supabase,
   sendNoteEmailWithLoops,
 } from '../lib/supabase';
-import { generateUUID } from '../utils/idGenerator';
-import { generateSummary } from '../utils/generateGeminiSummary';
-import { transcribeText } from '../utils/transcriptionGenerator';
-import { incrementNoteCount, checkNoteCount } from '../lib/notes.counthelper';
-import type { RootState } from '../store';
+import {generateUUID} from '../utils/idGenerator';
+import {generateSummary} from '../utils/generateGeminiSummary';
+import {transcribeText} from '../utils/transcriptionGenerator';
+import {incrementNoteCount, checkNoteCount} from '../lib/notes.counthelper';
+import type {RootState} from '../store';
 
 import Header from '../components/Header';
 import ProcessingLoader from '../components/ProcessingLoader';
-import { FONTS } from '../constants/fonts';
+import {FONTS} from '../constants/fonts';
 
 // Import language selector component
 import LanguageSelector from '../components/LanguageSelector';
-import { theme } from '../constants/THEME';
-import { useTranslation } from 'react-i18next';
+import {theme} from '../constants/THEME';
+import {useTranslation} from 'react-i18next';
 import appsFlyer from 'react-native-appsflyer';
-import { CustomerIO } from 'customerio-reactnative';
-import { SHARE_WEBSITE_URL } from '../constants/API_KEYS';
+import {CustomerIO} from 'customerio-reactnative';
+import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 import UploadScreenIcon from '../assets/Icons/UploadScreenIcon.png';
 import ChevronIcon from '../assets/Icons/ChevronRight.png';
 import LanguageIcon from '../assets/Icons/AudioLanguage.png';
@@ -65,14 +65,14 @@ export default function FileUploadScreen() {
   const [selectedAudioLanguage, setSelectedAudioLanguage] = useState(language);
   const [selectedSummaryLanguage, setSelectedSummaryLanguage] =
     useState(notesLanguage);
-  const { email, name } = useSelector((state: RootState) => state.auth.user);
+  const {email, name} = useSelector((state: RootState) => state.auth.user);
 
   // Add processing steps state
   const [processingSteps, setProcessingSteps] = useState([
-    { label: 'Processing Your File', completed: false, current: true },
-    { label: 'Creating Transcript', completed: false, current: false },
-    { label: 'Creating Summary', completed: false, current: false },
-    { label: 'Saving Note', completed: false, current: false },
+    {label: 'Processing Your File', completed: false, current: true},
+    {label: 'Creating Transcript', completed: false, current: false},
+    {label: 'Creating Summary', completed: false, current: false},
+    {label: 'Saving Note', completed: false, current: false},
   ]);
 
   // Add function to update processing steps
@@ -81,13 +81,13 @@ export default function FileUploadScreen() {
       return prevSteps.map((step, index) => {
         if (index < stepIndex) {
           // Previous steps are completed
-          return { ...step, completed: true, current: false };
+          return {...step, completed: true, current: false};
         } else if (index === stepIndex) {
           // Current step is active but not completed
-          return { ...step, completed: false, current: true };
+          return {...step, completed: false, current: true};
         } else {
           // Future steps are neither completed nor current
-          return { ...step, completed: false, current: false };
+          return {...step, completed: false, current: false};
         }
       });
     });
@@ -108,8 +108,9 @@ export default function FileUploadScreen() {
         );
       }
       const extension = getFileExtension(result[0].name as string);
-      const destPath = `${RNFS.CachesDirectoryPath
-        }/${generateUUID()}.${extension}`;
+      const destPath = `${
+        RNFS.CachesDirectoryPath
+      }/${generateUUID()}.${extension}`;
       await RNFS.copyFile(originalUri, destPath);
       handleUpload({
         ...result[0],
@@ -157,10 +158,10 @@ export default function FileUploadScreen() {
 
     // Reset processing steps to initial state
     setProcessingSteps([
-      { label: 'Processing Your File', completed: false, current: true },
-      { label: 'Creating Transcript', completed: false, current: false },
-      { label: 'Creating Summary', completed: false, current: false },
-      { label: 'Saving Note', completed: false, current: false },
+      {label: 'Processing Your File', completed: false, current: true},
+      {label: 'Creating Transcript', completed: false, current: false},
+      {label: 'Creating Summary', completed: false, current: false},
+      {label: 'Saving Note', completed: false, current: false},
     ]);
 
     setIsProcessing(true);
@@ -210,7 +211,7 @@ export default function FileUploadScreen() {
 
         setProcessingProgress(50);
 
-        const { error: storageError }: any = await supabase.storage
+        const {error: storageError}: any = await supabase.storage
           .from('audio-recordings')
           .upload(fileName, decode(audioData), {
             contentType: selectedFile.type,
@@ -243,7 +244,7 @@ export default function FileUploadScreen() {
           size_kb: fileStats.size / 1024,
           file_name: selectedFile.name,
         });
-        const { data: publicURL } = supabase.storage
+        const {data: publicURL} = supabase.storage
           .from('audio-recordings')
           .getPublicUrl(fileName);
 
@@ -292,7 +293,7 @@ export default function FileUploadScreen() {
         updateProcessingStep(3); // Move to saving step
 
         // Save the note to the database
-        const { data: noteData, error: dbError } = await supabase
+        const {data: noteData, error: dbError} = await supabase
           .from('notes')
           .insert({
             user_id: session?.user.id,
@@ -322,8 +323,11 @@ export default function FileUploadScreen() {
           recording_count: noteCount ? noteCount + 1 : 1,
           id: noteData.id,
         });
-        CustomerIO.setProfileAttributes({
-          recording_count: noteCount ? noteCount + 1 : 1,
+        CustomerIO.identify({
+          userId: session?.user.id,
+          traits: {
+            recording_count: noteCount ? noteCount + 1 : 1,
+          },
         });
         posthog.identify(session?.user.id, {
           recording_count: noteCount ? noteCount + 1 : 1,
@@ -363,7 +367,7 @@ export default function FileUploadScreen() {
         // Navigate to the note view after a short delay
         setTimeout(() => {
           // @ts-ignore
-          navigation.replace('NoteView', { noteId: noteData.id });
+          navigation.replace('NoteView', {noteId: noteData.id});
         }, 500);
       } catch (error) {
         console.error('Upload process error:', error);
@@ -435,7 +439,7 @@ export default function FileUploadScreen() {
     );
   };
 
-  const { t } = useTranslation();
+  const {t} = useTranslation();
 
   return (
     <>

@@ -36,12 +36,23 @@ export const identifyUserSuperwall = (
   userId: string,
   attributes?: Record<string, any>,
 ) => {
-  CustomerIO.setProfileAttributes({
+  console.log('CustomerIO identifyUserSuperwall called:', {
+    userId,
     subscription_status: attributes?.subscription_status,
     subscription_type: attributes?.subscription_type,
     plan: attributes?.plan,
   });
-  CustomerIO.identify({userId, traits: attributes});
+  
+  // Only update subscription-related attributes without affecting email and other profile data
+  // Use identify with traits instead of setProfileAttributes to avoid overwriting existing attributes
+  CustomerIO.identify({
+    userId, 
+    traits: {
+      subscription_status: attributes?.subscription_status,
+      subscription_type: attributes?.subscription_type,
+      plan: attributes?.plan,
+    }
+  });
 };
 
 export const identifyUserPackage = async (
@@ -63,14 +74,26 @@ export function useMarketingServiceHooks() {
   const posthog = usePostHog();
 
   const identifyUser = (userId: string, attributes?: Record<string, any>) => {
-    posthog.identify(userId, {
+    console.log('CustomerIO identifyUser called:', {
+      userId,
       email: attributes?.email,
+      hasEmail: !!attributes?.email,
+      emailType: typeof attributes?.email,
+    });
+    
+    // Validate email before sending to CustomerIO
+    const cleanEmail = attributes?.email && typeof attributes.email === 'string' && attributes.email.trim() !== '' 
+      ? attributes.email.trim().toLowerCase() 
+      : null;
+    
+    posthog.identify(userId, {
+      email: cleanEmail,
       name: attributes?.name,
       signup_date: attributes?.signup_date,
       last_login: attributes?.last_login,
     });
     CustomerIO.setProfileAttributes({
-      email: attributes?.email,
+      email: cleanEmail,
       name: attributes?.name,
       signup_date: attributes?.signup_date,
       last_login: attributes?.last_login,
@@ -81,9 +104,9 @@ export function useMarketingServiceHooks() {
       device_type: attributes?.device_type,
       language: attributes?.language,
     });
-    CustomerIO.identify({userId, traits: attributes});
+    CustomerIO.identify({userId, traits: { ...attributes, email: cleanEmail }});
     appsFlyer.logEvent('af_complete_registration', {
-      email: attributes?.email,
+      email: cleanEmail,
       name: attributes?.name,
       signup_date: attributes?.signup_date,
       last_login: attributes?.last_login,
@@ -105,3 +128,4 @@ export function useMarketingServiceHooks() {
     registerDeviceToken,
   };
 }
+
