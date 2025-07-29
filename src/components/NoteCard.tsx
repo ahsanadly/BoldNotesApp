@@ -91,6 +91,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
         <TouchableOpacity
           style={styles.container}
           onPress={onPress}
+          disabled={isLoading}
           activeOpacity={0.7}>
           <View style={styles.content}>
             <View style={styles.iconContainer}>
@@ -142,6 +143,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
         containerStyle={styles.swipeableInnerContainer}>
         <View style={styles.container}>
           <TouchableOpacity
+            disabled={isLoading}
             style={styles.content}
             onPress={onPress}
             activeOpacity={0.7}>
@@ -184,7 +186,10 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
             {isLocalNote && (
               <View style={styles.resyncContainer}>
                 <Text style={styles.textLocalNote}>Failed to Sync</Text>
-                <View style={styles.resyncButton}>
+                <TouchableOpacity
+                  style={styles.resyncButton}
+                  onPress={onPress}
+                  disabled={isLoading}>
                   <Image source={RefreshIcon} style={styles.resyncIcon} />
                   <Text
                     style={styles.resyncText}
@@ -192,52 +197,58 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
                     ellipsizeMode="tail">
                     Resync
                   </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            {!isLocalNote && (
+              <View style={styles.resyncContainer}>
+                {folderName || isSampleNote ? (
+                  <Text style={styles.textLocalNote}>
+                    Collection:{' '}
+                    <Text style={styles.folderName}>
+                      {folderName || 'Sample Recording'}
+                    </Text>
+                  </Text>
+                ) : (
+                  <Text style={styles.textLocalNote}>
+                    <Text style={styles.folderName}>
+                      Not added to a collection
+                    </Text>
+                  </Text>
+                )}
+                <View style={styles.bottomButtonsContainer}>
+                  <TouchableOpacity
+                    style={styles.bottomButtons}
+                    onPress={() => {
+                      if (!isSampleNote) {
+                        if (onBookmark) {
+                          onBookmark();
+                        }
+                      } else {
+                        Alert.alert(
+                          'Sample Note',
+                          'This is a sample note, you cannot bookmark this note',
+                          [{text: 'OK'}],
+                        );
+                      }
+                    }}>
+                    <Image
+                      source={folderName ? BookmarkIcon : BookmarkUnfilledIcon}
+                      style={styles.bookmarkIcon}
+                    />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.bottomButtons}
+                    onPress={() => {
+                      if (onShare) {
+                        onShare();
+                      }
+                    }}>
+                    <Image source={ShareIcon} style={styles.shareIcon} />
+                  </TouchableOpacity>
                 </View>
               </View>
             )}
-            <View style={styles.resyncContainer}>
-              {folderName || isSampleNote ? (
-                <Text style={styles.textLocalNote}>
-                  Collection:{' '}
-                  <Text style={styles.folderName}>
-                    {folderName || 'Sample Recording'}
-                  </Text>
-                </Text>
-              ) : (
-                <View />
-              )}
-              <View style={styles.bottomButtonsContainer}>
-                <TouchableOpacity
-                  style={styles.bottomButtons}
-                  onPress={() => {
-                    if (!isSampleNote) {
-                      if (onBookmark) {
-                        onBookmark();
-                      }
-                    } else {
-                      Alert.alert(
-                        'Sample Note',
-                        'This is a sample note, you cannot bookmark this note',
-                        [{text: 'OK'}],
-                      );
-                    }
-                  }}>
-                  <Image
-                    source={folderName ? BookmarkIcon : BookmarkUnfilledIcon}
-                    style={styles.bookmarkIcon}
-                  />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.bottomButtons}
-                  onPress={() => {
-                    if (onShare) {
-                      onShare();
-                    }
-                  }}>
-                  <Image source={ShareIcon} style={styles.shareIcon} />
-                </TouchableOpacity>
-              </View>
-            </View>
           </View>
         </View>
       </Swipeable>

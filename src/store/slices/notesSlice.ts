@@ -10,6 +10,7 @@ export interface Note {
   summary?: string;
   transcript: any;
   folder_name?: string;
+  public_note?: boolean;
 }
 
 export interface ProcessingNote {

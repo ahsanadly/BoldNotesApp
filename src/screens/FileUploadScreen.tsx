@@ -15,20 +15,16 @@ import {useDispatch, useSelector} from 'react-redux';
 import {useNavigation} from '@react-navigation/native';
 import * as DocumentPicker from '@react-native-documents/picker';
 import RNFS from 'react-native-fs';
-import {decode} from 'base64-arraybuffer';
 import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import Sound from 'react-native-sound';
-import {addNote} from '../store/slices/notesSlice';
 import {
-  checkAuthStatus,
-  supabase,
-  sendNoteEmailWithLoops,
-} from '../lib/supabase';
-import {generateUUID} from '../utils/idGenerator';
-import {generateSummary} from '../utils/generateGeminiSummary';
-import {transcribeText} from '../utils/transcriptionGenerator';
-import {incrementNoteCount, checkNoteCount} from '../lib/notes.counthelper';
+  addNote,
+  addProcessingNote,
+  updateProcessingNote,
+  removeProcessingNote,
+} from '../store/slices/notesSlice';
+import {addLocalNote} from '../store/slices/localNotesSlice';
 import type {RootState} from '../store';
 
 import Header from '../components/Header';
@@ -39,12 +35,12 @@ import {FONTS} from '../constants/fonts';
 import LanguageSelector from '../components/LanguageSelector';
 import {theme} from '../constants/THEME';
 import {useTranslation} from 'react-i18next';
-import appsFlyer from 'react-native-appsflyer';
-import {CustomerIO} from 'customerio-reactnative';
-import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 import UploadScreenIcon from '../assets/Icons/UploadScreenIcon.png';
 import ChevronIcon from '../assets/Icons/ChevronRight.png';
 import LanguageIcon from '../assets/Icons/AudioLanguage.png';
+import {processFileUpload} from '../utils/fileUploadProcessor';
+import NativeAudioSession from '../native/NativeAudioSession';
+import {generateUUID} from '../utils/idGenerator';
 
 export default function FileUploadScreen() {
   const dispatch = useDispatch();
@@ -66,6 +62,9 @@ export default function FileUploadScreen() {
   const [selectedSummaryLanguage, setSelectedSummaryLanguage] =
     useState(notesLanguage);
   const {email, name} = useSelector((state: RootState) => state.auth.user);
+  const generateShareUrls = useSelector(
+    (state: RootState) => state.settings.generateShareUrls,
+  );
 
   // Add processing steps state
   const [processingSteps, setProcessingSteps] = useState([
@@ -74,6 +73,11 @@ export default function FileUploadScreen() {
     {label: 'Creating Summary', completed: false, current: false},
     {label: 'Saving Note', completed: false, current: false},
   ]);
+
+  // Add current processing note ID state
+  const [currentProcessingNoteId, setCurrentProcessingNoteId] = useState<
+    string | null
+  >(null);
 
   // Add function to update processing steps
   const updateProcessingStep = (stepIndex: number) => {
@@ -91,6 +95,11 @@ export default function FileUploadScreen() {
         }
       });
     });
+  };
+
+  // Add close handler for processing loader
+  const handleCloseProcessing = () => {
+    navigation.goBack();
   };
 
   const handleSelectFile = async () => {
@@ -167,6 +176,33 @@ export default function FileUploadScreen() {
     setIsProcessing(true);
     setProcessingProgress(10);
 
+    // Generate processing note ID and add to Redux
+    const processingNoteId = `processing_${Date.now()}`;
+
+    dispatch(
+      addProcessingNote({
+        id: processingNoteId,
+        title: 'Processing...',
+        audioPath: selectedFile.fileUri,
+        duration: 0, // Will be updated after getting duration
+        created_at: new Date().toISOString(),
+        progress: 0,
+        currentStep: 0,
+        steps: [
+          {
+            label: 'Processing Your File',
+            completed: false,
+            current: true,
+          },
+          {label: 'Creating Transcript', completed: false, current: false},
+          {label: 'Creating Summary', completed: false, current: false},
+          {label: 'Saving Note', completed: false, current: false},
+        ],
+      }),
+    );
+
+    setCurrentProcessingNoteId(processingNoteId);
+
     try {
       const fileUri = selectedFile.fileUri;
       setProcessingProgress(20);
@@ -178,217 +214,110 @@ export default function FileUploadScreen() {
         console.warn('Could not determine audio duration:', error);
       }
       setProcessingProgress(30);
+
       const fileName = `${user?.id}/${generateUUID()}.${getFileExtension(
         selectedFile.name,
       )}`;
-      let audioPublicUrl;
-      try {
-        const session = await checkAuthStatus();
-        if (!session) {
-          console.error('No valid session found');
-          Sentry.captureMessage('No valid session found during file upload', {
-            level: 'error',
-            tags: {
-              component: 'file-upload-screen',
-              action: 'check-auth-status',
-            },
-          });
-          throw new Error('Authentication required');
-        }
 
-        setProcessingProgress(40);
-
-        // Read the file as base64
-        const audioData = await RNFS.readFile(fileUri, 'base64');
-
-        // Log file size before upload for debugging
-        const fileStats = await RNFS.stat(fileUri);
-        console.log(
-          'Audio file size before upload:',
-          fileStats.size / 1024,
-          'KB',
-        );
-
-        setProcessingProgress(50);
-
-        const {error: storageError}: any = await supabase.storage
-          .from('audio-recordings')
-          .upload(fileName, decode(audioData), {
-            contentType: selectedFile.type,
-            cacheControl: '3600',
-            upsert: false,
-          });
-
-        if (storageError) {
-          console.error('Storage error:', storageError);
-          Sentry.captureMessage('Storage upload error', {
-            level: 'error',
-            tags: {
-              component: 'file-upload-screen',
-              action: 'upload-audio',
-            },
-            extra: {
-              error: storageError.message,
-              statusCode: storageError.statusCode,
-              fileSize: fileStats.size,
-            },
-          });
-          posthog.capture('audio_upload_failed', {
-            error: storageError.message,
-            statusCode: storageError.statusCode,
-            fileSize: fileStats.size,
-          });
-          throw storageError;
-        }
-        posthog.capture('audio_file_size', {
-          size_kb: fileStats.size / 1024,
-          file_name: selectedFile.name,
-        });
-        const {data: publicURL} = supabase.storage
-          .from('audio-recordings')
-          .getPublicUrl(fileName);
-
-        posthog.capture('audio_upload_success', {
-          url: publicURL.publicUrl,
-        });
-        audioPublicUrl = publicURL.publicUrl;
-
-        setProcessingProgress(60);
-        updateProcessingStep(1); // Move to transcript step
-
-        // Transcribe the audio
-        const transcription = await transcribeText(
-          audioPublicUrl,
-          // selectedAudioLanguage,
-        );
-        let finalTranscript = [];
-
-        if (
-          transcription &&
-          transcription.utterances &&
-          transcription.utterances.length > 0
-        ) {
-          finalTranscript = transcription.utterances.map((item: any) => {
-            return {
-              text: item.text,
-              speaker: item.speaker,
-            };
-          });
-        }
-
-        const transcriptText = finalTranscript
-          .map((u: any) => `Speaker ${u.speaker}: ${u.text}`)
-          .join('\n\n');
-
-        setProcessingProgress(75);
-        updateProcessingStep(2); // Move to summary step
-
-        // Generate summary
-        const summary = await generateSummary(
-          transcriptText,
-          selectedSummaryLanguage,
-        );
-
-        setProcessingProgress(85);
-        updateProcessingStep(3); // Move to saving step
-
-        // Save the note to the database
-        const {data: noteData, error: dbError} = await supabase
-          .from('notes')
-          .insert({
-            user_id: session?.user.id,
-            title: customTitle || summary?.heading,
-            text: transcriptText,
-            summary: summary?.markdown,
-            audio_url: audioPublicUrl,
-            duration: audioDuration,
-            transcript: finalTranscript,
-          })
-          .select()
-          .single();
-
-        if (dbError) {
-          console.error('Database error:', dbError);
-          Sentry.captureException(dbError, {
-            tags: {
-              component: 'file-upload-screen',
-              action: 'save-note',
-            },
-          });
-          throw dbError;
-        }
-
-        const noteCount = await checkNoteCount(session?.user.id);
-        CustomerIO.track('recording_added', {
-          recording_count: noteCount ? noteCount + 1 : 1,
-          id: noteData.id,
-        });
-        CustomerIO.identify({
-          userId: session?.user.id,
-          traits: {
-            recording_count: noteCount ? noteCount + 1 : 1,
-          },
-        });
-        posthog.identify(session?.user.id, {
-          recording_count: noteCount ? noteCount + 1 : 1,
-        });
-        await incrementNoteCount(session?.user.id);
-
-        setProcessingProgress(95);
-        await sendNoteEmailWithLoops(
-          email ?? '',
-          SHARE_WEBSITE_URL + noteData.id,
-          name ?? '',
-          noteData.title,
-          summary?.markdown,
-        );
-        // Add the note to Redux store
-        dispatch(
-          addNote({
-            id: noteData.id,
-            title: noteData.title,
-            text: noteData.text,
-            audio_url: audioPublicUrl,
-            created_at: noteData.created_at,
-            duration: noteData.duration,
-            summary: noteData.summary,
-            transcript: finalTranscript,
-          }),
-        );
-
-        posthog.capture('note_created_from_upload', {
-          note_id: noteData.id,
-          note_title: noteData.title,
-          has_audio: !!audioPublicUrl,
-        });
-
-        setProcessingProgress(100);
-
-        // Navigate to the note view after a short delay
-        setTimeout(() => {
-          // @ts-ignore
-          navigation.replace('NoteView', {noteId: noteData.id});
-        }, 500);
-      } catch (error) {
-        console.error('Upload process error:', error);
-        Sentry.captureException(error, {
-          tags: {
-            component: 'file-upload-screen',
-            action: 'process-file',
-          },
-        });
-        throw error;
-      }
-    } catch (error) {
-      console.error('Full error:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'file-upload-screen',
-          action: 'upload-file',
+      const processingResult = await processFileUpload({
+        fileUri: fileUri,
+        fileName: fileName,
+        contentType: selectedFile.type,
+        user,
+        duration: audioDuration,
+        notesLanguage: selectedSummaryLanguage,
+        email: email ?? '',
+        name: name ?? '',
+        posthog,
+        dispatch,
+        addNote,
+        addLocalNote,
+        updateProcessingStep,
+        setProcessingProgress: (progress: number) => {
+          console.log(
+            '📊 FileUploadScreen setProcessingProgress called with:',
+            progress,
+          );
+          setProcessingProgress(progress);
         },
+        NativeAudioSession: NativeAudioSession,
+        isLiveActivityEnabled: false, // File upload doesn't use Live Activity
+        processingNoteId: processingNoteId,
+        generateShareUrls,
+        customTitle,
       });
+
+      if (processingResult.success) {
+        console.log(
+          '✅ Processing result success, noteId:',
+          processingResult.noteId,
+        );
+        // Progress is already set to 100% in processFileUpload function
+        // Remove processing note from Redux
+        if (currentProcessingNoteId) {
+          dispatch(removeProcessingNote(currentProcessingNoteId));
+          setCurrentProcessingNoteId(null);
+        }
+
+        console.log('⏰ Setting up timeout for navigation...');
+        setTimeout(() => {
+          console.log('⏰ Timeout triggered, isProcessing:', isProcessing);
+          // Only navigate if user is still on processing screen
+          if (isProcessing) {
+            console.log(
+              '🚀 Navigating to NoteView with noteId:',
+              processingResult.noteId,
+            );
+            console.log('🔄 Setting isProcessing to false before navigation');
+            // @ts-ignore
+            navigation.replace('NoteView', {noteId: processingResult.noteId});
+          } else {
+            console.log(
+              '⚠️ User is no longer on processing screen, skipping navigation',
+            );
+          }
+        }, 1500); // Show final status for 1.5 seconds before ending
+        if (navigation.canGoBack()) {
+          setIsProcessing(false); // Set processing to false before navigation
+          navigation.goBack();
+        }
+      } else {
+        // Handle local save case
+        console.log('🔄 Setting isProcessing to false (local save)');
+        setIsProcessing(false);
+        setProcessingProgress(0);
+
+        // Remove processing note from Redux
+        if (currentProcessingNoteId) {
+          dispatch(removeProcessingNote(currentProcessingNoteId));
+          setCurrentProcessingNoteId(null);
+        }
+
+        Alert.alert(
+          'Connection is Unstable',
+          "Don't worry your file is saved. We will try and sync it again later.",
+          [
+            {
+              text: t('ok'),
+              onPress: () => {
+                navigation.goBack();
+              },
+            },
+          ],
+        );
+      }
+    } catch (error: any) {
+      console.error('File upload processing error:', error);
+      console.log('🔄 Setting isProcessing to false (error)');
       setIsProcessing(false);
       setProcessingProgress(0);
+
+      // Remove processing note from Redux
+      if (currentProcessingNoteId) {
+        dispatch(removeProcessingNote(currentProcessingNoteId));
+        setCurrentProcessingNoteId(null);
+      }
+
       Alert.alert(
         'Error',
         'Failed to upload and process file. Please try again.',
@@ -447,7 +376,9 @@ export default function FileUploadScreen() {
         <ProcessingLoader
           progress={processingProgress}
           steps={processingSteps}
-          subMessage="Longer recordings may take a few minutes to process, please do not close the app while processing!"
+          subMessage="Long recordings may take a few minutes to summarize, you may close this screen while it processes."
+          onClose={handleCloseProcessing}
+          showCloseButton={true}
         />
       ) : (
         <KeyboardAvoidingView

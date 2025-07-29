@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   View,
   Text,
@@ -7,48 +7,54 @@ import {
   TouchableOpacity,
   Image,
 } from 'react-native';
-import { useNavigation, useRoute, NavigationProp } from '@react-navigation/native';
-import { useSelector, useDispatch } from 'react-redux';
-import { RootState } from '../store';
-import { ProcessingNote, removeProcessingNote } from '../store/slices/notesSlice';
-import { theme } from '../constants/THEME';
-import { FONTS } from '../constants/fonts';
+import {
+  useNavigation,
+  useRoute,
+  NavigationProp,
+} from '@react-navigation/native';
+import {useSelector, useDispatch} from 'react-redux';
+import {RootState} from '../store';
+import {ProcessingNote, removeProcessingNote} from '../store/slices/notesSlice';
+import {theme} from '../constants/THEME';
+import {FONTS} from '../constants/fonts';
 import ProcessingLoader from '../components/ProcessingLoader';
 import LogoHeader from '../components/Header/LogoHeader';
 import BackIcon from '../assets/Icons/Back.png';
-import { useTranslation } from 'react-i18next';
+import {useTranslation} from 'react-i18next';
 
 interface ProcessingScreenRouteParams {
   processingNoteId: string;
 }
 
 type RootStackParamList = {
-  Processing: { processingNoteId: string };
+  Processing: {processingNoteId: string};
 };
 
 export default function ProcessingScreen() {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const route = useRoute();
   const dispatch = useDispatch();
-  const { t } = useTranslation();
-  
-  const { processingNoteId } = route.params as ProcessingScreenRouteParams;
-  
+  const {t} = useTranslation();
+
+  const {processingNoteId} = route.params as ProcessingScreenRouteParams;
+
   // Get the processing note from Redux
-  const processingNotes = useSelector((state: RootState) => state.notes.processingNotes);
-  const processingNote = processingNotes.find(note => note.id === processingNoteId);
-  
-  console.log('📊 ProcessingScreen - processingNoteId:', processingNoteId);
-  console.log('📊 ProcessingScreen - processingNotes count:', processingNotes.length);
-  console.log('📊 ProcessingScreen - found processingNote:', processingNote);
-  
+  const processingNotes = useSelector(
+    (state: RootState) => state.notes.processingNotes,
+  );
+  const processingNote = processingNotes.find(
+    note => note.id === processingNoteId,
+  );
+
   const [progress, setProgress] = useState(processingNote?.progress || 0);
-  const [steps, setSteps] = useState(processingNote?.steps || [
-    { label: 'Processing Your Recording', completed: false, current: true },
-    { label: 'Creating Transcript', completed: false, current: false },
-    { label: 'Creating Summary', completed: false, current: false },
-    { label: 'Saving Note', completed: false, current: false },
-  ]);
+  const [steps, setSteps] = useState(
+    processingNote?.steps || [
+      {label: 'Processing Your Recording', completed: false, current: true},
+      {label: 'Creating Transcript', completed: false, current: false},
+      {label: 'Creating Summary', completed: false, current: false},
+      {label: 'Saving Note', completed: false, current: false},
+    ],
+  );
 
   // Update progress and steps when processing note changes
   useEffect(() => {
@@ -89,7 +95,9 @@ export default function ProcessingScreen() {
           <Text style={styles.errorMessage}>
             The processing note you're looking for is no longer available.
           </Text>
-          <TouchableOpacity style={styles.retryButton} onPress={handleRemoveProcessingNote}>
+          <TouchableOpacity
+            style={styles.retryButton}
+            onPress={handleRemoveProcessingNote}>
             <Text style={styles.retryButtonText}>Go Back</Text>
           </TouchableOpacity>
         </View>
@@ -107,7 +115,7 @@ export default function ProcessingScreen() {
       <ProcessingLoader
         progress={progress || 0}
         steps={steps}
-        subMessage="Your recording is being processed in the background. You can close this screen and continue using the app."
+        subMessage="Long recordings may take a few minutes to summarize, you may close this screen while it processes."
         onClose={handleClose}
         showCloseButton={true}
       />
@@ -163,4 +171,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: FONTS.MANROPE.MEDIUM,
   },
-}); 
+});

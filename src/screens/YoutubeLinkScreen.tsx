@@ -11,37 +11,31 @@ import {
   KeyboardAvoidingView,
   Image,
   Clipboard,
+  SafeAreaView,
 } from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
 import {useNavigation} from '@react-navigation/native';
-import RNFS from 'react-native-fs';
-import {decode} from 'base64-arraybuffer';
 import {usePostHog} from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
-import Sound from 'react-native-sound';
-import {addNote} from '../store/slices/notesSlice';
 import {
-  checkAuthStatus,
-  supabase,
-  sendNoteEmailWithLoops,
-} from '../lib/supabase';
-import {generateUUID} from '../utils/idGenerator';
-import {generateSummary} from '../utils/generateGeminiSummary';
-import {transcribeText} from '../utils/transcriptionGenerator';
-import {incrementNoteCount, checkNoteCount} from '../lib/notes.counthelper';
+  addNote,
+  addProcessingNote,
+  updateProcessingNote,
+  removeProcessingNote,
+} from '../store/slices/notesSlice';
+import {addLocalNote} from '../store/slices/localNotesSlice';
 import type {RootState} from '../store';
 import Header from '../components/Header';
 import ProcessingLoader from '../components/ProcessingLoader';
 import {FONTS} from '../constants/fonts';
 import LanguageSelector from '../components/LanguageSelector';
 import {theme} from '../constants/THEME';
-import {YOUTUBE_API_KEY, SHARE_WEBSITE_URL} from '../constants/API_KEYS';
 import {useTranslation} from 'react-i18next';
-import appsFlyer from 'react-native-appsflyer';
-import {CustomerIO} from 'customerio-reactnative';
 import YoutubeIcon from '../assets/Icons/Youtube.png';
 import CopyIcon from '../assets/Icons/Copy.png';
 import WarningIcon from '../assets/Icons/Warning.png';
+import {processYoutubeVideo, extractVideoId} from '../utils/youtubeProcessor';
+import NativeAudioSession from '../native/NativeAudioSession';
 
 export default function YoutubeLinkScreen() {
   const dispatch = useDispatch();
@@ -64,14 +58,21 @@ export default function YoutubeLinkScreen() {
     useState(notesLanguage);
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const {email, name} = useSelector((state: RootState) => state.auth.user);
+  const generateShareUrls = useSelector(
+    (state: RootState) => state.settings.generateShareUrls,
+  );
 
   // Add processing steps state
   const [processingSteps, setProcessingSteps] = useState([
-    {label: 'Processing Your File', completed: false, current: true},
-    {label: 'Creating Transcript', completed: false, current: false},
+    {label: 'Fetching Transcript', completed: false, current: true},
     {label: 'Creating Summary', completed: false, current: false},
     {label: 'Saving Note', completed: false, current: false},
   ]);
+
+  // Add current processing note ID state
+  const [currentProcessingNoteId, setCurrentProcessingNoteId] = useState<
+    string | null
+  >(null);
 
   // Add function to update processing steps
   const updateProcessingStep = (stepIndex: number) => {
@@ -91,6 +92,11 @@ export default function YoutubeLinkScreen() {
     });
   };
 
+  // Add close handler for processing loader
+  const handleCloseProcessing = () => {
+    navigation.goBack();
+  };
+
   const handleAudioLanguageChange = (newLanguage: string) => {
     setSelectedAudioLanguage(newLanguage);
     setIsAudioLanguageModalVisible(false);
@@ -99,36 +105,6 @@ export default function YoutubeLinkScreen() {
   const handleSummaryLanguageChange = (newLanguage: string) => {
     setSelectedSummaryLanguage(newLanguage);
     setIsSummaryLanguageModalVisible(false);
-  };
-
-  const extractVideoId = (url: string) => {
-    const regExp =
-      /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const match = url.match(regExp);
-    return match && match[2].length === 11 ? match[2] : null;
-  };
-
-  const fetchYoutubeTranscript = async (videoId: string) => {
-    try {
-      const response = await fetch(
-        `https://api.supadata.ai/v1/youtube/transcript?videoId=${videoId}`,
-        {
-          headers: {
-            'X-API-Key': YOUTUBE_API_KEY,
-          },
-        },
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch transcript');
-      }
-
-      const data = await response.json();
-      return data.content;
-    } catch (error) {
-      console.error('Error fetching transcript:', error);
-      throw error;
-    }
   };
 
   const handleYoutubeProcess = async () => {
@@ -143,131 +119,143 @@ export default function YoutubeLinkScreen() {
       return;
     }
 
+    // Reset processing steps to initial state
+    setProcessingSteps([
+      {label: 'Fetching Transcript', completed: false, current: true},
+      {label: 'Creating Summary', completed: false, current: false},
+      {label: 'Saving Note', completed: false, current: false},
+    ]);
+
     setIsProcessing(true);
     setProcessingProgress(10);
 
+    // Generate processing note ID and add to Redux
+    const processingNoteId = `processing_${Date.now()}`;
+
+    dispatch(
+      addProcessingNote({
+        id: processingNoteId,
+        title: 'Processing...',
+        audioPath: '',
+        duration: 0,
+        created_at: new Date().toISOString(),
+        progress: 0,
+        currentStep: 0,
+        steps: [
+          {
+            label: 'Fetching Transcript',
+            completed: false,
+            current: true,
+          },
+          {label: 'Creating Summary', completed: false, current: false},
+          {label: 'Saving Note', completed: false, current: false},
+        ],
+      }),
+    );
+
+    setCurrentProcessingNoteId(processingNoteId);
+
     try {
-      // Reset processing steps
-      setProcessingSteps([
-        {label: 'Fetching Transcript', completed: false, current: true},
-        {label: 'Creating Summary', completed: false, current: false},
-        {label: 'Saving Note', completed: false, current: false},
-      ]);
-
-      // Fetch transcript
-      const transcriptData = await fetchYoutubeTranscript(videoId);
-      if (!transcriptData) {
-        Alert.alert('Invalid Video', 'This video does not have a transcript');
-        return;
-      }
-      setProcessingProgress(40);
-
-      // Format transcript text
-      const transcriptText = transcriptData
-        .map((item: any) => item.text)
-        .join('\n\n');
-
-      // Format transcript for storage
-      const formattedTranscript = transcriptData.map((item: any) => ({
-        text: item.text,
-        speaker: 'Speaker 1',
-        offset: item.offset,
-        duration: item.duration,
-      }));
-
-      setProcessingProgress(60);
-      updateProcessingStep(1);
-
-      // Generate summary
-      const summary = await generateSummary(
-        transcriptText,
-        selectedSummaryLanguage,
-      );
-      setProcessingProgress(80);
-      updateProcessingStep(2);
-
-      // Save to database
-      const session = await checkAuthStatus();
-      if (!session) {
-        throw new Error('Authentication required');
-      }
-
-      const {data: noteData, error: dbError} = await supabase
-        .from('notes')
-        .insert({
-          user_id: session?.user.id,
-          title: summary?.heading,
-          text: '',
-          summary: summary?.markdown,
-          duration: 0, // Convert to seconds
-          transcript: formattedTranscript,
-          youtube_url: youtubeUrl, // <-- Add this line
-        })
-        .select()
-        .single();
-
-      if (dbError) {
-        throw dbError;
-      }
-
-      const noteCount = await checkNoteCount(session?.user.id);
-      CustomerIO.track('recording_added', {
-        recording_count: noteCount ? noteCount + 1 : 1,
-        id: noteData.id,
-      });
-      CustomerIO.identify({
-        userId: session?.user.id,
-        traits: {
-          recording_count: noteCount ? noteCount + 1 : 1,
+      const processingResult = await processYoutubeVideo({
+        youtubeUrl: youtubeUrl,
+        videoId: videoId,
+        user,
+        notesLanguage: selectedSummaryLanguage,
+        email: email ?? '',
+        name: name ?? '',
+        posthog,
+        dispatch,
+        addNote,
+        addLocalNote,
+        updateProcessingStep,
+        setProcessingProgress: (progress: number) => {
+          console.log(
+            '📊 YoutubeLinkScreen setProcessingProgress called with:',
+            progress,
+          );
+          setProcessingProgress(progress);
         },
-      });
-      posthog.identify(session?.user.id, {
-        recording_count: noteCount ? noteCount + 1 : 1,
-      });
-      await incrementNoteCount(session?.user.id);
-      await sendNoteEmailWithLoops(
-        email ?? '',
-        SHARE_WEBSITE_URL + noteData.id,
-        name ?? '',
-        noteData.title,
-        summary?.markdown,
-      );
-      dispatch(
-        addNote({
-          id: noteData.id,
-          title: noteData.title,
-          text: noteData.text,
-          created_at: noteData.created_at,
-          duration: noteData.duration,
-          summary: noteData.summary,
-          transcript: formattedTranscript,
-        }),
-      );
-
-      posthog.capture('note_created_from_youtube', {
-        note_id: noteData.id,
-        note_title: noteData.title,
-        video_id: videoId,
+        NativeAudioSession: NativeAudioSession,
+        isLiveActivityEnabled: false, // YouTube processing doesn't use Live Activity
+        processingNoteId: processingNoteId,
+        generateShareUrls,
       });
 
-      setProcessingProgress(100);
+      if (processingResult.success) {
+        console.log(
+          '✅ Processing result success, noteId:',
+          processingResult.noteId,
+        );
+        // Progress is already set to 100% in processYoutubeVideo function
+        // Remove processing note from Redux
+        if (currentProcessingNoteId) {
+          dispatch(removeProcessingNote(currentProcessingNoteId));
+          setCurrentProcessingNoteId(null);
+        }
 
-      // Navigate to note view
-      setTimeout(() => {
-        navigation.replace('NoteView', {noteId: noteData.id});
-      }, 500);
-    } catch (error) {
-      console.error('Error processing YouTube video:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'youtube-link-screen',
-          action: 'process-youtube',
-        },
-      });
-      Alert.alert('Error', 'Failed to process YouTube video');
-    } finally {
+        console.log('⏰ Setting up timeout for navigation...');
+        setTimeout(() => {
+          console.log('⏰ Timeout triggered, isProcessing:', isProcessing);
+          // Only navigate if user is still on processing screen
+          if (isProcessing) {
+            console.log(
+              '🚀 Navigating to NoteView with noteId:',
+              processingResult.noteId,
+            );
+            console.log('🔄 Setting isProcessing to false before navigation');
+            // @ts-ignore
+            navigation.replace('NoteView', {noteId: processingResult.noteId});
+          } else {
+            console.log(
+              '⚠️ User is no longer on processing screen, skipping navigation',
+            );
+          }
+        }, 1500); // Show final status for 1.5 seconds before ending
+        if (navigation.canGoBack()) {
+          setIsProcessing(false); // Set processing to false before navigation
+          navigation.goBack();
+        }
+      } else {
+        // Handle local save case
+        console.log('🔄 Setting isProcessing to false (local save)');
+        setIsProcessing(false);
+        setProcessingProgress(0);
+
+        // Remove processing note from Redux
+        if (currentProcessingNoteId) {
+          dispatch(removeProcessingNote(currentProcessingNoteId));
+          setCurrentProcessingNoteId(null);
+        }
+
+        Alert.alert(
+          'Connection is Unstable',
+          "Don't worry your video is saved. We will try and sync it again later.",
+          [
+            {
+              text: t('ok'),
+              onPress: () => {
+                navigation.goBack();
+              },
+            },
+          ],
+        );
+      }
+    } catch (error: any) {
+      console.error('YouTube processing error:', error);
+      console.log('🔄 Setting isProcessing to false (error)');
       setIsProcessing(false);
       setProcessingProgress(0);
+
+      // Remove processing note from Redux
+      if (currentProcessingNoteId) {
+        dispatch(removeProcessingNote(currentProcessingNoteId));
+        setCurrentProcessingNoteId(null);
+      }
+
+      Alert.alert(
+        'Error',
+        'Failed to process YouTube video. Please try again.',
+      );
     }
   };
 
@@ -288,13 +276,12 @@ export default function YoutubeLinkScreen() {
         <ProcessingLoader
           progress={processingProgress}
           steps={processingSteps}
-          subMessage="Longer videos may take a few minutes to process, please do not close the app!"
+          subMessage="Long recordings may take a few minutes to summarize, you may close this screen while it processes."
+          onClose={handleCloseProcessing}
+          showCloseButton={true}
         />
       ) : (
-        <KeyboardAvoidingView
-          style={styles.container}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}>
+        <View style={styles.container}>
           <Header
             title={t('youtube_notes')}
             titleStyle={styles.headerTitle}
@@ -304,39 +291,57 @@ export default function YoutubeLinkScreen() {
             onBackPress={() => navigation.goBack()}
           />
 
-          <ScrollView style={styles.scrollView}>
-            <View style={styles.content}>
-              <Image source={YoutubeIcon} style={styles.youtubeIcon} />
-              <Text style={styles.description}>{t('paste_a_link')}</Text>
-              <View style={styles.titleInputContainer}>
-                <TextInput
-                  style={styles.titleInput}
-                  placeholder={t('paste_a_link_placeholder')}
-                  placeholderTextColor="#7E8180"
-                  maxLength={100}
-                  value={youtubeUrl}
-                  onChangeText={setYoutubeUrl}
-                />
+          <KeyboardAvoidingView
+            style={styles.keyboardAvoidingView}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}>
+            <View style={styles.contentWrapper}>
+              <ScrollView
+                style={styles.scrollView}
+                contentContainerStyle={styles.scrollContent}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}>
+                <View style={styles.content}>
+                  <Image source={YoutubeIcon} style={styles.youtubeIcon} />
+                  <Text style={styles.description}>{t('paste_a_link')}</Text>
+                  <View style={styles.titleInputContainer}>
+                    <TextInput
+                      style={styles.titleInput}
+                      placeholder={t('paste_a_link_placeholder')}
+                      placeholderTextColor="#7E8180"
+                      maxLength={100}
+                      value={youtubeUrl}
+                      onChangeText={setYoutubeUrl}
+                    />
+                    <TouchableOpacity
+                      onPress={handleCopyUrl}
+                      style={styles.copyIconContainer}>
+                      <Text style={styles.copyIconText}>
+                        Paste from clipboard
+                      </Text>
+                      <Image source={CopyIcon} style={styles.copyIcon} />
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.warningContainer}>
+                    <Image source={WarningIcon} style={styles.warningIcon} />
+                    <Text style={styles.descriptionFaded}>
+                      {t('youtube_warning')}
+                    </Text>
+                  </View>
+                </View>
+              </ScrollView>
+
+              <View style={styles.buttonWrapper}>
                 <TouchableOpacity
-                  onPress={handleCopyUrl}
-                  style={styles.copyIconContainer}>
-                  <Text style={styles.copyIconText}>Paste from clipboard</Text>
-                  <Image source={CopyIcon} style={styles.copyIcon} />
+                  style={styles.fileButton}
+                  onPress={handleYoutubeProcess}>
+                  <Text style={styles.fileButtonText}>
+                    {t('summarize_video')}
+                  </Text>
                 </TouchableOpacity>
               </View>
-              <View style={styles.warningContainer}>
-                <Image source={WarningIcon} style={styles.warningIcon} />
-                <Text style={styles.descriptionFaded}>
-                  {t('youtube_warning')}
-                </Text>
-              </View>
             </View>
-          </ScrollView>
-          <TouchableOpacity
-            style={styles.fileButton}
-            onPress={handleYoutubeProcess}>
-            <Text style={styles.fileButtonText}>{t('summarize_video')}</Text>
-          </TouchableOpacity>
+          </KeyboardAvoidingView>
 
           {/* Language Selectors Modals */}
           <LanguageSelector
@@ -352,7 +357,7 @@ export default function YoutubeLinkScreen() {
             isModalVisible={isSummaryLanguageModalVisible}
             onCloseModal={() => setIsSummaryLanguageModalVisible(false)}
           />
-        </KeyboardAvoidingView>
+        </View>
       )}
     </>
   );
@@ -362,9 +367,21 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  keyboardAvoidingView: {
+    flex: 1,
+  },
+  contentWrapper: {
+    flex: 1,
+  },
   scrollView: {
     flex: 1,
-    height: '100%',
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  buttonWrapper: {
+    paddingHorizontal: 20,
+    paddingBottom: 30,
   },
   scrollInnter: {
     flex: 1,
@@ -418,11 +435,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     padding: 16,
     alignItems: 'center',
-    position: 'absolute',
-    zIndex: 100,
-    bottom: 80,
-    width: '90%',
-    alignSelf: 'center',
+    width: '100%',
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.16)',
   },

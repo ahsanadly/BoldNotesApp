@@ -126,6 +126,7 @@ async function insertNoteOrThrow(
   summary: string,
   audioPublicUrl: string,
   finalTranscript: any,
+  generateShareUrls: boolean = true,
 ) {
   const {data: noteData, error: dbError} = await supabase
     .from('notes')
@@ -137,6 +138,7 @@ async function insertNoteOrThrow(
       audio_url: audioPublicUrl,
       duration: localNote.duration || 0,
       transcript: finalTranscript,
+      public_note: generateShareUrls,
     })
     .select()
     .single();
@@ -158,6 +160,7 @@ export async function handleResyncNote({
   fetchNotes,
   fetchTotalRecordingsCount,
   setResyncingNoteId,
+  generateShareUrls,
 }: {
   localNote: any;
   user: any;
@@ -167,6 +170,7 @@ export async function handleResyncNote({
   fetchNotes: () => void;
   fetchTotalRecordingsCount: () => void;
   setResyncingNoteId: (id: string | null) => void;
+  generateShareUrls: boolean;
 }) {
   try {
     setResyncingNoteId(localNote.id);
@@ -208,6 +212,7 @@ export async function handleResyncNote({
       summary,
       audioPublicUrl,
       finalTranscript,
+      generateShareUrls,
     );
 
     await incrementNoteCount(session.user.id);
@@ -223,6 +228,7 @@ export async function handleResyncNote({
         summary: noteData.summary,
         transcript: finalTranscript,
         folder_name: undefined,
+        public_note: noteData.public_note,
       }),
     );
 

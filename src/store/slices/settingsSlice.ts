@@ -5,6 +5,7 @@ interface SettingsState {
   notesLanguage: string;
   showAppLogo: boolean;
   appInstalled: boolean;
+  generateShareUrls: boolean;
 }
 
 const initialState: SettingsState = {
@@ -12,6 +13,7 @@ const initialState: SettingsState = {
   notesLanguage: 'en-US',
   showAppLogo: true,
   appInstalled: false,
+  generateShareUrls: true,
 };
 
 const settingsSlice = createSlice({
@@ -30,6 +32,9 @@ const settingsSlice = createSlice({
     setAppInstalled: (state, action: PayloadAction<boolean>) => {
       state.appInstalled = action.payload;
     },
+    setGenerateShareUrls: (state, action: PayloadAction<boolean>) => {
+      state.generateShareUrls = action.payload;
+    },
     resetSettings: () => initialState,
   },
 });
@@ -39,6 +44,7 @@ export const {
   setNotesLanguage,
   setShowAppLogo,
   setAppInstalled,
+  setGenerateShareUrls,
   resetSettings,
 } = settingsSlice.actions;
 export default settingsSlice.reducer;

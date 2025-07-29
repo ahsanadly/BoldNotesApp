@@ -11,19 +11,19 @@ import MicIcon from '../assets/Icons/Mic.png';
 import YoutubeIcon from '../assets/Icons/YoutubeVideo.png';
 import UploadIcon from '../assets/Icons/Upload.png';
 import ChevronRight from '../assets/Icons/ChevronRightWhite.png';
-import { theme } from '../constants/THEME';
+import {theme} from '../constants/THEME';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { FONTS } from '../constants/fonts';
-import { useNavigation } from '@react-navigation/native';
-import { useSubscription } from '../hooks/useSubscription';
-import { useSelector } from 'react-redux';
-import { RootState } from '../store';
+import {FONTS} from '../constants/fonts';
+import {useNavigation} from '@react-navigation/native';
+import {useSubscription} from '../hooks/useSubscription';
+import {useSelector} from 'react-redux';
+import {RootState} from '../store';
 import Superwall from '@superwall/react-native-superwall';
 import * as Sentry from '@sentry/react-native';
-import { checkNoteCount } from '../lib/notes.counthelper';
-import { useMarketingServiceHooks } from '../lib/useMarketingServiceHooks';
-import { useFeatureFlag, usePostHog } from 'posthog-react-native';
-import { useState } from 'react';
+import {checkNoteCount} from '../lib/notes.counthelper';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import {useFeatureFlag, usePostHog} from 'posthog-react-native';
+import {useState} from 'react';
 
 const StartRecordingButtons = ({
   totalRecordingsCreated,
@@ -35,13 +35,13 @@ const StartRecordingButtons = ({
   recordingLimit: number;
 }) => {
   const navigation = useNavigation();
-  const { isSubscribed, refresh: refreshSubscription } = useSubscription();
+  const {isSubscribed, refresh: refreshSubscription} = useSubscription();
   const user = useSelector((state: RootState) => state.auth.user);
   const notes = useSelector((state: RootState) => state.notes.notes);
   const [loadingButton, setLoadingButton] = useState<
     'recording' | 'upload' | 'youtube' | null
   >(null);
-  const { trackEvent } = useMarketingServiceHooks();
+  const {trackEvent} = useMarketingServiceHooks();
   const posthog = usePostHog();
   const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
 
@@ -68,7 +68,7 @@ const StartRecordingButtons = ({
   const handlePressRecording = async (
     type: 'recording' | 'upload' | 'youtube',
   ) => {
-    // return handleNavigation(type);
+    return handleNavigation(type);
     if (loadingButton) {
       return;
     }
@@ -137,7 +137,7 @@ const StartRecordingButtons = ({
         ) : (
           <Image
             source={ChevronRight}
-            style={[styles.chevron, { tintColor: '#263556' }]}
+            style={[styles.chevron, {tintColor: '#263556'}]}
           />
         )}
       </TouchableOpacity>
@@ -154,7 +154,7 @@ const StartRecordingButtons = ({
         ) : (
           <Image
             source={ChevronRight}
-            style={[styles.chevron, { tintColor: '#263556' }]}
+            style={[styles.chevron, {tintColor: '#263556'}]}
           />
         )}
       </TouchableOpacity>
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 10,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {width: 0, height: 2},
     shadowOpacity: 0.05,
     shadowRadius: 3.84,
   },

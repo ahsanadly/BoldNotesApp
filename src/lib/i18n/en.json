@@ -37,6 +37,8 @@
   "email": "Email",
   "recording_language": "Recording Language",
   "output_language": "Output Language",
+  "generate_share_urls": "Generate Share URLs",
+  "generate_share_urls_description": "When enabled, notes will be automatically shared via URL. When disabled, notes will remain private.",
   "help": "Help",
   "send_us_feedback": "Send us feedback",
   "terms_of_service": "Terms of Service",

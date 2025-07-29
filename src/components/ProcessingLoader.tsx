@@ -1,11 +1,19 @@
 import React, {useEffect, useRef} from 'react';
-import {View, Text, StyleSheet, SafeAreaView, Animated, TouchableOpacity, Image} from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  Animated,
+  TouchableOpacity,
+  Image,
+} from 'react-native';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
 import CircularProgress from 'react-native-circular-progress-indicator';
 import LogoHeader from './Header/LogoHeader';
 import BackIcon from '../assets/Icons/Back.png';
-import { useTranslation } from 'react-i18next';
+import {useTranslation} from 'react-i18next';
 import CrossIcon from '../assets/Icons/Cross.png';
 
 interface ProcessingLoaderProps {
@@ -23,7 +31,7 @@ interface ProcessingLoaderProps {
 
 const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
   progress,
-  subMessage = 'Longer recordings may take a few minutes to process, please do not close the app while processing!',
+  subMessage = 'Long recordings may take a few minutes to summarize, you may close this screen while it processes.',
   steps = [
     {label: 'Processing Your Recording', completed: false, current: false},
     {label: 'Creating Transcript', completed: false, current: true},
@@ -33,10 +41,15 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
   onClose,
   showCloseButton = false,
 }) => {
-  const { t } = useTranslation();
+  const {t} = useTranslation();
   const roundedProgress = Math.floor(progress);
-  
-  console.log('📊 ProcessingLoader received progress:', progress, 'rounded:', roundedProgress);
+
+  console.log(
+    '📊 ProcessingLoader received progress:',
+    progress,
+    'rounded:',
+    roundedProgress,
+  );
 
   // Find the current step index
   const currentStepIndex = steps.findIndex(step => step.current);
@@ -97,7 +110,10 @@ const ProcessingLoader: React.FC<ProcessingLoaderProps> = ({
             progressValueColor={'transparent'}
             progressValueStyle={{opacity: 0}}
             onAnimationComplete={() => {
-              console.log('🎯 CircularProgress animation completed for value:', roundedProgress);
+              console.log(
+                '🎯 CircularProgress animation completed for value:',
+                roundedProgress,
+              );
             }}
           />
           <View style={styles.percentageOverlay}>

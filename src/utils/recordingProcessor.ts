@@ -222,6 +222,7 @@ export const saveNoteToDatabase = async (
   audioPublicUrl: string,
   duration: number,
   transcript: any[],
+  generateShareUrls: boolean = true,
 ): Promise<DatabaseResult> => {
   try {
     const {data: noteData, error: dbError} = await supabase
@@ -234,6 +235,7 @@ export const saveNoteToDatabase = async (
         audio_url: audioPublicUrl,
         duration: duration,
         transcript: transcript,
+        public_note: generateShareUrls,
       })
       .select()
       .single();
@@ -378,6 +380,7 @@ export const processRecording = async ({
   NativeAudioSession,
   isLiveActivityEnabled,
   processingNoteId,
+  generateShareUrls,
 }: {
   audioPath: string;
   user: any;
@@ -394,6 +397,7 @@ export const processRecording = async ({
   NativeAudioSession: any;
   isLiveActivityEnabled: boolean;
   processingNoteId?: string;
+  generateShareUrls: boolean;
 }): Promise<ProcessingResult> => {
   const noteId = generateUUID();
 
@@ -508,6 +512,7 @@ export const processRecording = async ({
         uploadResult.audioPublicUrl!,
         duration,
         localTranscriptionData,
+        generateShareUrls,
       );
       if (!dbResult.success) {
         throw new Error(dbResult.error);
@@ -533,6 +538,7 @@ export const processRecording = async ({
           created_at: dbResult.noteData!.created_at,
           duration: duration,
           transcript: localTranscriptionData,
+          public_note: dbResult.noteData!.public_note,
         }),
       );
 

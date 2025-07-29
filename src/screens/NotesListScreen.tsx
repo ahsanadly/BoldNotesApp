@@ -182,6 +182,9 @@ export default function NotesListScreen() {
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
+  const generateShareUrls = useSelector(
+    (state: RootState) => state.settings.generateShareUrls,
+  );
   const [activeView, setActiveView] = useState<'all' | 'folders'>('all');
   const folders = useSelector((state: RootState) => state.folders.folders);
   const [isSortModalVisible, setIsSortModalVisible] = useState(false);
@@ -655,6 +658,7 @@ export default function NotesListScreen() {
       fetchNotes,
       fetchTotalRecordingsCount,
       setResyncingNoteId,
+      generateShareUrls,
     });
   };
 
