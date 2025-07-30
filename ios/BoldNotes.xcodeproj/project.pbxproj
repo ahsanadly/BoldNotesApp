@@ -24,6 +24,24 @@
 		98F1A9992DAEDD0700926F68 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 98F1A9982DAEDD0700926F68 /* StoreKit.framework */; };
 		C756D894633F2BC21E3F1A41 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		D9BC64FE741A2127326D77D6 /* Pods_BoldNotes.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7373D60FB31D0E5BF41C8A48 /* Pods_BoldNotes.framework */; };
+		19360B48959F4CA7A520E128 /* AzeretMono-Black.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B67D15E6BE234AA696058455 /* AzeretMono-Black.ttf */; };
+		D20E9E54E67840BD81B0D010 /* AzeretMono-BlackItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8210A8C0704E49FC9AE56CB5 /* AzeretMono-BlackItalic.ttf */; };
+		7C1A852E1A82415588E0A347 /* AzeretMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E224601128EF4BCA99319B57 /* AzeretMono-Bold.ttf */; };
+		4C111F2FC65B4FA0962281B1 /* AzeretMono-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = ADA4DC0256DA49AA92937B3C /* AzeretMono-BoldItalic.ttf */; };
+		F2FAE212F57D4D45BE4531DB /* AzeretMono-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E65525ACF8914DB990830891 /* AzeretMono-ExtraBold.ttf */; };
+		CAF7CF8A4D934E2D88BDCD6C /* AzeretMono-ExtraBoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EC7577E4C55046FAAAB59F78 /* AzeretMono-ExtraBoldItalic.ttf */; };
+		D945BC467C2347E5852DE2D9 /* AzeretMono-ExtraLight.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1C735DABC2D640F89FB0B44E /* AzeretMono-ExtraLight.ttf */; };
+		BB11F82EB9DC49DBBCC0E271 /* AzeretMono-ExtraLightItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B80781C42D3B481AB0AF815D /* AzeretMono-ExtraLightItalic.ttf */; };
+		3EE76FAE58E44CCE9D0F642B /* AzeretMono-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 275BE6AF3BC54AD4892717E6 /* AzeretMono-Italic.ttf */; };
+		D45AB10B63CC41C4974FE887 /* AzeretMono-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8D054FA15ED6470392BAF462 /* AzeretMono-Light.ttf */; };
+		742B985B83BD43688689EED2 /* AzeretMono-LightItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0C0C1C2873F24CD995C85254 /* AzeretMono-LightItalic.ttf */; };
+		F9F03C06103F47A1B9CA1C99 /* AzeretMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BBC3F914AD394B26A0314467 /* AzeretMono-Medium.ttf */; };
+		F3333395714F4EA5B6D79E92 /* AzeretMono-MediumItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6D72094158D74F29907B56C6 /* AzeretMono-MediumItalic.ttf */; };
+		F4C8F714B31C437C9A572B29 /* AzeretMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3361E12CCC8B4550A12AE39B /* AzeretMono-Regular.ttf */; };
+		DF2D28D38E5544D187978EA1 /* AzeretMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DE3BCB9285994EB390C5FE2E /* AzeretMono-SemiBold.ttf */; };
+		731745C2813D448DBE0849AE /* AzeretMono-SemiBoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 115C4A76FF2E4B16A08BE547 /* AzeretMono-SemiBoldItalic.ttf */; };
+		2E595A30F13B480B950C4AEE /* AzeretMono-Thin.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C907ECAFE4DE473AA892D67E /* AzeretMono-Thin.ttf */; };
+		97370AD17D504F7495D218AE /* AzeretMono-ThinItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F9D8535CF76F4D2B87F9B1B9 /* AzeretMono-ThinItalic.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +93,24 @@
 		98D59A3C2E29A44E00C6CB6D /* BoldNotesRecorderTimerExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BoldNotesRecorderTimerExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		98F1A9982DAEDD0700926F68 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		B67D15E6BE234AA696058455 /* AzeretMono-Black.ttf */ = {isa = PBXFileReference; name = "AzeretMono-Black.ttf"; path = "../assets/fonts/AzeretMono-Black.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		8210A8C0704E49FC9AE56CB5 /* AzeretMono-BlackItalic.ttf */ = {isa = PBXFileReference; name = "AzeretMono-BlackItalic.ttf"; path = "../assets/fonts/AzeretMono-BlackItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		E224601128EF4BCA99319B57 /* AzeretMono-Bold.ttf */ = {isa = PBXFileReference; name = "AzeretMono-Bold.ttf"; path = "../assets/fonts/AzeretMono-Bold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		ADA4DC0256DA49AA92937B3C /* AzeretMono-BoldItalic.ttf */ = {isa = PBXFileReference; name = "AzeretMono-BoldItalic.ttf"; path = "../assets/fonts/AzeretMono-BoldItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		E65525ACF8914DB990830891 /* AzeretMono-ExtraBold.ttf */ = {isa = PBXFileReference; name = "AzeretMono-ExtraBold.ttf"; path = "../assets/fonts/AzeretMono-ExtraBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		EC7577E4C55046FAAAB59F78 /* AzeretMono-ExtraBoldItalic.ttf */ = {isa = PBXFileReference; name = "AzeretMono-ExtraBoldItalic.ttf"; path = "../assets/fonts/AzeretMono-ExtraBoldItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		1C735DABC2D640F89FB0B44E /* AzeretMono-ExtraLight.ttf */ = {isa = PBXFileReference; name = "AzeretMono-ExtraLight.ttf"; path = "../assets/fonts/AzeretMono-ExtraLight.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		B80781C42D3B481AB0AF815D /* AzeretMono-ExtraLightItalic.ttf */ = {isa = PBXFileReference; name = "AzeretMono-ExtraLightItalic.ttf"; path = "../assets/fonts/AzeretMono-ExtraLightItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		275BE6AF3BC54AD4892717E6 /* AzeretMono-Italic.ttf */ = {isa = PBXFileReference; name = "AzeretMono-Italic.ttf"; path = "../assets/fonts/AzeretMono-Italic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		8D054FA15ED6470392BAF462 /* AzeretMono-Light.ttf */ = {isa = PBXFileReference; name = "AzeretMono-Light.ttf"; path = "../assets/fonts/AzeretMono-Light.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		0C0C1C2873F24CD995C85254 /* AzeretMono-LightItalic.ttf */ = {isa = PBXFileReference; name = "AzeretMono-LightItalic.ttf"; path = "../assets/fonts/AzeretMono-LightItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		BBC3F914AD394B26A0314467 /* AzeretMono-Medium.ttf */ = {isa = PBXFileReference; name = "AzeretMono-Medium.ttf"; path = "../assets/fonts/AzeretMono-Medium.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		6D72094158D74F29907B56C6 /* AzeretMono-MediumItalic.ttf */ = {isa = PBXFileReference; name = "AzeretMono-MediumItalic.ttf"; path = "../assets/fonts/AzeretMono-MediumItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		3361E12CCC8B4550A12AE39B /* AzeretMono-Regular.ttf */ = {isa = PBXFileReference; name = "AzeretMono-Regular.ttf"; path = "../assets/fonts/AzeretMono-Regular.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		DE3BCB9285994EB390C5FE2E /* AzeretMono-SemiBold.ttf */ = {isa = PBXFileReference; name = "AzeretMono-SemiBold.ttf"; path = "../assets/fonts/AzeretMono-SemiBold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		115C4A76FF2E4B16A08BE547 /* AzeretMono-SemiBoldItalic.ttf */ = {isa = PBXFileReference; name = "AzeretMono-SemiBoldItalic.ttf"; path = "../assets/fonts/AzeretMono-SemiBoldItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		C907ECAFE4DE473AA892D67E /* AzeretMono-Thin.ttf */ = {isa = PBXFileReference; name = "AzeretMono-Thin.ttf"; path = "../assets/fonts/AzeretMono-Thin.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		F9D8535CF76F4D2B87F9B1B9 /* AzeretMono-ThinItalic.ttf */ = {isa = PBXFileReference; name = "AzeretMono-ThinItalic.ttf"; path = "../assets/fonts/AzeretMono-ThinItalic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -95,7 +131,19 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		98D59A3F2E29A44E00C6CB6D /* BoldNotesRecorderTimer */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (98D59A552E29A51600C6CB6D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 98D59A502E29A45000C6CB6D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = BoldNotesRecorderTimer; sourceTree = "<group>"; };
+		98D59A3F2E29A44E00C6CB6D /* BoldNotesRecorderTimer */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				98D59A552E29A51600C6CB6D /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+				98D59A502E29A45000C6CB6D /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = BoldNotesRecorderTimer;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -170,6 +218,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
+				0720FB20AEE9456EA4CED066 /* Resources */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -193,6 +242,32 @@
 			);
 			path = Pods;
 			sourceTree = "<group>";
+		};
+		0720FB20AEE9456EA4CED066 /* Resources */ = {
+			isa = "PBXGroup";
+			children = (
+				B67D15E6BE234AA696058455 /* AzeretMono-Black.ttf */,
+				8210A8C0704E49FC9AE56CB5 /* AzeretMono-BlackItalic.ttf */,
+				E224601128EF4BCA99319B57 /* AzeretMono-Bold.ttf */,
+				ADA4DC0256DA49AA92937B3C /* AzeretMono-BoldItalic.ttf */,
+				E65525ACF8914DB990830891 /* AzeretMono-ExtraBold.ttf */,
+				EC7577E4C55046FAAAB59F78 /* AzeretMono-ExtraBoldItalic.ttf */,
+				1C735DABC2D640F89FB0B44E /* AzeretMono-ExtraLight.ttf */,
+				B80781C42D3B481AB0AF815D /* AzeretMono-ExtraLightItalic.ttf */,
+				275BE6AF3BC54AD4892717E6 /* AzeretMono-Italic.ttf */,
+				8D054FA15ED6470392BAF462 /* AzeretMono-Light.ttf */,
+				0C0C1C2873F24CD995C85254 /* AzeretMono-LightItalic.ttf */,
+				BBC3F914AD394B26A0314467 /* AzeretMono-Medium.ttf */,
+				6D72094158D74F29907B56C6 /* AzeretMono-MediumItalic.ttf */,
+				3361E12CCC8B4550A12AE39B /* AzeretMono-Regular.ttf */,
+				DE3BCB9285994EB390C5FE2E /* AzeretMono-SemiBold.ttf */,
+				115C4A76FF2E4B16A08BE547 /* AzeretMono-SemiBoldItalic.ttf */,
+				C907ECAFE4DE473AA892D67E /* AzeretMono-Thin.ttf */,
+				F9D8535CF76F4D2B87F9B1B9 /* AzeretMono-ThinItalic.ttf */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+			path = "";
 		};
 /* End PBXGroup section */
 
@@ -289,6 +364,24 @@
 				981C62FC2DA72C5E0008A981 /* Rubik-ExtraBold.ttf in Resources */,
 				59B29AE1C983432CB819BFB5 /* Colors.xcassets in Resources */,
 				9891A4E52DCAD5A20009B8C9 /* GoogleService-Info.plist in Resources */,
+				19360B48959F4CA7A520E128 /* AzeretMono-Black.ttf in Resources */,
+				D20E9E54E67840BD81B0D010 /* AzeretMono-BlackItalic.ttf in Resources */,
+				7C1A852E1A82415588E0A347 /* AzeretMono-Bold.ttf in Resources */,
+				4C111F2FC65B4FA0962281B1 /* AzeretMono-BoldItalic.ttf in Resources */,
+				F2FAE212F57D4D45BE4531DB /* AzeretMono-ExtraBold.ttf in Resources */,
+				CAF7CF8A4D934E2D88BDCD6C /* AzeretMono-ExtraBoldItalic.ttf in Resources */,
+				D945BC467C2347E5852DE2D9 /* AzeretMono-ExtraLight.ttf in Resources */,
+				BB11F82EB9DC49DBBCC0E271 /* AzeretMono-ExtraLightItalic.ttf in Resources */,
+				3EE76FAE58E44CCE9D0F642B /* AzeretMono-Italic.ttf in Resources */,
+				D45AB10B63CC41C4974FE887 /* AzeretMono-Light.ttf in Resources */,
+				742B985B83BD43688689EED2 /* AzeretMono-LightItalic.ttf in Resources */,
+				F9F03C06103F47A1B9CA1C99 /* AzeretMono-Medium.ttf in Resources */,
+				F3333395714F4EA5B6D79E92 /* AzeretMono-MediumItalic.ttf in Resources */,
+				F4C8F714B31C437C9A572B29 /* AzeretMono-Regular.ttf in Resources */,
+				DF2D28D38E5544D187978EA1 /* AzeretMono-SemiBold.ttf in Resources */,
+				731745C2813D448DBE0849AE /* AzeretMono-SemiBoldItalic.ttf in Resources */,
+				2E595A30F13B480B950C4AEE /* AzeretMono-Thin.ttf in Resources */,
+				97370AD17D504F7495D218AE /* AzeretMono-ThinItalic.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

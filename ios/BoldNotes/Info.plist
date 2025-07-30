@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
-	<true />
+	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
@@ -65,13 +65,12 @@
 			<string>4pfyvq9l8r.skadnetwork</string>
 		</dict>
 	</array>
-
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3940256099942544~1458002511</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
-	<false />
+	<false/>
 	<key>LSApplicationCategoryType</key>
-	<string />
+	<string/>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>fbapi</string>
@@ -80,20 +79,20 @@
 		<string>fbshareextension</string>
 	</array>
 	<key>LSRequiresIPhoneOS</key>
-	<true />
+	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<true />
+	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-			<key>NSAllowsArbitraryLoads</key>
-			<true/>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
 	</dict>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string />
+	<string/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>We process the audio content to deliver our services, which may include transcription, analysis, and other related functionalities. The processing of audio content is essential for the core functionality of our application.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
@@ -143,6 +142,24 @@
 		<string>Manrope-Medium.ttf</string>
 		<string>Manrope-Regular.ttf</string>
 		<string>Manrope-SemiBold.ttf</string>
+		<string>AzeretMono-Black.ttf</string>
+		<string>AzeretMono-BlackItalic.ttf</string>
+		<string>AzeretMono-Bold.ttf</string>
+		<string>AzeretMono-BoldItalic.ttf</string>
+		<string>AzeretMono-ExtraBold.ttf</string>
+		<string>AzeretMono-ExtraBoldItalic.ttf</string>
+		<string>AzeretMono-ExtraLight.ttf</string>
+		<string>AzeretMono-ExtraLightItalic.ttf</string>
+		<string>AzeretMono-Italic.ttf</string>
+		<string>AzeretMono-Light.ttf</string>
+		<string>AzeretMono-LightItalic.ttf</string>
+		<string>AzeretMono-Medium.ttf</string>
+		<string>AzeretMono-MediumItalic.ttf</string>
+		<string>AzeretMono-Regular.ttf</string>
+		<string>AzeretMono-SemiBold.ttf</string>
+		<string>AzeretMono-SemiBoldItalic.ttf</string>
+		<string>AzeretMono-Thin.ttf</string>
+		<string>AzeretMono-ThinItalic.ttf</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
@@ -151,7 +168,7 @@
 		<string>remote-notification</string>
 	</array>
 	<key>UIFileSharingEnabled</key>
-	<true />
+	<true/>
 	<key>UILaunchStoryboardName</key>
 	<string>BootSplash</string>
 	<key>UIRequiredDeviceCapabilities</key>
@@ -166,6 +183,6 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<false />
+	<false/>
 </dict>
 </plist>

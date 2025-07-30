@@ -1082,7 +1082,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     position: 'absolute',
     textAlign: 'center',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', // System monospace
+    fontFamily: FONTS.AZERET_MONO.EXTRA_BOLD, // Azeret Mono Bold
   },
   bottomContainer: {
     position: 'absolute',
