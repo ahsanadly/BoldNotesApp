@@ -1,4 +1,4 @@
-import { Swipeable, RectButton } from 'react-native-gesture-handler';
+import {Swipeable, RectButton} from 'react-native-gesture-handler';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Feather from 'react-native-vector-icons/MaterialCommunityIcons';
 import {
@@ -9,12 +9,13 @@ import {
   Image,
   Platform,
 } from 'react-native';
-import { useRef } from 'react';
-import { theme } from '../constants/THEME';
+import {useRef} from 'react';
+import {theme} from '../constants/THEME';
 
 import moment from 'moment';
-import { FONTS } from '../constants/fonts';
+import {FONTS} from '../constants/fonts';
 import TrashIcon from '../assets/Icons/Bin.png';
+import EditIcon from '../assets/Icons/Edit.png';
 import BookmarkIcon from '../assets/Icons/BookmarkFolder.png';
 import ChevronIcon from '../assets/Icons/ChevronRight.png';
 
@@ -22,10 +23,12 @@ const SwipeableFolderCard = ({
   folder,
   onPress,
   onDelete,
+  onEdit,
 }: {
   folder: any;
   onPress: () => void;
   onDelete: (id: string) => void;
+  onEdit?: (folder: any) => void;
 }) => {
   const swipeableRef = useRef<Swipeable>(null);
 
@@ -33,6 +36,17 @@ const SwipeableFolderCard = ({
 
   const renderRightActions = () => (
     <View style={styles.rightActionsContainer}>
+      {onEdit && (
+        <RectButton
+          style={styles.editAction}
+          onPress={() => {
+            closeSwipeable();
+            onEdit(folder);
+          }}>
+          <Image source={EditIcon} style={styles.actionIcon} />
+          <Text style={styles.actionText}>Edit</Text>
+        </RectButton>
+      )}
       <RectButton
         style={styles.deleteAction}
         onPress={() => {
@@ -86,7 +100,7 @@ const styles = StyleSheet.create({
   },
   swipeableInnerContainer: {
     borderRadius: 12,
-    backgroundColor: Platform.OS === 'android' ? '' : '#FF3B30',
+    backgroundColor: Platform.OS === 'android' ? '' : '#007AFF',
   },
   folderItem: {
     flexDirection: 'row',
@@ -132,9 +146,20 @@ const styles = StyleSheet.create({
     height: 20,
   },
   rightActionsContainer: {
-    width: 100,
+    width: 200,
     flexDirection: 'row',
     backgroundColor: '#FF3B30',
+  },
+  editAction: {
+    width: 95,
+    height: '100%',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 5,
+    alignItems: 'center',
+    backgroundColor: '#007AFF',
+    // borderTopLeftRadius: 12,
+    // borderBottomLeftRadius: 12,
   },
   deleteAction: {
     width: 95,

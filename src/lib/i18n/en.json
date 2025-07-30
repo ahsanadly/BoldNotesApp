@@ -30,6 +30,8 @@
   "delete": "Delete",
   "delete_collection": "Delete Collection",
   "delete_collection_description": "Are you sure you want to delete this collection? All associations will be removed, but notes will remain.",
+  "edit_collection": "Edit Collection",
+  "enter_new_name": "Enter new collection name",
   "settings": "Settings",
   "usage": "Usage",
   "upgrade_to_pro": "Upgrade to Pro",
@@ -155,5 +157,10 @@
   "summarize_meeting": "Summarize Meeting",
   "summary_generation_failed": "Summary Generation Failed",
   "summary_generation_failed_message": "We had trouble creating a summary for your note. This might be due to a temporary issue with our AI service.",
-  "try_again": "Try Again"
+  "try_again": "Try Again",
+  "custom_vocabulary": "Custom Vocabulary",
+  "add_names_topics_specific_terms_or_acronyms_and_bold_notes_will_listen_for_them": "Add names, topics, specific terms, or acronyms and Bold Notes will listen for them",
+  "enter_custom_vocabulary_comma_separated": "Enter custom vocabulary (comma separated)",
+  "custom_vocabulary_updated_successfully": "Custom vocabulary updated successfully",
+  "failed_to_update_custom_vocabulary_please_try_again": "Failed to update custom vocabulary. Please try again."
 }

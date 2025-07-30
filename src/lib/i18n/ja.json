@@ -152,5 +152,10 @@
   "summarize_meeting": "会議を要約",
   "summary_generation_failed": "要約の生成に失敗しました",
   "summary_generation_failed_message": "ノートの要約を作成する際に問題が発生しました。これはAIサービスの一時的な問題が原因である可能性があります。",
-  "try_again": "再試行"
+  "try_again": "再試行",
+  "custom_vocabulary": "カスタム語彙",
+  "add_names_topics_specific_terms_or_acronyms_and_bold_notes_will_listen_for_them": "名前、トピック、特定の用語、または頭字語を追加すると、Bold Notesがそれらを聞き取ります",
+  "enter_custom_vocabulary_comma_separated": "カスタム語彙を入力してください（カンマ区切り）",
+  "custom_vocabulary_updated_successfully": "カスタム語彙が正常に更新されました",
+  "failed_to_update_custom_vocabulary_please_try_again": "カスタム語彙の更新に失敗しました。もう一度お試しください。"
 }

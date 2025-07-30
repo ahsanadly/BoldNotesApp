@@ -3,6 +3,7 @@ import {Platform, Share, Alert} from 'react-native';
 import RNHTMLtoPDF from 'react-native-html-to-pdf';
 import RNFS from 'react-native-fs';
 import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
+import { usePostHog } from 'posthog-react-native';
 
 export type ShareNoteOptions = {
   summary?: string;
@@ -20,6 +21,7 @@ export const useShareNote = () => {
   const [currentOptions, setCurrentOptions] = useState<ShareNoteOptions | null>(
     null,
   );
+  const posthog = usePostHog();
 
   const openShareModal = (options: ShareNoteOptions) => {
     setCurrentOptions(options);
@@ -242,10 +244,12 @@ export const useShareNote = () => {
   };
 
   const shareURL = async () => {
+
     if (!currentOptions) {
       Alert.alert('Not a valid note', 'This note is not valid to share.');
       return;
     }
+    posthog.capture('share_note_url');
     const url = `${SHARE_WEBSITE_URL}${currentOptions.id}`;
     const message = `${url}`;
 

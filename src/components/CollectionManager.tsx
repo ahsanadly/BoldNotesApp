@@ -21,6 +21,7 @@ import {useTranslation} from 'react-i18next';
 import SaveSmallIcon from '../assets/Icons/SaveSmall.png';
 import CheckIcon from '../assets/Icons/Check.png';
 import PlusIcon from '../assets/Icons/Plus.png';
+import BookmarkIcon from '../assets/Icons/BookmarkFolder.png';
 
 interface CollectionManagerProps {
   isVisible: boolean;
@@ -238,12 +239,7 @@ export default function CollectionManager({
                 ]}
                 onPress={() => handleToggleFolder(folder.id)}
                 disabled={isFolderStatusLoading}>
-                <MaterialIcon
-                  name="bookmark"
-                  size={20}
-                  color={theme.colors.primary}
-                  style={styles.folderListIcon}
-                />
+                <Image source={SaveSmallIcon} style={styles.folderListIcon} />
                 <Text style={styles.folderListName}>{folder.name}</Text>
                 {isFolderStatusLoading ? (
                   <ActivityIndicator
@@ -337,6 +333,8 @@ const styles = StyleSheet.create({
   folderListItemInFolder: {},
   folderListIcon: {
     marginRight: 12,
+    width: 12,
+    height: 15,
   },
   folderListName: {
     fontSize: 16,

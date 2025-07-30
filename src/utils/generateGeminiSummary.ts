@@ -18,7 +18,12 @@ const stripMarkdown = (text: string): string => {
     .trim();
 };
 
-const buildPrompt = (transcript: string, languageCode: string) => `
+const buildPrompt = (transcript: string, languageCode: string, customVocabulary?: string) => {
+  const customVocabularyInstruction = customVocabulary && customVocabulary.trim() 
+    ? `\n\nCUSTOM VOCABULARY TO FOCUS ON: ${customVocabulary.trim()}\nPlease pay special attention to these terms, names, or acronyms when generating the summary.`
+    : '';
+
+  return `
     Act as an expert AI meeting assistant. Given the following transcript, return a professional and well-structured meeting summary in the following format — translated fully to ${languageCode}:
 
     TITLE: [A concise 3-4 word title only in ${languageCode}]
@@ -44,19 +49,22 @@ const buildPrompt = (transcript: string, languageCode: string) => `
     Format everything in clean **markdown**, using:
     - Bullet points for clarity
     - **Bold** key terms, names, decisions, and action points
-    - No quotes, no repetition of the title
+    - No quotes, no repetition of the title${customVocabularyInstruction}
 
     Transcript:
     ${transcript}
     `;
+};
 
 export const generateSummary = async (
   transcript: string,
   targetLanguage: string = 'en-US',
+  customVocabulary?: string,
 ) => {
   const prompt = buildPrompt(
     transcript,
     targetLanguage === 'Auto Detect' ? 'en-US' : targetLanguage,
+    customVocabulary,
   );
 
   try {

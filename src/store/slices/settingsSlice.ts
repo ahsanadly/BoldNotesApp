@@ -6,6 +6,7 @@ interface SettingsState {
   showAppLogo: boolean;
   appInstalled: boolean;
   generateShareUrls: boolean;
+  customVocabulary: string;
 }
 
 const initialState: SettingsState = {
@@ -14,6 +15,7 @@ const initialState: SettingsState = {
   showAppLogo: true,
   appInstalled: false,
   generateShareUrls: true,
+  customVocabulary: '',
 };
 
 const settingsSlice = createSlice({
@@ -35,6 +37,9 @@ const settingsSlice = createSlice({
     setGenerateShareUrls: (state, action: PayloadAction<boolean>) => {
       state.generateShareUrls = action.payload;
     },
+    setCustomVocabulary: (state, action: PayloadAction<string>) => {
+      state.customVocabulary = action.payload;
+    },
     resetSettings: () => initialState,
   },
 });
@@ -45,6 +50,7 @@ export const {
   setShowAppLogo,
   setAppInstalled,
   setGenerateShareUrls,
+  setCustomVocabulary,
   resetSettings,
 } = settingsSlice.actions;
 export default settingsSlice.reducer;

@@ -91,13 +91,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   iconContainer: {
-    width: 40,
-    height: 40,
-    backgroundColor: '#00000010',
+    width: 20,
+    height: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
-    borderRadius: 12,
   },
   settingLabel: {
     fontSize: 14,

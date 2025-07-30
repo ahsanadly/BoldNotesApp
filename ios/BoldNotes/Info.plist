@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>BoldNotes</string>
+	<string>Bold Notes</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIconName</key>
@@ -43,7 +43,7 @@
 	<key>AppsflyerAppId</key>
 	<string>6745902872</string>
 	<key>CFBundleVersion</key>
-	<string>8</string>
+	<string>12</string>
 	<key>AutoLogAppEventsEnabled</key>
 	<true/>
 	<key>AdvertiserIDCollectionEnabled</key>

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../store';
 import { supabase } from '../lib/supabase';
@@ -22,6 +22,7 @@ export const useCollectionManager = ({ noteId, isSampleNote = false }: UseCollec
 
     setIsFolderStatusLoading(true);
     try {
+      console.log('useCollectionManager: Fetching folders from database for noteId:', noteId);
       const { data, error } = await supabase
         .from('folder_notes')
         .select('folder_id')
@@ -29,7 +30,10 @@ export const useCollectionManager = ({ noteId, isSampleNote = false }: UseCollec
 
       if (!error && data) {
         const folderIds = data.map(item => item.folder_id);
+        console.log('useCollectionManager: Found folder IDs:', folderIds);
         setNoteFolderIds(folderIds);
+      } else {
+        console.log('useCollectionManager: No folders found or error:', error);
       }
     } catch (error) {
       console.error('Error fetching note folders:', error);
@@ -38,9 +42,18 @@ export const useCollectionManager = ({ noteId, isSampleNote = false }: UseCollec
     }
   }, [noteId, isSampleNote]);
 
+  // Automatically fetch note folders when noteId changes
+  useEffect(() => {
+    if (noteId && !isSampleNote) {
+      console.log('useCollectionManager: Fetching folders for noteId:', noteId);
+      fetchNoteFolders();
+    }
+  }, [noteId, isSampleNote, fetchNoteFolders]);
+
   const openCollectionModal = useCallback(() => {
+    console.log('useCollectionManager: Opening modal, noteFolderIds:', noteFolderIds);
     setShowCollectionModal(true);
-  }, []);
+  }, [noteFolderIds]);
 
   const closeCollectionModal = useCallback(() => {
     setShowCollectionModal(false);

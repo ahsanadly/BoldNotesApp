@@ -179,9 +179,10 @@ export const processFileTranscription = async (
 export const processFileSummary = async (
   transcriptText: string,
   notesLanguage: string,
+  customVocabulary?: string,
 ): Promise<SummaryResult> => {
   try {
-    const summary = await generateSummary(transcriptText, notesLanguage);
+    const summary = await generateSummary(transcriptText, notesLanguage, customVocabulary);
 
     return {
       success: true,
@@ -357,6 +358,7 @@ export const processFileUpload = async ({
   processingNoteId,
   generateShareUrls,
   customTitle,
+  customVocabulary,
 }: {
   fileUri: string;
   fileName: string;
@@ -377,6 +379,7 @@ export const processFileUpload = async ({
   processingNoteId?: string;
   generateShareUrls: boolean;
   customTitle?: string;
+  customVocabulary?: string;
 }): Promise<ProcessingResult> => {
   const noteId = generateUUID();
 
@@ -467,6 +470,7 @@ export const processFileUpload = async ({
       const summaryResult = await processFileSummary(
         transcriptionResult.transcriptText!,
         notesLanguage,
+        customVocabulary,
       );
       if (!summaryResult.success) {
         throw new Error(summaryResult.error);

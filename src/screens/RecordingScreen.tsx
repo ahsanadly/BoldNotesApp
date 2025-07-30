@@ -106,6 +106,9 @@ export default function RecordingScreen(props: any) {
   const generateShareUrls = useSelector(
     (state: RootState) => state.settings.generateShareUrls,
   );
+  const customVocabulary = useSelector(
+    (state: RootState) => state.settings.customVocabulary,
+  );
   const [processingSteps, setProcessingSteps] = useState([
     {label: 'Processing Your Recording', completed: false, current: true},
     {label: 'Creating Transcript', completed: false, current: false},
@@ -337,6 +340,7 @@ export default function RecordingScreen(props: any) {
           isLiveActivityEnabled: isLiveActivityEnabled,
           processingNoteId: processingNoteId,
           generateShareUrls,
+          customVocabulary,
         });
 
         if (processingResult.success) {
@@ -862,7 +866,7 @@ export default function RecordingScreen(props: any) {
                 paused={paused}
                 onPress={() => handlePauseResume()}
               />
-              <Waveform isPaused={paused} />
+              {/* <Waveform isPaused={paused} /> */}
             </>
           )}
           {/* <LottieView
@@ -872,11 +876,9 @@ export default function RecordingScreen(props: any) {
             loop={true}
             style={styles.lottieAnimation}
           /> */}
-          {!isAppInBackground && (
-            <Text style={styles.tapToPauseRecording}>
-              {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
-            </Text>
-          )}
+          <Text style={styles.tapToPauseRecording}>
+            {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
+          </Text>
           {paused ? (
             <View style={styles.bottomContainer}>
               <TouchableOpacity
@@ -976,6 +978,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.BOLD,
     textAlign: 'center',
     fontWeight: '700',
+    marginTop: 50,
   },
   startRecording: {
     width: 80,

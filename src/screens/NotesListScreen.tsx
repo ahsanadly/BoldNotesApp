@@ -56,7 +56,7 @@ import {transcribeText} from '../utils/transcriptionGenerator';
 import {addNote} from '../store/slices/notesSlice';
 import messaging from '@react-native-firebase/messaging';
 import {CustomerIO} from 'customerio-reactnative';
-import {setFolders} from '../store/slices/foldersSlice';
+import {setFolders, updateFolder} from '../store/slices/foldersSlice';
 import SwipeableFolderCard from '../components/SwipeableFolderCard';
 import {useTranslation} from 'react-i18next';
 import StartRecordingButtons from '../components/StartRecordingButtons';
@@ -70,6 +70,7 @@ import {useFeatureFlag} from 'posthog-react-native';
 import UpgradeToPro from '../components/UpgradeToPro';
 import CollectionManager from '../components/CollectionManager';
 import {useCollectionManager} from '../hooks/useCollectionManager';
+import EditFolderModal from '../components/EditFolderModal';
 
 type SortOption = 'newest' | 'oldest' | 'az' | 'za';
 
@@ -194,6 +195,8 @@ export default function NotesListScreen() {
 
   // Collection manager state
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [showEditFolderModal, setShowEditFolderModal] = useState(false);
+  const [editingFolder, setEditingFolder] = useState<any>(null);
   const {
     showCollectionModal,
     noteFolderIds,
@@ -238,6 +241,7 @@ export default function NotesListScreen() {
 
   const checkForPushNotifications = async () => {
     var options = {ios: {sound: true, badge: true}};
+
     CustomerIO.pushMessaging
       .showPromptForPushNotifications(options)
       .then(async status => {
@@ -738,6 +742,28 @@ export default function NotesListScreen() {
     ]);
   };
 
+  const handleEditFolder = async (folder: any) => {
+    setEditingFolder(folder);
+    setShowEditFolderModal(true);
+  };
+
+  const handleSaveFolderName = async (newName: string) => {
+    if (!editingFolder) return;
+
+    try {
+      const {error} = await supabase
+        .from('folders')
+        .update({name: newName})
+        .eq('id', editingFolder.id);
+      if (error) throw error;
+      onRefresh();
+      dispatch(updateFolder({id: editingFolder.id, name: newName}));
+    } catch (error) {
+      console.error('Error updating folder:', error);
+      Alert.alert('Error', 'Failed to update collection name');
+    }
+  };
+
   // Add the sort options array
   const sortOptions = [
     {label: t('newest_to_oldest'), value: 'newest'},
@@ -952,6 +978,7 @@ export default function NotesListScreen() {
                         });
                       }}
                       onDelete={handleDeleteFolder}
+                      onEdit={handleEditFolder}
                     />
                   )
                 }
@@ -1032,6 +1059,12 @@ export default function NotesListScreen() {
             }}
             showCreateFolder
             isSampleNote={selectedNoteId === SAMPLE_NOTE.id}
+          />
+          <EditFolderModal
+            isVisible={showEditFolderModal}
+            onClose={() => setShowEditFolderModal(false)}
+            onSave={handleSaveFolderName}
+            currentName={editingFolder?.name || ''}
           />
         </Screen>
       </TouchableWithoutFeedback>

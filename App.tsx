@@ -1,38 +1,38 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, { useEffect, useState } from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   NavigationContainer,
   LinkingOptions,
   DefaultTheme,
   Theme,
 } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Provider, useSelector } from 'react-redux';
-import { store, persistor, RootState } from './src/store';
+import {createNativeStackNavigator} from '@react-navigation/native-stack';
+import {Provider, useSelector} from 'react-redux';
+import {store, persistor, RootState} from './src/store';
 import 'react-native-gesture-handler';
 import 'react-native-reanimated';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { StyleSheet, Linking, StatusBar, Alert } from 'react-native';
-import { PersistGate } from 'redux-persist/integration/react';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
+import {StyleSheet, Linking, StatusBar, Alert} from 'react-native';
+import {PersistGate} from 'redux-persist/integration/react';
 import NotesListScreen from './src/screens/NotesListScreen';
 import NoteViewScreen from './src/screens/NoteViewScreen';
 import LoginScreen from './src/screens/Login';
 import SignupScreen from './src/screens/SignUp';
 import ForgotPasswordScreen from './src/screens/ForgotPassword';
-import { supabase } from './src/lib/supabase';
-import { useDispatch } from 'react-redux';
-import { logout } from './src/store/slices/authSlice';
+import {supabase} from './src/lib/supabase';
+import {useDispatch} from 'react-redux';
+import {logout} from './src/store/slices/authSlice';
 import BootSplash from 'react-native-bootsplash';
-import { PostHogProvider } from 'posthog-react-native';
+import {PostHogProvider} from 'posthog-react-native';
 import Settings from './src/screens/Settings';
 import Superwall, {
   LogLevel,
   SuperwallOptions,
 } from '@superwall/react-native-superwall';
 import IntroScreen from './src/screens/IntroScreen';
-import { NavigationContainerRef } from '@react-navigation/native';
+import {NavigationContainerRef} from '@react-navigation/native';
 import * as Sentry from '@sentry/react-native';
-import { SuperWallDelegateMain } from './src/delegates/SuperWallDelegate';
+import {SuperWallDelegateMain} from './src/delegates/SuperWallDelegate';
 import {
   APPSFLYER_APP_ID,
   APPSFLYER_DEV_KEY,
@@ -43,9 +43,8 @@ import RecordingScreen from './src/screens/RecordingScreen';
 import FileUploadScreen from './src/screens/FileUploadScreen';
 import NewPasswordScreen from './src/screens/NewPassword';
 import ProcessingScreen from './src/screens/ProcessingScreen';
-import { createNavigationContainerRef } from '@react-navigation/native'
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-
+import {createNavigationContainerRef} from '@react-navigation/native';
+import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
 import {
   CioLogLevel,
@@ -54,14 +53,14 @@ import {
   CioConfig,
 } from 'customerio-reactnative';
 import appsFlyer from 'react-native-appsflyer';
-import { useSubscription } from './src/hooks/useSubscription';
+import {useSubscription} from './src/hooks/useSubscription';
 import FolderScreen from './src/screens/FolderScreen';
 import Toast from 'react-native-toast-message';
 // import {Settings as FacebookSettings} from 'react-native-fbsdk-next';
 import YoutubeLinkScreen from './src/screens/YoutubeLinkScreen';
 import './src/lib/i18n';
-import { requestTrackingPermission } from 'react-native-tracking-transparency';
-import { withPosthog } from './src/components/withPosthog';
+import {requestTrackingPermission} from 'react-native-tracking-transparency';
+import {withPosthog} from './src/components/withPosthog';
 
 // Initialize CustomerIO immediately when the module loads
 const customerIOConfig: CioConfig = {
@@ -121,16 +120,22 @@ try {
 }
 
 const Stack = createNativeStackNavigator();
-export const navigationRef = createNavigationContainerRef()
+export const navigationRef = createNavigationContainerRef();
 
 function AuthStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{headerShown: false}}>
       <Stack.Screen name="Intro" component={withPosthog(IntroScreen)} />
       <Stack.Screen name="Signup" component={withPosthog(SignupScreen)} />
       <Stack.Screen name="Login" component={withPosthog(LoginScreen)} />
-      <Stack.Screen name="ForgotPassword" component={withPosthog(ForgotPasswordScreen)} />
-      <Stack.Screen name="NewPassword" component={withPosthog(NewPasswordScreen)} />
+      <Stack.Screen
+        name="ForgotPassword"
+        component={withPosthog(ForgotPasswordScreen)}
+      />
+      <Stack.Screen
+        name="NewPassword"
+        component={withPosthog(NewPasswordScreen)}
+      />
     </Stack.Navigator>
   );
 }
@@ -164,7 +169,7 @@ const linking: LinkingOptions<any> = {
     return null;
   },
   subscribe(listener) {
-    const linkingSubscription = Linking.addEventListener('url', ({ url }) => {
+    const linkingSubscription = Linking.addEventListener('url', ({url}) => {
       listener(url);
     });
     return () => {
@@ -175,14 +180,23 @@ const linking: LinkingOptions<any> = {
 
 function MainStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{headerShown: false}}>
       <Stack.Screen name="NotesList" component={withPosthog(NotesListScreen)} />
       <Stack.Screen name="Recording" component={withPosthog(RecordingScreen)} />
-      <Stack.Screen name="FileUpload" component={withPosthog(FileUploadScreen)} />
+      <Stack.Screen
+        name="FileUpload"
+        component={withPosthog(FileUploadScreen)}
+      />
       <Stack.Screen name="FolderScreen" component={withPosthog(FolderScreen)} />
-      <Stack.Screen name="YoutubeLink" component={withPosthog(YoutubeLinkScreen)} />
+      <Stack.Screen
+        name="YoutubeLink"
+        component={withPosthog(YoutubeLinkScreen)}
+      />
       <Stack.Screen name="NoteView" component={withPosthog(NoteViewScreen)} />
-      <Stack.Screen name="Processing" component={withPosthog(ProcessingScreen)} />
+      <Stack.Screen
+        name="Processing"
+        component={withPosthog(ProcessingScreen)}
+      />
       <Stack.Screen name="Settings" component={withPosthog(Settings)} />
     </Stack.Navigator>
   );
@@ -192,7 +206,7 @@ function RootNavigator() {
   const isAuthenticated = useSelector(
     (state: RootState) => state.auth.isAuthenticated,
   );
-  const { refresh: refreshSubscription } = useSubscription();
+  const {refresh: refreshSubscription} = useSubscription();
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -231,31 +245,29 @@ function RootNavigator() {
     //   }
     // };
     const init = async () => {
-    // init().finally(async () => {
+      // init().finally(async () => {
       try {
         await refreshSubscription();
-        await BootSplash.hide({ fade: true });
+        await BootSplash.hide({fade: true});
         await requestTrackingPermission();
       } catch (error) {
         Sentry.captureException(error);
         console.error('Error hiding BootSplash:', error);
       }
-    // });
-    }
-    init()
+      // });
+    };
+    init();
     // return () => {
     //   subs?.unsubscribe();
     // };
   }, [dispatch]);
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-
+    <Stack.Navigator screenOptions={{headerShown: false}}>
       {!isAuthenticated ? (
         <Stack.Screen name="Auth" component={AuthStack} />
       ) : (
         <Stack.Screen name="Main" component={MainStack} />
-
       )}
     </Stack.Navigator>
   );

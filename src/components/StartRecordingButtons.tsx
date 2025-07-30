@@ -68,7 +68,7 @@ const StartRecordingButtons = ({
   const handlePressRecording = async (
     type: 'recording' | 'upload' | 'youtube',
   ) => {
-    return handleNavigation(type);
+    // return handleNavigation(type);
     if (loadingButton) {
       return;
     }

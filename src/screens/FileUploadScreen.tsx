@@ -65,6 +65,9 @@ export default function FileUploadScreen() {
   const generateShareUrls = useSelector(
     (state: RootState) => state.settings.generateShareUrls,
   );
+  const customVocabulary = useSelector(
+    (state: RootState) => state.settings.customVocabulary,
+  );
 
   // Add processing steps state
   const [processingSteps, setProcessingSteps] = useState([
@@ -245,6 +248,7 @@ export default function FileUploadScreen() {
         processingNoteId: processingNoteId,
         generateShareUrls,
         customTitle,
+        customVocabulary,
       });
 
       if (processingResult.success) {

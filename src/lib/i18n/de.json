@@ -152,5 +152,10 @@
   "summarize_meeting": "Besprechung zusammenfassen",
   "summary_generation_failed": "Zusammenfassungserstellung fehlgeschlagen",
   "summary_generation_failed_message": "Wir hatten Probleme beim Erstellen einer Zusammenfassung für Ihre Notiz. Dies könnte an einem vorübergehenden Problem mit unserem KI-Service liegen.",
-  "try_again": "Erneut versuchen"
+  "try_again": "Erneut versuchen",
+  "custom_vocabulary": "Benutzerdefiniertes Vokabular",
+  "add_names_topics_specific_terms_or_acronyms_and_bold_notes_will_listen_for_them": "Fügen Sie Namen, Themen, spezifische Begriffe oder Akronyme hinzu und Bold Notes wird darauf achten",
+  "enter_custom_vocabulary_comma_separated": "Benutzerdefiniertes Vokabular eingeben (durch Kommas getrennt)",
+  "custom_vocabulary_updated_successfully": "Benutzerdefiniertes Vokabular erfolgreich aktualisiert",
+  "failed_to_update_custom_vocabulary_please_try_again": "Benutzerdefiniertes Vokabular konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut."
 }

@@ -113,9 +113,10 @@ export const fetchYoutubeTranscript = async (videoId: string): Promise<Transcrip
 export const processYoutubeSummary = async (
   transcriptText: string,
   notesLanguage: string,
+  customVocabulary?: string,
 ): Promise<SummaryResult> => {
   try {
-    const summary = await generateSummary(transcriptText, notesLanguage);
+    const summary = await generateSummary(transcriptText, notesLanguage, customVocabulary);
 
     return {
       success: true,
@@ -287,6 +288,7 @@ export const processYoutubeVideo = async ({
   isLiveActivityEnabled,
   processingNoteId,
   generateShareUrls,
+  customVocabulary,
 }: {
   youtubeUrl: string;
   videoId: string;
@@ -304,6 +306,7 @@ export const processYoutubeVideo = async ({
   isLiveActivityEnabled: boolean;
   processingNoteId?: string;
   generateShareUrls: boolean;
+  customVocabulary?: string;
 }): Promise<ProcessingResult> => {
   const noteId = generateUUID();
 
@@ -368,6 +371,7 @@ export const processYoutubeVideo = async ({
       const summaryResult = await processYoutubeSummary(
         transcriptResult.transcriptText!,
         notesLanguage,
+        customVocabulary,
       );
       if (!summaryResult.success) {
         throw new Error(summaryResult.error);

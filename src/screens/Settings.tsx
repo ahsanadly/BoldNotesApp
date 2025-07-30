@@ -39,6 +39,7 @@ import {
   setNotesLanguage,
   setShowAppLogo,
   setGenerateShareUrls,
+  setCustomVocabulary,
 } from '../store/slices/settingsSlice';
 import * as Sentry from '@sentry/react-native';
 import {languages} from '../lib/i18n';
@@ -61,6 +62,7 @@ import feedbackIcon from '../assets/Settings/feedback.png';
 import termsIcon from '../assets/Settings/term.png';
 import privacyIcon from '../assets/Settings/privacy.png';
 import shareIcon from '../assets/Icons/Share.png';
+import {usePostHog} from 'posthog-react-native';
 
 const Settings = () => {
   const dispatch = useDispatch();
@@ -73,9 +75,9 @@ const Settings = () => {
   const [isSendingFeedback, setIsSendingFeedback] = useState(false);
   const [newName, setNewName] = useState(name || '');
   const [isUpdatingName, setIsUpdatingName] = useState(false);
-  const {language, notesLanguage, showAppLogo, generateShareUrls} = useSelector(
-    (state: RootState) => state.settings,
-  );
+  const posthog = usePostHog();
+  const {language, notesLanguage, generateShareUrls, customVocabulary} =
+    useSelector((state: RootState) => state.settings);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const [isNotesLanguageModalVisible, setIsNotesLanguageModalVisible] =
     useState(false);
@@ -85,6 +87,13 @@ const Settings = () => {
     useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [isDeleteAccountModalVisible, setIsDeleteAccountModalVisible] =
+    useState(false);
+  const [isCustomVocabularyModalVisible, setIsCustomVocabularyModalVisible] =
+    useState(false);
+  const [customVocabularyText, setCustomVocabularyText] = useState(
+    customVocabulary || '',
+  );
+  const [isUpdatingCustomVocabulary, setIsUpdatingCustomVocabulary] =
     useState(false);
 
   const handleLogout = () => {
@@ -189,6 +198,49 @@ const Settings = () => {
       Alert.alert(t('error'), t('failed_to_update_name_please_try_again'));
     } finally {
       setIsUpdatingName(false);
+    }
+  };
+
+  const handleUpdateCustomVocabulary = async () => {
+    setIsUpdatingCustomVocabulary(true);
+    try {
+      // Track custom vocabulary update attempt
+      Sentry.addBreadcrumb({
+        category: 'settings',
+        message: 'Custom vocabulary update initiated',
+        level: 'info',
+        data: {
+          oldVocabulary: customVocabulary,
+          newVocabulary: customVocabularyText,
+        },
+      });
+
+      dispatch(setCustomVocabulary(customVocabularyText));
+      setIsCustomVocabularyModalVisible(false);
+      setSuccessMessage(t('custom_vocabulary_updated_successfully'));
+      posthog.capture('added_custom_vocabulary');
+      setIsSuccessModalVisible(true);
+      setTimeout(() => {
+        setIsSuccessModalVisible(false);
+      }, 3000);
+    } catch (error) {
+      console.error('Error updating custom vocabulary:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'settings',
+          action: 'update-custom-vocabulary',
+        },
+        extra: {
+          oldVocabulary: customVocabulary,
+          newVocabulary: customVocabularyText,
+        },
+      });
+      Alert.alert(
+        t('error'),
+        t('failed_to_update_custom_vocabulary_please_try_again'),
+      );
+    } finally {
+      setIsUpdatingCustomVocabulary(false);
     }
   };
 
@@ -501,6 +553,22 @@ const Settings = () => {
                 />
               }
             />
+            <View style={styles.divider} />
+
+            <SettingItem
+              iconName="text-recognition"
+              label={t('custom_vocabulary')}
+              iconColor="#7E8180"
+              value={
+                customVocabulary
+                  ? `${customVocabulary.split(',').length} terms`
+                  : 'Not set'
+              }
+              onPress={() => {
+                setCustomVocabularyText(customVocabulary || '');
+                setIsCustomVocabularyModalVisible(true);
+              }}
+            />
             {/* <View style={styles.divider} />
 
             <SettingItem
@@ -632,7 +700,6 @@ const Settings = () => {
               <View style={styles.modalBody}>
                 <Text style={styles.modalLabel}>{t('display_name')}</Text>
                 <View style={styles.modalInputContainer}>
-                  <Image source={nameIcon} style={styles.modalInputIcon} />
                   <TextInput
                     style={styles.modalInput}
                     value={newName}
@@ -735,6 +802,70 @@ const Settings = () => {
         isAppLanguage={true}
       />
       <AppLanguageModal />
+
+      {/* Custom Vocabulary Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={isCustomVocabularyModalVisible}
+        onRequestClose={() => setIsCustomVocabularyModalVisible(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{flex: 1}}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <View style={styles.swipeToCloseButton} />
+              </View>
+              <View style={styles.modalHeaderContainer}>
+                <View />
+                <Text style={styles.modalTitle}>{t('custom_vocabulary')}</Text>
+                <TouchableOpacity
+                  onPress={() => setIsCustomVocabularyModalVisible(false)}
+                  style={styles.closeButton}>
+                  <Icon name="close" size={24} color="#000" />
+                </TouchableOpacity>
+                <View />
+              </View>
+              <View style={styles.modalBody}>
+                <Text style={styles.modalLabel}>
+                  {t(
+                    'add_names_topics_specific_terms_or_acronyms_and_bold_notes_will_listen_for_them',
+                  )}
+                </Text>
+                <View style={styles.modalInputContainer}>
+                  <TextInput
+                    style={styles.customVocabularyInput}
+                    value={customVocabularyText}
+                    onChangeText={setCustomVocabularyText}
+                    placeholder={t('enter_custom_vocabulary_comma_separated')}
+                    autoCapitalize="none"
+                    multiline={true}
+                    numberOfLines={4}
+                    textAlignVertical="top"
+                  />
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.saveChangesButton,
+                    isUpdatingCustomVocabulary &&
+                      styles.saveChangesButtonDisabled,
+                  ]}
+                  onPress={handleUpdateCustomVocabulary}
+                  disabled={isUpdatingCustomVocabulary}>
+                  {isUpdatingCustomVocabulary ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <Text style={styles.saveChangesText}>
+                      {t('save_changes')}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {/* Delete Account Modal */}
       <Modal
@@ -961,7 +1092,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   modalInputContainer: {
-    height: 50,
     borderWidth: 2,
     borderColor: '#EAEAEA',
     borderRadius: 12,
@@ -975,6 +1105,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: FONTS.MANROPE.REGULAR,
     width: '100%',
+  },
+  customVocabularyInput: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    width: '100%',
+    minHeight: 150,
   },
   saveChangesButton: {
     backgroundColor: theme.colors.primary,

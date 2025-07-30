@@ -61,6 +61,9 @@ export default function YoutubeLinkScreen() {
   const generateShareUrls = useSelector(
     (state: RootState) => state.settings.generateShareUrls,
   );
+  const customVocabulary = useSelector(
+    (state: RootState) => state.settings.customVocabulary,
+  );
 
   // Add processing steps state
   const [processingSteps, setProcessingSteps] = useState([
@@ -179,6 +182,7 @@ export default function YoutubeLinkScreen() {
         isLiveActivityEnabled: false, // YouTube processing doesn't use Live Activity
         processingNoteId: processingNoteId,
         generateShareUrls,
+        customVocabulary,
       });
 
       if (processingResult.success) {

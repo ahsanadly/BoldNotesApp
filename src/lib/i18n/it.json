@@ -152,5 +152,10 @@
   "summarize_meeting": "Riassumi riunione",
   "summary_generation_failed": "Generazione riassunto fallita",
   "summary_generation_failed_message": "Abbiamo avuto problemi a creare un riassunto per la tua nota. Questo potrebbe essere dovuto a un problema temporaneo con il nostro servizio AI.",
-  "try_again": "Riprova"
+  "try_again": "Riprova",
+  "custom_vocabulary": "Vocabolario personalizzato",
+  "add_names_topics_specific_terms_or_acronyms_and_bold_notes_will_listen_for_them": "Aggiungi nomi, argomenti, termini specifici o acronimi e Bold Notes li ascolterà",
+  "enter_custom_vocabulary_comma_separated": "Inserisci vocabolario personalizzato (separato da virgole)",
+  "custom_vocabulary_updated_successfully": "Vocabolario personalizzato aggiornato con successo",
+  "failed_to_update_custom_vocabulary_please_try_again": "Impossibile aggiornare il vocabolario personalizzato. Riprova."
 }

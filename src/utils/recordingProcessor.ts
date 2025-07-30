@@ -187,9 +187,10 @@ export const processTranscription = async (
 export const processSummary = async (
   transcriptText: string,
   notesLanguage: string,
+  customVocabulary?: string,
 ): Promise<SummaryResult> => {
   try {
-    const summary = await generateSummary(transcriptText, notesLanguage);
+    const summary = await generateSummary(transcriptText, notesLanguage, customVocabulary);
     const localSummary = summary?.markdown || '';
     const localTitle = summary?.heading || 'Untitled Note';
 
@@ -381,6 +382,7 @@ export const processRecording = async ({
   isLiveActivityEnabled,
   processingNoteId,
   generateShareUrls,
+  customVocabulary,
 }: {
   audioPath: string;
   user: any;
@@ -398,6 +400,7 @@ export const processRecording = async ({
   isLiveActivityEnabled: boolean;
   processingNoteId?: string;
   generateShareUrls: boolean;
+  customVocabulary?: string;
 }): Promise<ProcessingResult> => {
   const noteId = generateUUID();
 
@@ -485,6 +488,7 @@ export const processRecording = async ({
       const summaryResult = await processSummary(
         transcriptionResult.transcriptText!,
         notesLanguage,
+        customVocabulary,
       );
       if (!summaryResult.success) {
         throw new Error(summaryResult.error);

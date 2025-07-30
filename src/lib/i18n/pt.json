@@ -152,5 +152,10 @@
   "summarize_meeting": "Resumir reunião",
   "summary_generation_failed": "Falha na geração do resumo",
   "summary_generation_failed_message": "Tivemos problemas para criar um resumo para sua nota. Isso pode ser devido a um problema temporário com nosso serviço de IA.",
-  "try_again": "Tentar novamente"
+  "try_again": "Tentar novamente",
+  "custom_vocabulary": "Vocabulário personalizado",
+  "add_names_topics_specific_terms_or_acronyms_and_bold_notes_will_listen_for_them": "Adicione nomes, tópicos, termos específicos ou acrônimos e o Bold Notes os escutará",
+  "enter_custom_vocabulary_comma_separated": "Digite vocabulário personalizado (separado por vírgulas)",
+  "custom_vocabulary_updated_successfully": "Vocabulário personalizado atualizado com sucesso",
+  "failed_to_update_custom_vocabulary_please_try_again": "Falha ao atualizar vocabulário personalizado. Tente novamente."
 }
