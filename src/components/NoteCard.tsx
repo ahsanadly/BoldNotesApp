@@ -20,6 +20,7 @@ import BookmarkIcon from '../assets/Icons/Bookmark.png';
 import BookmarkUnfilledIcon from '../assets/Icons/BookmarkUnfilled.png';
 import YoutubeIcon from '../assets/Icons/YoutubeList.png';
 import RefreshIcon from '../assets/Icons/Resync.png';
+import URLIcon from '../assets/Icons/URL.png';
 
 interface SwipeableNoteCardProps {
   title: string;
@@ -36,6 +37,7 @@ interface SwipeableNoteCardProps {
   isYoutube?: boolean;
   disableSwipe?: boolean;
   isSampleNote?: boolean;
+  isPublicNote?: boolean;
 }
 
 const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
@@ -53,6 +55,7 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
   isYoutube,
   disableSwipe = false,
   isSampleNote = false,
+  isPublicNote = false,
 }) => {
   const swipeableRef = useRef<Swipeable>(null);
 
@@ -163,12 +166,17 @@ const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
                 />
               )}
               <View style={styles.nameContainer}>
-                <Text
-                  style={[styles.title, isLocalNote && styles.localNoteTitle]}
-                  numberOfLines={1}
-                  ellipsizeMode="tail">
-                  {title}
-                </Text>
+                <View style={styles.titleContainer}>
+                  <Text
+                    style={[styles.title, isLocalNote && styles.localNoteTitle]}
+                    numberOfLines={1}
+                    ellipsizeMode="tail">
+                    {title}
+                  </Text>
+                  {isPublicNote && (
+                    <Image source={URLIcon} style={styles.urlIcon} />
+                  )}
+                </View>
                 <View style={styles.textContainer}>
                   <View style={styles.dateAndFolderContainer}>
                     <Text style={styles.date}>{date}</Text>
@@ -300,6 +308,16 @@ const styles = StyleSheet.create({
   microphoneIcon: {
     width: 50,
     height: 50,
+  },
+  urlIcon: {
+    width: 15.13,
+    height: 14.3,
+    tintColor: theme.colors.primary,
+  },
+  titleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   textContainer: {
     flex: 1,

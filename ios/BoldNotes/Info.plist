@@ -43,7 +43,7 @@
 	<key>AppsflyerAppId</key>
 	<string>6745902872</string>
 	<key>CFBundleVersion</key>
-	<string>12</string>
+	<string>13</string>
 	<key>AutoLogAppEventsEnabled</key>
 	<true/>
 	<key>AdvertiserIDCollectionEnabled</key>

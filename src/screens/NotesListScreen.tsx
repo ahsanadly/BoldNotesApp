@@ -454,6 +454,7 @@ export default function NotesListScreen() {
         onDelete={() => deleteNote(item.id)}
         disableSwipe={false}
         isSampleNote={isSampleNote}
+        isPublicNote={item.public_note}
       />
     );
   };

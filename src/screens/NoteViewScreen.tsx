@@ -51,6 +51,7 @@ import {requestReview} from '../native/StoreReviewModule';
 import {formatMarkdownHeadings} from '../lib/markdown.helper';
 import {generateSummary} from '../utils/generateGeminiSummary';
 import DotsIcon from '../assets/Icons/Menu.png';
+import URLIcon from '../assets/Icons/URL.png';
 import {SAMPLE_NOTE} from '../constants/sampleNote';
 import CollectionManager from '../components/CollectionManager';
 import {useCollectionManager} from '../hooks/useCollectionManager';
@@ -660,6 +661,7 @@ export default function NoteViewScreen() {
   const [showMenu, setShowMenu] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isChatLoading, setIsChatLoading] = useState(false);
+  const [isPublicNoteLoading, setIsPublicNoteLoading] = useState(false);
   const {t} = useTranslation();
 
   // Use the new collection manager hook
@@ -925,6 +927,59 @@ export default function NoteViewScreen() {
     }
   };
 
+  const handleTogglePublicNote = async () => {
+    if (!currentNote?.id || isSampleNote) return;
+
+    setIsPublicNoteLoading(true);
+    try {
+      const newPublicStatus = !currentNote.public_note;
+
+      const {error} = await supabase
+        .from('notes')
+        .update({public_note: newPublicStatus})
+        .eq('id', currentNote.id);
+
+      if (error) throw error;
+
+      // Update local state
+      const updatedNote = {...currentNote, public_note: newPublicStatus};
+      const updatedNotes = notes.map(note =>
+        note.id === currentNote.id ? updatedNote : note,
+      );
+      dispatch(setNotes(updatedNotes));
+      setMessageAlertVisible(true);
+      setMessageAlert(
+        newPublicStatus
+          ? 'Note made public, you can share it now!'
+          : 'Note made private',
+      );
+      if (newPublicStatus) shareURL();
+      setTimeout(() => {
+        setMessageAlertVisible(false);
+        setMessageAlert('');
+      }, 2000);
+    } catch (error) {
+      console.error('Error toggling public note:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'toggle-public-note',
+        },
+        extra: {
+          noteId: currentNote.id,
+        },
+      });
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to update note visibility',
+        position: 'bottom',
+        visibilityTime: 2000,
+      });
+    } finally {
+      setIsPublicNoteLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (!__DEV__) {
       requestReview();
@@ -1138,35 +1193,64 @@ export default function NoteViewScreen() {
                   ) : undefined}
                 </View>
                 {!isSampleNote && (
-                  <TouchableOpacity
-                    disabled={isFolderStatusLoading}
-                    onPress={() => {
-                      openCollectionModal();
-                    }}
-                    style={[
-                      styles.bookmarkContainer,
-                      {
-                        backgroundColor:
-                          noteFolderIds.length > 0 ? '#fff' : '#e4e4e4',
-                      },
-                    ]}>
-                    {isFolderStatusLoading ? (
-                      <View style={styles.activityContainer}>
-                        <ActivityIndicator size="small" color={'#FFF'} />
-                      </View>
-                    ) : (
-                      <Image
-                        source={SaveIcon}
-                        style={[
-                          styles.bookmarkIcon,
-                          {
-                            tintColor:
-                              noteFolderIds.length > 0 ? '#34CB76' : '#fff',
-                          },
-                        ]}
-                      />
-                    )}
-                  </TouchableOpacity>
+                  <View style={styles.buttonsContainer}>
+                    <TouchableOpacity
+                      disabled={isFolderStatusLoading}
+                      onPress={() => {
+                        openCollectionModal();
+                      }}
+                      style={[
+                        styles.bookmarkContainer,
+                        {
+                          backgroundColor:
+                            noteFolderIds.length > 0 ? '#fff' : '#e4e4e4',
+                        },
+                      ]}>
+                      {isFolderStatusLoading ? (
+                        <View style={styles.activityContainer}>
+                          <ActivityIndicator size="small" color={'#FFF'} />
+                        </View>
+                      ) : (
+                        <Image
+                          source={SaveIcon}
+                          style={[
+                            styles.bookmarkIcon,
+                            {
+                              tintColor:
+                                noteFolderIds.length > 0 ? '#34CB76' : '#fff',
+                            },
+                          ]}
+                        />
+                      )}
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      disabled={isPublicNoteLoading}
+                      onPress={handleTogglePublicNote}
+                      style={[
+                        styles.urlContainer,
+                        {
+                          backgroundColor: currentNote.public_note
+                            ? '#fff'
+                            : '#e4e4e4',
+                        },
+                      ]}>
+                      {isPublicNoteLoading ? (
+                        <View style={styles.activityContainer}>
+                          <ActivityIndicator size="small" color={'#FFF'} />
+                        </View>
+                      ) : (
+                        <Image
+                          source={URLIcon}
+                          style={styles.urlIcon}
+                          tintColor={
+                            currentNote.public_note
+                              ? theme.colors.primary
+                              : '#fff'
+                          }
+                        />
+                      )}
+                    </TouchableOpacity>
+                  </View>
                 )}
               </View>
             </View>
@@ -2057,6 +2141,24 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  buttonsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  urlContainer: {
+    borderRadius: 100,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 17, 2, 0.16)',
+    width: 35,
+    height: 35,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  urlIcon: {
+    width: 16,
+    height: 16,
   },
 });
 
