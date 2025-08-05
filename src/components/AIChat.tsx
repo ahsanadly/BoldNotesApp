@@ -36,6 +36,22 @@ type AIChatProps = {
   isSampleNote?: boolean;
 };
 
+// Template definitions
+const CHAT_TEMPLATES = {
+  list_action_items: {
+    message: 'List action items from this meeting',
+    title: 'List Action Items',
+  },
+  draft_follow_up_email: {
+    message: 'Please draft a follow-up email for this meeting!',
+    title: 'Follow up email',
+  },
+  summarize_key_points: {
+    message: 'Summarize key points from this meeting',
+    title: 'Summarize Key Points',
+  },
+};
+
 export default function AIChat({
   messages: externalMessages,
   onSendMessage,
@@ -46,7 +62,7 @@ export default function AIChat({
   const [inputText, setInputText] = useState('');
   const [shouldAutoScroll, setShouldAutoScroll] = useState(true);
   const [internalMessages, setInternalMessages] = useState<Message[]>([]);
-  const [showClearModal, setShowClearModal] = useState(false);
+  const [showTip, setShowTip] = useState(true);
   const scrollViewRef = useRef<ScrollView>(null);
   const posthog = usePostHog();
 
@@ -79,6 +95,17 @@ export default function AIChat({
       Keyboard.dismiss();
       setInputText('');
       setShouldAutoScroll(true);
+      setShowTip(false); // Hide tip after user sends a message
+    }
+  };
+
+  const handleTemplatePress = (templateKey: string) => {
+    const templateText =
+      CHAT_TEMPLATES[templateKey as keyof typeof CHAT_TEMPLATES].message;
+    if (templateText) {
+      posthog.capture('used_ai_chat_template', {template: templateKey});
+      onSendMessage(templateText);
+      setShowTip(false); // Hide tip after user uses a template
     }
   };
 
@@ -90,21 +117,6 @@ export default function AIChat({
       position: 'bottom',
       visibilityTime: 1500,
     });
-  };
-
-  const handleClearHistory = () => {
-    setShowClearModal(true);
-  };
-
-  const confirmClearHistory = () => {
-    if (onClearHistory) {
-      onClearHistory();
-    }
-    setShowClearModal(false);
-  };
-
-  const cancelClearHistory = () => {
-    setShowClearModal(false);
   };
 
   const renderMessage = (message: Message) => {
@@ -144,9 +156,6 @@ export default function AIChat({
 
   const {t} = useTranslation();
 
-  // Only show clear button if there are messages beyond the welcome message
-  const hasChatHistory = internalMessages.length > 1;
-
   return (
     <View style={styles.flexColumnContainer}>
       <ScrollView
@@ -169,8 +178,27 @@ export default function AIChat({
         )}
       </ScrollView>
 
+      {/* Templates Section */}
+      {/* {showTemplates && ( */}
+      <View style={{flex: 0.1}}>
+        <ScrollView showsHorizontalScrollIndicator={false} horizontal>
+          <View style={styles.templatesContainer}>
+            {Object.entries(CHAT_TEMPLATES).map(([key, text]) => (
+              <TouchableOpacity
+                key={key}
+                style={styles.templateButton}
+                onPress={() => handleTemplatePress(key)}
+                disabled={isLoading}>
+                <Text style={styles.templateButtonText}>{text.title}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+      {/* )} */}
+
       {/* Floating Clear History Button */}
-      {hasChatHistory && !isSampleNote && (
+      {/* {hasChatHistory && !isSampleNote && (
         <View style={styles.floatingClearContainer}>
           <TouchableOpacity
             style={styles.floatingClearButton}
@@ -179,7 +207,7 @@ export default function AIChat({
             <Text style={styles.floatingClearButtonText}>Clear</Text>
           </TouchableOpacity>
         </View>
-      )}
+      )} */}
 
       <View style={styles.inputContainer}>
         <TextInput
@@ -210,46 +238,6 @@ export default function AIChat({
           />
         </TouchableOpacity>
       </View>
-
-      {/* Custom Clear History Modal */}
-      {!isSampleNote && (
-        <Modal
-          visible={showClearModal}
-          transparent={true}
-          animationType="fade"
-          onRequestClose={cancelClearHistory}>
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContainer}>
-              <View style={styles.modalHeader}>
-                <View style={styles.modalIconContainer}>
-                  <MaterialIcon name="alert-circle" size={24} color="#FF6B35" />
-                </View>
-                <Text style={styles.modalTitle}>Attention</Text>
-              </View>
-
-              <Text style={styles.modalDescription}>
-                Clearing this history may improve response quality when history
-                is long. Be sure you have saved your responses before clearing,
-                this can not be undone.
-              </Text>
-
-              <View style={styles.modalButtons}>
-                <TouchableOpacity
-                  style={[styles.modalButton, styles.cancelButton]}
-                  onPress={cancelClearHistory}>
-                  <Text style={styles.cancelButtonText}>Cancel</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.modalButton, styles.confirmButton]}
-                  onPress={confirmClearHistory}>
-                  <Text style={styles.confirmButtonText}>Clear History</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      )}
     </View>
   );
 }
@@ -469,6 +457,46 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: FONTS.MANROPE.MEDIUM,
     color: '#fff',
+  },
+  templatesContainer: {
+    marginBottom: 16,
+    flexDirection: 'row',
+    gap: 10,
+    height: 30,
+  },
+  tipText: {
+    fontSize: 15,
+    color: '#666',
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    marginBottom: 16,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  templateButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: '#F8F9FA',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E8E8E8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  templateButtonText: {
+    fontSize: 13,
+    color: '#4A4A4A',
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    fontWeight: '500',
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });
 

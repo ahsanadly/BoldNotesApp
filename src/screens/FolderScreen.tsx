@@ -177,7 +177,7 @@ export default function FolderScreen() {
         onShareAsText={shareAsText}
         onShareAudio={shareAudio}
         onDownloadAudio={downloadAudio}
-        onShareURL={shareURL}
+        onShareURL={() => shareURL()}
       />
       <CollectionManager
         isVisible={showCollectionModal}

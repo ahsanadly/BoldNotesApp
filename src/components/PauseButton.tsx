@@ -16,7 +16,8 @@ import {
   StrokeCap,
   StrokeJoin,
 } from '@shopify/react-native-skia';
-import StartRecording from '../assets/Icons/Record.png';
+import StartRecording from '../assets/Icons/MicList.png';
+
 import PauseRecording from '../assets/Icons/Pause.png';
 import {theme} from '../constants/THEME';
 
@@ -274,8 +275,8 @@ const styles = StyleSheet.create({
     shadowRadius: 4.84,
   },
   recordIcon: {
-    width: 70,
-    height: 70,
+    width: 120,
+    height: 120,
     resizeMode: 'contain',
   },
   pauseIcon: {

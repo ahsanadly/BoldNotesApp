@@ -23,7 +23,6 @@ import {supabase} from './src/lib/supabase';
 import {useDispatch} from 'react-redux';
 import {logout} from './src/store/slices/authSlice';
 import BootSplash from 'react-native-bootsplash';
-import {PostHogProvider} from 'posthog-react-native';
 import Settings from './src/screens/Settings';
 import Superwall, {
   LogLevel,
@@ -44,8 +43,6 @@ import FileUploadScreen from './src/screens/FileUploadScreen';
 import NewPasswordScreen from './src/screens/NewPassword';
 import ProcessingScreen from './src/screens/ProcessingScreen';
 import {createNavigationContainerRef} from '@react-navigation/native';
-import type {NativeStackScreenProps} from '@react-navigation/native-stack';
-
 import {
   CioLogLevel,
   CioRegion,
@@ -247,7 +244,9 @@ function RootNavigator() {
     const init = async () => {
       // init().finally(async () => {
       try {
-        await refreshSubscription();
+        if (isAuthenticated) {
+          await refreshSubscription();
+        }
         await BootSplash.hide({fade: true});
         await requestTrackingPermission();
       } catch (error) {

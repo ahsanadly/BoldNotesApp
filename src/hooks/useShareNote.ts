@@ -243,20 +243,15 @@ export const useShareNote = () => {
     }
   };
 
-  const shareURL = async () => {
-
-    if (!currentOptions) {
-      Alert.alert('Not a valid note', 'This note is not valid to share.');
-      return;
-    }
-    posthog.capture('share_note_url');
-    const url = `${SHARE_WEBSITE_URL}${currentOptions.id}`;
+  const shareURL = async (noteId?: string) => {
+    posthog.capture('shared_note_url');
+    const url = `${SHARE_WEBSITE_URL}${noteId ? noteId : currentOptions?.id}`;
     const message = `${url}`;
 
     await Share.share({
       url,
       message,
-      title: currentOptions.title + '-' + 'Bold Note',
+      title: currentOptions?.title + '-' + 'Bold Note',
     });
     closeShareModal();
   };

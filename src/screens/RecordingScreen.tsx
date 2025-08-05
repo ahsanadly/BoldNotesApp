@@ -272,7 +272,6 @@ export default function RecordingScreen(props: any) {
         {label: 'Creating Summary', completed: false, current: false},
         {label: 'Saving Note', completed: false, current: false},
       ]);
-      console.log('🔄 Setting isProcessing to true');
       setIsProcessing(true);
       setProcessingProgress(10);
 
@@ -330,10 +329,6 @@ export default function RecordingScreen(props: any) {
           addLocalNote,
           updateProcessingStep,
           setProcessingProgress: (progress: number) => {
-            console.log(
-              '📊 RecordingScreen setProcessingProgress called with:',
-              progress,
-            );
             setProcessingProgress(progress);
           },
           NativeAudioSession: NativeAudioSession,
@@ -344,12 +339,6 @@ export default function RecordingScreen(props: any) {
         });
 
         if (processingResult.success) {
-          console.log(
-            '✅ Processing result success, noteId:',
-            processingResult.noteId,
-          );
-          // Progress is already set to 100% in processRecording function
-          // Remove processing note from Redux
           if (currentProcessingNoteId) {
             dispatch(removeProcessingNote(currentProcessingNoteId));
             setCurrentProcessingNoteId(null);
@@ -370,10 +359,7 @@ export default function RecordingScreen(props: any) {
             }
           }
 
-          console.log('⏰ Setting up timeout for navigation...');
           setTimeout(() => {
-            console.log('⏰ Timeout triggered, isProcessing:', isProcessing);
-            // End Live Activity before navigation
             if (Platform.OS === 'ios' && isLiveActivityEnabled) {
               try {
                 NativeAudioSession.forceEndAllActivities();
@@ -384,23 +370,6 @@ export default function RecordingScreen(props: any) {
                 );
               }
             }
-
-            // Only navigate if user is still on processing screen
-            // if (isProcessing) {
-            // console.log('🚀 Navigating to NoteView with noteId:', processingResult.noteId);
-            // console.log('🔄 Setting isProcessing to false before navigation');
-            // if (hideHeader) {
-            //   // @ts-ignore
-            //   navigation.navigate('NoteView', {
-            //     noteId: processingResult.noteId,
-            //   });
-            // } else {
-            //   // @ts-ignore
-            //   navigation.replace('NoteView', { noteId: processingResult.noteId });
-            // }
-            // } else {
-            //   console.log('⚠️ User is no longer on processing screen, skipping navigation');
-            // }
           }, 1500); // Show final status for 1.5 seconds before ending
           if (navigation.canGoBack()) {
             setIsProcessing(false); // Set processing to false before navigation
@@ -1079,7 +1048,7 @@ const styles = StyleSheet.create({
   timerText: {
     fontSize: 42,
     color: theme.colors.primary,
-    fontWeight: '700',
+    fontWeight: '500',
     position: 'absolute',
     textAlign: 'center',
     fontFamily: FONTS.AZERET_MONO.EXTRA_BOLD, // Azeret Mono Bold

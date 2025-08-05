@@ -13,6 +13,8 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Linking,
+  Switch,
+  Modal as ReactNativeModal,
 } from 'react-native';
 import {useSelector, useDispatch} from 'react-redux';
 import {
@@ -21,6 +23,8 @@ import {
   NavigationProp,
   ParamListBase,
 } from '@react-navigation/native';
+import BookmarkIcon from '../assets/Icons/Bookmark.png';
+import BookmarkUnfilledIcon from '../assets/Icons/BookmarkUnfilled.png';
 import type {RouteProp} from '@react-navigation/native';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import Markdown from 'react-native-markdown-display';
@@ -93,6 +97,7 @@ const TabContent = ({
   const user = useSelector((state: RootState) => state.auth.user);
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
   const [isRegeneratingSummary, setIsRegeneratingSummary] = useState(false);
+
   const notesLanguage = useSelector(
     (state: RootState) => state.settings.notesLanguage,
   );
@@ -389,55 +394,6 @@ const TabContent = ({
     }
   };
 
-  const handleClearChatHistory = async () => {
-    if (!currentNote?.id || !user?.id) return;
-
-    try {
-      // Delete all chat messages from Supabase
-      const {error} = await supabase
-        .from('chat_messages')
-        .delete()
-        .eq('note_id', currentNote.id)
-        .eq('user_id', user.id);
-
-      if (error) throw error;
-
-      // Reset messages to just the welcome message
-      setMessages([
-        {
-          id: 'welcome',
-          text: t('ai_assistant_message'),
-          sender: 'ai',
-          timestamp: new Date(),
-        },
-      ]);
-
-      Toast.show({
-        type: 'success',
-        text1: 'Chat history cleared',
-        position: 'bottom',
-        visibilityTime: 2000,
-      });
-    } catch (error) {
-      console.error('Error clearing chat history:', error);
-      Sentry.captureException(error, {
-        tags: {
-          component: 'note-view',
-          action: 'clear-chat-history',
-        },
-        extra: {
-          noteId: currentNote.id,
-        },
-      });
-      Toast.show({
-        type: 'error',
-        text1: 'Failed to clear chat history',
-        position: 'bottom',
-        visibilityTime: 2000,
-      });
-    }
-  };
-
   switch (activeTab) {
     case 'summary':
       if (currentNote.summary === 'Error') {
@@ -590,7 +546,6 @@ const TabContent = ({
           <AIChat
             messages={messages}
             onSendMessage={handleSendMessage}
-            onClearHistory={handleClearChatHistory}
             isLoading={isChatLoading}
             isSampleNote={isSampleNote}
           />
@@ -953,7 +908,6 @@ export default function NoteViewScreen() {
           ? 'Note made public, you can share it now!'
           : 'Note made private',
       );
-      if (newPublicStatus) shareURL();
       setTimeout(() => {
         setMessageAlertVisible(false);
         setMessageAlert('');
@@ -1114,6 +1068,55 @@ export default function NoteViewScreen() {
     }
   };
 
+  const handleClearChatHistory = async () => {
+    if (!currentNote?.id || !user?.id) return;
+
+    try {
+      // Delete all chat messages from Supabase
+      const {error} = await supabase
+        .from('chat_messages')
+        .delete()
+        .eq('note_id', currentNote.id)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      // Reset messages to just the welcome message
+      setMessages([
+        {
+          id: 'welcome',
+          text: t('ai_assistant_message'),
+          sender: 'ai',
+          timestamp: new Date(),
+        },
+      ]);
+
+      Toast.show({
+        type: 'success',
+        text1: 'Chat history cleared',
+        position: 'bottom',
+        visibilityTime: 2000,
+      });
+    } catch (error) {
+      console.error('Error clearing chat history:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'note-view',
+          action: 'clear-chat-history',
+        },
+        extra: {
+          noteId: currentNote.id,
+        },
+      });
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to clear chat history',
+        position: 'bottom',
+        visibilityTime: 2000,
+      });
+    }
+  };
+
   return (
     <KeyboardAvoidingView
       style={{flex: 1}}
@@ -1201,10 +1204,10 @@ export default function NoteViewScreen() {
                       }}
                       style={[
                         styles.bookmarkContainer,
-                        {
-                          backgroundColor:
-                            noteFolderIds.length > 0 ? '#fff' : '#e4e4e4',
-                        },
+                        // {
+                        //   backgroundColor:
+                        //     noteFolderIds.length > 0 ? '#fff' : '#e4e4e4',
+                        // },
                       ]}>
                       {isFolderStatusLoading ? (
                         <View style={styles.activityContainer}>
@@ -1212,44 +1215,37 @@ export default function NoteViewScreen() {
                         </View>
                       ) : (
                         <Image
-                          source={SaveIcon}
-                          style={[
-                            styles.bookmarkIcon,
-                            {
-                              tintColor:
-                                noteFolderIds.length > 0 ? '#34CB76' : '#fff',
-                            },
-                          ]}
-                        />
-                      )}
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      disabled={isPublicNoteLoading}
-                      onPress={handleTogglePublicNote}
-                      style={[
-                        styles.urlContainer,
-                        {
-                          backgroundColor: currentNote.public_note
-                            ? '#fff'
-                            : '#e4e4e4',
-                        },
-                      ]}>
-                      {isPublicNoteLoading ? (
-                        <View style={styles.activityContainer}>
-                          <ActivityIndicator size="small" color={'#FFF'} />
-                        </View>
-                      ) : (
-                        <Image
-                          source={URLIcon}
-                          style={styles.urlIcon}
-                          tintColor={
-                            currentNote.public_note
-                              ? theme.colors.primary
-                              : '#fff'
+                          source={
+                            noteFolderIds.length > 0
+                              ? BookmarkIcon
+                              : BookmarkUnfilledIcon
                           }
+                          style={styles.bookmarkIcon}
                         />
                       )}
                     </TouchableOpacity>
+                    {currentNote.public_note && (
+                      <TouchableOpacity
+                        disabled={isPublicNoteLoading}
+                        onPress={() => shareURL(currentNote.id)}
+                        style={[styles.urlContainer]}>
+                        {isPublicNoteLoading ? (
+                          <View style={styles.activityContainer}>
+                            <ActivityIndicator size="small" color={'#FFF'} />
+                          </View>
+                        ) : (
+                          <Image
+                            source={URLIcon}
+                            style={styles.urlIcon}
+                            tintColor={
+                              currentNote.public_note
+                                ? theme.colors.primary
+                                : '#fff'
+                            }
+                          />
+                        )}
+                      </TouchableOpacity>
+                    )}
                   </View>
                 )}
               </View>
@@ -1333,7 +1329,7 @@ export default function NoteViewScreen() {
           onShareAsText={shareAsText}
           onShareAudio={shareAudio}
           onDownloadAudio={downloadAudio}
-          onShareURL={shareURL}
+          onShareURL={() => shareURL()}
         />
 
         <CollectionManager
@@ -1393,6 +1389,39 @@ export default function NoteViewScreen() {
             ) : (
               <>
                 <TouchableOpacity
+                  style={[
+                    styles.menuItem,
+                    {justifyContent: 'space-between', marginBottom: -15},
+                  ]}
+                  onPress={() => {
+                    setIsEditingTitle(true);
+                    setNewTitle(currentNote?.title || '');
+                  }}>
+                  <View style={styles.menuItem}>
+                    <Icon
+                      name="link"
+                      size={20}
+                      color="#051D2B"
+                      style={styles.menuIcon}
+                    />
+                    <Text style={[styles.menuText, styles.editText]}>
+                      Public Note
+                    </Text>
+                  </View>
+                  {isPublicNoteLoading ? (
+                    <ActivityIndicator
+                      size="small"
+                      color={theme.colors.primary}
+                    />
+                  ) : (
+                    <Switch
+                      style={{transform: [{scaleX: 0.7}, {scaleY: 0.7}]}}
+                      value={currentNote.public_note}
+                      onValueChange={handleTogglePublicNote}
+                    />
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity
                   style={styles.menuItem}
                   onPress={() => {
                     setIsEditingTitle(true);
@@ -1406,6 +1435,36 @@ export default function NoteViewScreen() {
                   />
                   <Text style={[styles.menuText, styles.editText]}>
                     {t('edit_title')}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setShowMenu(false);
+                    Alert.alert(
+                      'Clear Chat History',
+                      'Are you sure you want to clear the chat history? This action cannot be undone.',
+                      [
+                        {
+                          text: 'Cancel',
+                          style: 'cancel',
+                        },
+                        {
+                          text: 'Clear',
+                          style: 'destructive',
+                          onPress: () => handleClearChatHistory(),
+                        },
+                      ],
+                    );
+                  }}>
+                  <Icon
+                    name="refresh"
+                    size={20}
+                    color="#FF3B30"
+                    style={styles.menuIcon}
+                  />
+                  <Text style={[styles.menuText, styles.deleteText]}>
+                    Clear Chat History
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -1540,6 +1599,7 @@ const styles = StyleSheet.create({
     margin: 0,
     backgroundColor: 'transparent',
   },
+
   checkIcons: {
     width: 15,
     height: 15,
@@ -1572,7 +1632,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bookmarkContainer: {
-    borderRadius: 100,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: 'rgba(0, 17, 2, 0.16)',
     width: 35,
@@ -1591,7 +1651,7 @@ const styles = StyleSheet.create({
   },
   bookmarkIcon: {
     width: 14,
-    height: 17,
+    height: 15.5,
   },
   dotsIcon: {
     width: 3.27,
@@ -1915,6 +1975,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     margin: 0,
   },
+
   menuContainer: {
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
@@ -2148,7 +2209,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   urlContainer: {
-    borderRadius: 100,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: 'rgba(0, 17, 2, 0.16)',
     width: 35,

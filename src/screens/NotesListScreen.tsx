@@ -30,6 +30,7 @@ import {
   ProcessingNote,
   setNotes,
   setTotalNotes,
+  removeProcessingNote,
 } from '../store/slices/notesSlice';
 import {removeLocalNote} from '../store/slices/localNotesSlice';
 import {checkAuthStatus, supabase} from '../lib/supabase';
@@ -366,6 +367,55 @@ export default function NotesListScreen() {
     ]);
   };
 
+  const deleteProcessingNote = (noteId: string) => {
+    Alert.alert(
+      'Delete Processing Note',
+      'Are you sure you want to delete this processing note?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            try {
+              // Track deletion attempt
+              Sentry.addBreadcrumb({
+                category: 'notes',
+                message: 'Processing note deletion initiated',
+                level: 'info',
+                data: {noteId},
+              });
+
+              dispatch(removeProcessingNote(noteId));
+
+              // Track successful deletion
+              Sentry.addBreadcrumb({
+                category: 'notes',
+                message: 'Processing note deleted successfully',
+                level: 'info',
+                data: {noteId},
+              });
+            } catch (error) {
+              console.error('Error deleting processing note:', error);
+              Sentry.captureException(error, {
+                tags: {
+                  component: 'notes-list',
+                  action: 'delete-processing-note',
+                },
+                extra: {
+                  noteId,
+                },
+              });
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const renderItem = ({
     item,
     isLocalNote = false,
@@ -425,7 +475,7 @@ export default function NotesListScreen() {
             navigation.navigate('Processing', {processingNoteId: item.id});
           }}
           onShare={() => {}} // No share for processing notes
-          onDelete={() => {}} // No delete for processing notes
+          onDelete={() => deleteProcessingNote(item.id)}
           disableSwipe={true}
         />
       );
@@ -570,9 +620,9 @@ export default function NotesListScreen() {
       const showPaywallIfNeeded = async () => {
         try {
           if (!isSubscribed) {
-            trackEvent('subscription_viewed', {
-              user_id: user?.id,
-            });
+            // trackEvent('subscription_viewed', {
+            //   user_id: user?.id,
+            // });
             await Superwall.shared.register({
               placement: 'WelcomeScreen',
             });
@@ -868,11 +918,11 @@ export default function NotesListScreen() {
           </View>
           {shouldShowSearchUI && (
             <View style={styles.tabViewContainer}>
-              <Text style={styles.welcomeText}>
+              {/* <Text style={styles.welcomeText}>
                 {activeView === 'all'
                   ? t('welcome')
                   : t('Collection - Bold Notes')}
-              </Text>
+              </Text> */}
               <View style={styles.viewSelector}>
                 <TouchableOpacity
                   style={[
@@ -1038,7 +1088,7 @@ export default function NotesListScreen() {
             onShareAsText={shareAsText}
             onShareAudio={shareAudio}
             onDownloadAudio={downloadAudio}
-            onShareURL={shareURL}
+            onShareURL={() => shareURL()}
           />
           <SortModal
             isModalVisible={isSortModalVisible}
