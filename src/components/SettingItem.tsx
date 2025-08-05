@@ -25,6 +25,7 @@ interface SettingItemProps {
   disabled?: boolean;
   icon?: any;
   iconStyle?: object;
+  valueStyle?: object;
 }
 
 const SettingItem = ({
@@ -39,6 +40,7 @@ const SettingItem = ({
   disabled,
   icon,
   iconStyle,
+  valueStyle,
 }: SettingItemProps) => {
   return (
     <TouchableOpacity
@@ -61,7 +63,9 @@ const SettingItem = ({
         rightContent
       ) : (
         <View style={styles.settingItemRight}>
-          {value && <Text style={styles.settingValue}>{value}</Text>}
+          {value && (
+            <Text style={[styles.settingValue, valueStyle]}>{value}</Text>
+          )}
           <Image source={ChevronRightIcon} style={styles.chevronRightIcon} />
         </View>
       )}
@@ -111,6 +115,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#263556',
     marginRight: 8,
+    textAlign: 'right',
   },
   chevronRightIcon: {
     tintColor: '#6C6C6C',

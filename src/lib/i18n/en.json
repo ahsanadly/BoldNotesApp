@@ -162,5 +162,9 @@
   "add_names_topics_specific_terms_or_acronyms_and_bold_notes_will_listen_for_them": "Add names, topics, specific terms, or acronyms and Bold Notes will listen for them",
   "enter_custom_vocabulary_comma_separated": "Enter custom vocabulary (comma separated)",
   "custom_vocabulary_updated_successfully": "Custom vocabulary updated successfully",
-  "failed_to_update_custom_vocabulary_please_try_again": "Failed to update custom vocabulary. Please try again."
+  "failed_to_update_custom_vocabulary_please_try_again": "Failed to update custom vocabulary. Please try again.",
+  "default_meeting_description": "Default Meeting Description",
+  "default_meeting_description_description": "Set a default meeting description that will be used for all recordings unless overridden during recording.",
+  "default_meeting_description_updated_successfully": "Default meeting description updated successfully",
+  "failed_to_update_default_meeting_description_please_try_again": "Failed to update default meeting description. Please try again."
 }

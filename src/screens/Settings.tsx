@@ -40,6 +40,7 @@ import {
   setShowAppLogo,
   setGenerateShareUrls,
   setCustomVocabulary,
+  setDefaultMeetingDescription,
 } from '../store/slices/settingsSlice';
 import * as Sentry from '@sentry/react-native';
 import {languages} from '../lib/i18n';
@@ -76,8 +77,13 @@ const Settings = () => {
   const [newName, setNewName] = useState(name || '');
   const [isUpdatingName, setIsUpdatingName] = useState(false);
   const posthog = usePostHog();
-  const {language, notesLanguage, generateShareUrls, customVocabulary} =
-    useSelector((state: RootState) => state.settings);
+  const {
+    language,
+    notesLanguage,
+    generateShareUrls,
+    customVocabulary,
+    defaultMeetingDescription,
+  } = useSelector((state: RootState) => state.settings);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const [isNotesLanguageModalVisible, setIsNotesLanguageModalVisible] =
     useState(false);
@@ -95,6 +101,16 @@ const Settings = () => {
   );
   const [isUpdatingCustomVocabulary, setIsUpdatingCustomVocabulary] =
     useState(false);
+  const [
+    isDefaultMeetingDescriptionModalVisible,
+    setIsDefaultMeetingDescriptionModalVisible,
+  ] = useState(false);
+  const [defaultMeetingDescriptionText, setDefaultMeetingDescriptionText] =
+    useState(defaultMeetingDescription || '');
+  const [
+    isUpdatingDefaultMeetingDescription,
+    setIsUpdatingDefaultMeetingDescription,
+  ] = useState(false);
 
   const handleLogout = () => {
     Alert.alert(
@@ -241,6 +257,49 @@ const Settings = () => {
       );
     } finally {
       setIsUpdatingCustomVocabulary(false);
+    }
+  };
+
+  const handleUpdateDefaultMeetingDescription = async () => {
+    setIsUpdatingDefaultMeetingDescription(true);
+    try {
+      // Track default meeting description update attempt
+      Sentry.addBreadcrumb({
+        category: 'settings',
+        message: 'Default meeting description update initiated',
+        level: 'info',
+        data: {
+          oldDescription: defaultMeetingDescription,
+          newDescription: defaultMeetingDescriptionText,
+        },
+      });
+
+      dispatch(setDefaultMeetingDescription(defaultMeetingDescriptionText));
+      setIsDefaultMeetingDescriptionModalVisible(false);
+      setSuccessMessage(t('default_meeting_description_updated_successfully'));
+      posthog.capture('default_meeting_description_updated');
+      setIsSuccessModalVisible(true);
+      setTimeout(() => {
+        setIsSuccessModalVisible(false);
+      }, 3000);
+    } catch (error) {
+      console.error('Error updating default meeting description:', error);
+      Sentry.captureException(error, {
+        tags: {
+          component: 'settings',
+          action: 'update-default-meeting-description',
+        },
+        extra: {
+          oldDescription: defaultMeetingDescription,
+          newDescription: defaultMeetingDescriptionText,
+        },
+      });
+      Alert.alert(
+        t('error'),
+        t('failed_to_update_default_meeting_description_please_try_again'),
+      );
+    } finally {
+      setIsUpdatingDefaultMeetingDescription(false);
     }
   };
 
@@ -569,6 +628,25 @@ const Settings = () => {
                 setIsCustomVocabularyModalVisible(true);
               }}
             />
+            <View style={styles.divider} />
+
+            <SettingItem
+              iconName="microphone-settings"
+              label="Recording Info"
+              iconColor="#7E8180"
+              value={
+                defaultMeetingDescription
+                  ? defaultMeetingDescription.split(' ').slice(0, 2).join(' ') +
+                    '...'
+                  : 'Not set'
+              }
+              onPress={() => {
+                setDefaultMeetingDescriptionText(
+                  defaultMeetingDescription || '',
+                );
+                setIsDefaultMeetingDescriptionModalVisible(true);
+              }}
+            />
             {/* <View style={styles.divider} />
 
             <SettingItem
@@ -854,6 +932,74 @@ const Settings = () => {
                   onPress={handleUpdateCustomVocabulary}
                   disabled={isUpdatingCustomVocabulary}>
                   {isUpdatingCustomVocabulary ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <Text style={styles.saveChangesText}>
+                      {t('save_changes')}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Default Meeting Description Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={isDefaultMeetingDescriptionModalVisible}
+        onRequestClose={() =>
+          setIsDefaultMeetingDescriptionModalVisible(false)
+        }>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{flex: 1}}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <View style={styles.swipeToCloseButton} />
+              </View>
+              <View style={styles.modalHeaderContainer}>
+                <View />
+                <Text style={styles.modalTitle}>
+                  {t('default_meeting_description')}
+                </Text>
+                <TouchableOpacity
+                  onPress={() =>
+                    setIsDefaultMeetingDescriptionModalVisible(false)
+                  }
+                  style={styles.closeButton}>
+                  <Icon name="close" size={24} color="#000" />
+                </TouchableOpacity>
+                <View />
+              </View>
+              <View style={styles.modalBody}>
+                <Text style={styles.modalLabel}>
+                  {t('default_meeting_description_description')}
+                </Text>
+                <View style={styles.modalInputContainer}>
+                  <TextInput
+                    style={styles.customVocabularyInput}
+                    value={defaultMeetingDescriptionText}
+                    onChangeText={setDefaultMeetingDescriptionText}
+                    placeholder="e.g., Weekly team standup, Client presentation, Interview..."
+                    autoCapitalize="sentences"
+                    multiline={true}
+                    numberOfLines={4}
+                    textAlignVertical="top"
+                  />
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.saveChangesButton,
+                    isUpdatingDefaultMeetingDescription &&
+                      styles.saveChangesButtonDisabled,
+                  ]}
+                  onPress={handleUpdateDefaultMeetingDescription}
+                  disabled={isUpdatingDefaultMeetingDescription}>
+                  {isUpdatingDefaultMeetingDescription ? (
                     <ActivityIndicator color="#FFFFFF" size="small" />
                   ) : (
                     <Text style={styles.saveChangesText}>

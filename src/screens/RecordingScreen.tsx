@@ -101,6 +101,11 @@ export default function RecordingScreen(props: any) {
   // Add meeting description state
   const [meetingDescription, setMeetingDescription] = useState('');
 
+  // Get default meeting description from settings
+  const defaultMeetingDescription = useSelector(
+    (state: RootState) => state.settings.defaultMeetingDescription,
+  );
+
   const {email, name} = useSelector((state: RootState) => state.auth.user);
   const [paused, setPaused] = useState(false);
   const [isAppInBackground, setIsAppInBackground] = useState(false);
@@ -340,7 +345,7 @@ export default function RecordingScreen(props: any) {
           processingNoteId: processingNoteId,
           generateShareUrls,
           customVocabulary,
-          meetingDescription, // Add meeting description
+          meetingDescription: meetingDescription || defaultMeetingDescription, // Use local description or fallback to global default
         });
 
         if (processingResult.success) {
@@ -887,7 +892,9 @@ export default function RecordingScreen(props: any) {
             <RecordingSettingsBar
               currentLanguage={recordingLanguage}
               onLanguageChange={handleRecordingLanguageChange}
-              meetingDescription={meetingDescription}
+              meetingDescription={
+                meetingDescription || defaultMeetingDescription
+              }
               onMeetingDescriptionChange={handleMeetingDescriptionChange}
             />
           )}

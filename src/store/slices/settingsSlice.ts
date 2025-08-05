@@ -7,6 +7,7 @@ interface SettingsState {
   appInstalled: boolean;
   generateShareUrls: boolean;
   customVocabulary: string;
+  defaultMeetingDescription: string;
 }
 
 const initialState: SettingsState = {
@@ -16,6 +17,7 @@ const initialState: SettingsState = {
   appInstalled: false,
   generateShareUrls: true,
   customVocabulary: '',
+  defaultMeetingDescription: '',
 };
 
 const settingsSlice = createSlice({
@@ -40,6 +42,9 @@ const settingsSlice = createSlice({
     setCustomVocabulary: (state, action: PayloadAction<string>) => {
       state.customVocabulary = action.payload;
     },
+    setDefaultMeetingDescription: (state, action: PayloadAction<string>) => {
+      state.defaultMeetingDescription = action.payload;
+    },
     resetSettings: () => initialState,
   },
 });
@@ -51,6 +56,7 @@ export const {
   setAppInstalled,
   setGenerateShareUrls,
   setCustomVocabulary,
+  setDefaultMeetingDescription,
   resetSettings,
 } = settingsSlice.actions;
 export default settingsSlice.reducer;
