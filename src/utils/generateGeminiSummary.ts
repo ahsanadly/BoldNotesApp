@@ -18,9 +18,13 @@ const stripMarkdown = (text: string): string => {
     .trim();
 };
 
-const buildPrompt = (transcript: string, languageCode: string, customVocabulary?: string) => {
+const buildPrompt = (transcript: string, languageCode: string, customVocabulary?: string, meetingDescription?: string) => {
   const customVocabularyInstruction = customVocabulary && customVocabulary.trim() 
-    ? `\n\nCUSTOM VOCABULARY TO FOCUS ON: ${customVocabulary.trim()}\nPlease pay special attention to these terms, names, or acronyms when generating the summary.`
+    ? `\n\nCUSTOM VOCABULARY TO LISTEN FOR: ${customVocabulary.trim()}\nPlease pay special attention to these terms, names, or acronyms ONLY if they actually appear in the transcript. Do not include them in the summary if they are not mentioned in the meeting.`
+    : '';
+
+  const meetingDescriptionInstruction = meetingDescription && meetingDescription.trim()
+    ? `\n\nMEETING CONTEXT: ${meetingDescription.trim()}\nUse this context to better understand the meeting type and improve the accuracy of your summary.`
     : '';
 
   return `
@@ -49,7 +53,7 @@ const buildPrompt = (transcript: string, languageCode: string, customVocabulary?
     Format everything in clean **markdown**, using:
     - Bullet points for clarity
     - **Bold** key terms, names, decisions, and action points
-    - No quotes, no repetition of the title${customVocabularyInstruction}
+    - No quotes, no repetition of the title${customVocabularyInstruction}${meetingDescriptionInstruction}
 
     Transcript:
     ${transcript}
@@ -60,11 +64,13 @@ export const generateSummary = async (
   transcript: string,
   targetLanguage: string = 'en-US',
   customVocabulary?: string,
+  meetingDescription?: string,
 ) => {
   const prompt = buildPrompt(
     transcript,
     targetLanguage === 'Auto Detect' ? 'en-US' : targetLanguage,
     customVocabulary,
+    meetingDescription,
   );
 
   try {

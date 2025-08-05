@@ -14,6 +14,7 @@ import {
   NativeEventEmitter,
   NativeModules,
   AppState,
+  Keyboard,
 } from 'react-native';
 import AudioRecorderPlayer, {
   AudioSet,
@@ -96,6 +97,9 @@ export default function RecordingScreen(props: any) {
   );
   const [recordingLanguage, setRecordingLanguage] =
     useState(initialNotesLanguage);
+
+  // Add meeting description state
+  const [meetingDescription, setMeetingDescription] = useState('');
 
   const {email, name} = useSelector((state: RootState) => state.auth.user);
   const [paused, setPaused] = useState(false);
@@ -336,6 +340,7 @@ export default function RecordingScreen(props: any) {
           processingNoteId: processingNoteId,
           generateShareUrls,
           customVocabulary,
+          meetingDescription, // Add meeting description
         });
 
         if (processingResult.success) {
@@ -491,6 +496,9 @@ export default function RecordingScreen(props: any) {
   }, [isLiveActivityEnabled]);
 
   const handleCancel = async () => {
+    // Dismiss keyboard if open
+    Keyboard.dismiss();
+
     posthog.capture('recording_cancel_pressed', {
       duration: totalSeconds,
     });
@@ -745,6 +753,11 @@ export default function RecordingScreen(props: any) {
     setRecordingLanguage(newLanguage);
   };
 
+  // Handle meeting description change
+  const handleMeetingDescriptionChange = (description: string) => {
+    setMeetingDescription(description);
+  };
+
   return (
     <>
       {isProcessing ? (
@@ -815,6 +828,11 @@ export default function RecordingScreen(props: any) {
             backButtonStyle={styles.headerBackButton}
             middleContent={<LogoHeader showLogo={showAppLogo} />}
           />
+          <TouchableOpacity
+            style={styles.keyboardDismissArea}
+            activeOpacity={1}
+            onPress={() => Keyboard.dismiss()}
+          />
           <View style={styles.timerContainer}>
             <Text style={styles.timerText} numberOfLines={1}>
               {formatTime()}
@@ -869,6 +887,8 @@ export default function RecordingScreen(props: any) {
             <RecordingSettingsBar
               currentLanguage={recordingLanguage}
               onLanguageChange={handleRecordingLanguageChange}
+              meetingDescription={meetingDescription}
+              onMeetingDescriptionChange={handleMeetingDescriptionChange}
             />
           )}
         </View>
@@ -1242,5 +1262,13 @@ const styles = StyleSheet.create({
     color: '#FFF',
     fontSize: 16,
     fontFamily: FONTS.MANROPE.MEDIUM,
+  },
+  keyboardDismissArea: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: -1,
   },
 });
