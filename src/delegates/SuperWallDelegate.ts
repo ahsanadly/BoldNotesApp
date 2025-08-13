@@ -10,6 +10,7 @@ import { SuperwallEventInfo } from '@superwall/react-native-superwall/lib/typesc
 import PostHog from 'posthog-react-native';
 import { POSTHOG_API_KEY, POSTHOG_HOST } from '../constants/API_KEYS';
 import appsFlyer from 'react-native-appsflyer';
+import { identifyUserSuperWall } from '../lib/supabase';
 
 export const posthog = new PostHog(POSTHOG_API_KEY, {
   host: POSTHOG_HOST,
@@ -69,10 +70,10 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
 
     const user = store.getState().auth.user;
     if (event.event.type === 'subscriptionStart') {
-      // console.log(
-      //   '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event.event:',
-      //   event.event,
-      // );
+      console.log(
+        '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event.event:',
+        event.event,
+      );
       if (!user?.id) {
         // console.warn('Cannot track subscription_start: No user ID available');
         return;
@@ -94,9 +95,10 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
         currency: currency || 'USD',
         currency_symbol: currencySymbol || '$',
       };
+      identifyUserSuperWall(store.getState().auth.user.id, user.email);
       posthog.identify(user.id);
-      identifyUserPackage(store.getState().auth.user.id, subscriptiondata);
       posthog.capture('subscription_purchased', subscriptiondata);
+      identifyUserPackage(store.getState().auth.user.id, subscriptiondata);
       appsFlyer.logEvent('af_purchase', {
         af_revenue: subscriptiondata.price,
         af_currency: currency,

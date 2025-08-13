@@ -54,6 +54,7 @@ import SaveSmallIcon from '../assets/Icons/SaveSmall.png';
 import {requestReview} from '../native/StoreReviewModule';
 import {formatMarkdownHeadings} from '../lib/markdown.helper';
 import {generateSummary} from '../utils/generateGeminiSummary';
+import {reSummarizeNote} from '../utils/resyncNote';
 import DotsIcon from '../assets/Icons/Menu.png';
 import URLIcon from '../assets/Icons/URL.png';
 import {SAMPLE_NOTE} from '../constants/sampleNote';
@@ -79,6 +80,12 @@ const TabContent = ({
   setShowReviewModal,
   setShowAddToFolderAlert,
   isSampleNote,
+  onReSummarize,
+  notesLanguage,
+  customVocabulary,
+  defaultMeetingDescription,
+  setShowReSummarizeModal,
+  isReSummarizing,
 }: {
   activeTab: string;
   currentNote: Note;
@@ -92,15 +99,18 @@ const TabContent = ({
   setShowReviewModal: (showReviewModal: boolean) => void;
   setShowAddToFolderAlert: (showAddToFolderAlert: boolean) => void;
   isSampleNote: boolean;
+  onReSummarize: () => void;
+  notesLanguage: string;
+  customVocabulary: string;
+  defaultMeetingDescription: string;
+  setShowReSummarizeModal: (showReSummarizeModal: boolean) => void;
+  isReSummarizing: boolean;
 }) => {
   const {t} = useTranslation();
   const user = useSelector((state: RootState) => state.auth.user);
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
   const [isRegeneratingSummary, setIsRegeneratingSummary] = useState(false);
 
-  const notesLanguage = useSelector(
-    (state: RootState) => state.settings.notesLanguage,
-  );
   const dispatch = useDispatch();
   const notes = useSelector((state: RootState) => state.notes.notes);
 
@@ -430,85 +440,114 @@ const TabContent = ({
         );
       }
       return currentNote.summary ? (
-        <ScrollView
-          style={styles.scrollView}
-          nestedScrollEnabled={true}
-          scrollEnabled={true}
-          showsVerticalScrollIndicator={false}
-          bounces={true}>
-          <Markdown style={markdownStyles}>
-            {formatMarkdownHeadings(currentNote.summary)}
-          </Markdown>
-          {currentNote.summary !== 'Error' && (
-            <View style={styles.feedbackContainer}>
-              <Text style={styles.feedbackPrompt}>How did we do?</Text>
-              <View style={styles.feedbackButtons}>
-                <TouchableOpacity
-                  style={[styles.feedbackButton, {borderColor: '#FF3B30'}]}
-                  onPress={() => setShowFeedbackModal(true)}>
-                  <MaterialIcon name="thumb-down" size={28} color="#FF3B30" />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[
-                    styles.feedbackButton,
-                    {borderColor: '#4CD964', marginLeft: 12},
-                    isSavingFeedback && styles.feedbackButtonDisabled,
-                  ]}
-                  onPress={async () => {
-                    if (isSavingFeedback) return;
-                    setIsSavingFeedback(true);
-                    try {
-                      // Check if user has already given satisfied feedback
-                      const hasSatisfiedFeedback =
-                        await hasGivenSatisfiedFeedback(user?.id);
+        <View style={styles.summaryContainer}>
+          <ScrollView
+            style={styles.scrollView}
+            nestedScrollEnabled={true}
+            scrollEnabled={true}
+            showsVerticalScrollIndicator={false}
+            bounces={true}>
+            <Markdown style={markdownStyles}>
+              {formatMarkdownHeadings(currentNote.summary)}
+            </Markdown>
+            {currentNote.summary !== 'Error' && (
+              <View style={styles.feedbackContainer}>
+                <Text style={styles.feedbackPrompt}>How did we do?</Text>
+                <View style={styles.feedbackButtons}>
+                  <TouchableOpacity
+                    style={[styles.feedbackButton, {borderColor: '#FF3B30'}]}
+                    onPress={() => setShowFeedbackModal(true)}>
+                    <MaterialIcon name="thumb-down" size={28} color="#FF3B30" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.feedbackButton,
+                      {borderColor: '#4CD964', marginLeft: 12},
+                      isSavingFeedback && styles.feedbackButtonDisabled,
+                    ]}
+                    onPress={async () => {
+                      if (isSavingFeedback) return;
+                      setIsSavingFeedback(true);
+                      try {
+                        // Check if user has already given satisfied feedback
+                        const hasSatisfiedFeedback =
+                          await hasGivenSatisfiedFeedback(user?.id);
 
-                      // Record positive feedback
-                      const {error} = await supabase.from('feedback').insert({
-                        user_id: user?.id,
-                        note_id: currentNote?.id,
-                        feedback_text: 'Satisfied',
-                      });
-
-                      if (error) throw error;
-
-                      // Only show review modal if user hasn't given satisfied feedback before
-                      if (!hasSatisfiedFeedback) {
-                        setShowReviewModal(true);
-                      } else {
-                        Toast.show({
-                          type: 'success',
-                          text1: 'Thank you for your feedback!',
-                          position: 'bottom',
-                          visibilityTime: 3500,
+                        // Record positive feedback
+                        const {error} = await supabase.from('feedback').insert({
+                          user_id: user?.id,
+                          note_id: currentNote?.id,
+                          feedback_text: 'Satisfied',
                         });
+
+                        if (error) throw error;
+
+                        // Only show review modal if user hasn't given satisfied feedback before
+                        if (!hasSatisfiedFeedback) {
+                          setShowReviewModal(true);
+                        } else {
+                          Toast.show({
+                            type: 'success',
+                            text1: 'Thank you for your feedback!',
+                            position: 'bottom',
+                            visibilityTime: 3500,
+                          });
+                        }
+                      } catch (error) {
+                        console.error('Error recording feedback:', error);
+                        Sentry.captureException(error, {
+                          tags: {
+                            component: 'note-view',
+                            action: 'record-positive-feedback',
+                          },
+                          extra: {
+                            noteId: currentNote?.id,
+                          },
+                        });
+                        // Don't show review modal on error
+                      } finally {
+                        setIsSavingFeedback(false);
                       }
-                    } catch (error) {
-                      console.error('Error recording feedback:', error);
-                      Sentry.captureException(error, {
-                        tags: {
-                          component: 'note-view',
-                          action: 'record-positive-feedback',
-                        },
-                        extra: {
-                          noteId: currentNote?.id,
-                        },
-                      });
-                      // Don't show review modal on error
-                    } finally {
-                      setIsSavingFeedback(false);
-                    }
-                  }}
-                  disabled={isSavingFeedback}>
-                  {isSavingFeedback ? (
-                    <ActivityIndicator size="small" color="#4CD964" />
-                  ) : (
-                    <MaterialIcon name="thumb-up" size={28} color="#4CD964" />
-                  )}
-                </TouchableOpacity>
+                    }}
+                    disabled={isSavingFeedback}>
+                    {isSavingFeedback ? (
+                      <ActivityIndicator size="small" color="#4CD964" />
+                    ) : (
+                      <MaterialIcon name="thumb-up" size={28} color="#4CD964" />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+            {!isSampleNote &&
+              currentNote.summary !== 'Error' &&
+              ((currentNote.transcript && currentNote.transcript.length > 0) ||
+                currentNote.text) && (
+                <View style={styles.reSummarizeContainer}>
+                  <TouchableOpacity
+                    style={styles.reSummarizeButton}
+                    onPress={() => setShowReSummarizeModal(true)}>
+                    <MaterialIcon name="refresh" size={20} color="#FFFFFF" />
+                    <Text style={styles.reSummarizeButtonText}>
+                      Re-summarize with current settings
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+          </ScrollView>
+
+          {/* Loading overlay when re-summarizing */}
+          {isReSummarizing && (
+            <View style={styles.summaryLoadingOverlay}>
+              <View style={styles.summaryLoadingContainer}>
+                <ActivityIndicator size="large" color={theme.colors.primary} />
+                <Text style={styles.summaryLoadingText}>
+                  Re-summarizing with current settings...
+                </Text>
               </View>
             </View>
           )}
-        </ScrollView>
+        </View>
       ) : (
         <Text style={styles.emptyMessage}>{t('no_summary_available')}</Text>
       );
@@ -600,6 +639,15 @@ export default function NoteViewScreen() {
   const route = useRoute<NoteViewScreenRouteProp>();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const notes = useSelector((state: RootState) => state.notes.notes);
+  const notesLanguage = useSelector(
+    (state: RootState) => state.settings.notesLanguage,
+  );
+  const customVocabulary = useSelector(
+    (state: RootState) => state.settings.customVocabulary,
+  );
+  const defaultMeetingDescription = useSelector(
+    (state: RootState) => state.settings.defaultMeetingDescription,
+  );
   // If the noteId is the sample note, use the sample note directly
   const isSampleNote = route.params.noteId === SAMPLE_NOTE.id;
   const currentNote = isSampleNote
@@ -656,6 +704,8 @@ export default function NoteViewScreen() {
   const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
   const [messageAlert, setMessageAlert] = useState('');
   const [messageAlertVisible, setMessageAlertVisible] = useState(false);
+  const [showReSummarizeModal, setShowReSummarizeModal] = useState(false);
+  const [isReSummarizing, setIsReSummarizing] = useState(false);
 
   useEffect(() => {
     // Track note view
@@ -1117,6 +1167,50 @@ export default function NoteViewScreen() {
     }
   };
 
+  const handleReSummarize = async () => {
+    if (!currentNote?.id) return;
+
+    setIsReSummarizing(true);
+    setShowReSummarizeModal(false);
+
+    // Show feedback that re-summarization is in progress
+    setMessageAlert('Re-summarizing your note with current settings...');
+    setMessageAlertVisible(true);
+
+    const result = await reSummarizeNote(
+      currentNote,
+      notesLanguage,
+      customVocabulary,
+      defaultMeetingDescription,
+      supabase,
+      dispatch,
+      setNotes,
+      notes,
+    );
+
+    // Hide the progress message
+    setMessageAlertVisible(false);
+    setMessageAlert('');
+
+    if (result.success) {
+      setMessageAlert('Note re-summarized successfully with current settings');
+      setMessageAlertVisible(true);
+      setTimeout(() => {
+        setMessageAlertVisible(false);
+        setMessageAlert('');
+      }, 3000);
+    } else {
+      setMessageAlert('Failed to re-summarize note. Please try again.');
+      setMessageAlertVisible(true);
+      setTimeout(() => {
+        setMessageAlertVisible(false);
+        setMessageAlert('');
+      }, 3000);
+    }
+
+    setIsReSummarizing(false);
+  };
+
   return (
     <KeyboardAvoidingView
       style={{flex: 1}}
@@ -1298,6 +1392,12 @@ export default function NoteViewScreen() {
             setShowReviewModal={setShowReviewModal}
             setShowAddToFolderAlert={() => {}}
             isSampleNote={isSampleNote}
+            onReSummarize={handleReSummarize}
+            notesLanguage={notesLanguage}
+            customVocabulary={customVocabulary}
+            defaultMeetingDescription={defaultMeetingDescription}
+            setShowReSummarizeModal={setShowReSummarizeModal}
+            isReSummarizing={isReSummarizing}
           />
         </View>
 
@@ -1583,6 +1683,65 @@ export default function NoteViewScreen() {
                   <Text style={[styles.reviewButtonText, styles.yesButtonText]}>
                     Yes
                   </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Re-summarize Confirmation Modal */}
+        <Modal
+          isVisible={showReSummarizeModal}
+          onBackdropPress={() => {
+            setShowReSummarizeModal(false);
+          }}
+          style={styles.feedbackModal}
+          backdropOpacity={0.3}
+          avoidKeyboard={true}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <View style={styles.swipeToCloseButton} />
+              <MaterialIcon
+                name="refresh"
+                size={48}
+                color={theme.colors.primary}
+                style={styles.reSummarizeModalIcon}
+              />
+            </View>
+            <View style={styles.modalBody}>
+              <Text style={styles.modalTitle}>
+                Re-summarize with current settings?
+              </Text>
+              <Text style={styles.reSummarizeModalMessage}>
+                Re-summarizing your note is a great way to apply your updated
+                settings. You may have changed language preferences, custom
+                vocabulary, or meeting descriptions since this note was
+                originally created.
+              </Text>
+              <View style={styles.reviewButtons}>
+                <TouchableOpacity
+                  style={[styles.reviewButton, styles.noButton]}
+                  onPress={() => {
+                    setShowReSummarizeModal(false);
+                  }}>
+                  <Text style={styles.reviewButtonText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.reviewButton,
+                    styles.yesButton,
+                    isReSummarizing && styles.reviewButtonDisabled,
+                  ]}
+                  onPress={handleReSummarize}
+                  disabled={isReSummarizing}>
+                  {isReSummarizing ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text
+                      style={[styles.reviewButtonText, styles.yesButtonText]}>
+                      Re-summarize
+                    </Text>
+                  )}
                 </TouchableOpacity>
               </View>
             </View>
@@ -2220,6 +2379,77 @@ const styles = StyleSheet.create({
   urlIcon: {
     width: 16,
     height: 16,
+  },
+  reSummarizeContainer: {
+    marginTop: 16,
+    marginBottom: 10,
+  },
+  reSummarizeButton: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: 1000,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.16)',
+  },
+  reSummarizeButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    marginLeft: 8,
+  },
+  reSummarizeModalIcon: {
+    marginBottom: 16,
+  },
+  reSummarizeModalMessage: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#666',
+    marginBottom: 24,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  reviewButtonDisabled: {
+    opacity: 0.7,
+  },
+  summaryContainer: {
+    flex: 1,
+    position: 'relative',
+  },
+  summaryLoadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1000,
+  },
+  summaryLoadingContainer: {
+    backgroundColor: '#fff',
+    padding: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  summaryLoadingText: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    color: '#333',
+    marginTop: 12,
+    textAlign: 'center',
   },
 });
 

@@ -91,7 +91,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 85
-        versionName "1.7.62"
+        versionName "1.7.63"
         manifestPlaceholders = [
             appAuthRedirectScheme: "boldnotes"
         ]

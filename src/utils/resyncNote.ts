@@ -266,3 +266,88 @@ export async function handleResyncNote({
     setResyncingNoteId(null);
   }
 }
+
+export const reSummarizeNote = async (
+  note: any,
+  notesLanguage: string,
+  customVocabulary: string,
+  defaultMeetingDescription: string,
+  supabase: any,
+  dispatch: any,
+  setNotes: any,
+  notes: any[],
+) => {
+  try {
+    // Get transcript text from current note
+    let transcriptText = '';
+
+    if (note.transcript && note.transcript.length > 0) {
+      // Use structured transcript
+      transcriptText = note.transcript
+        .map(
+          (seg: any) => `${seg.speaker ? seg.speaker + ': ' : ''}${seg.text}`,
+        )
+        .join('\n');
+    } else if (note.text) {
+      // Use plain text transcript
+      transcriptText = note.text;
+    } else {
+      throw new Error('No transcript available for re-summarization');
+    }
+
+    // Generate new summary with current settings
+    const summaryResult = await generateSummary(
+      transcriptText,
+      notesLanguage,
+      customVocabulary,
+      defaultMeetingDescription,
+    );
+
+    if (summaryResult.markdown === 'Error') {
+      throw new Error('Failed to generate summary');
+    }
+
+    // Update the note in Supabase
+    const {error: updateError} = await supabase
+      .from('notes')
+      .update({
+        summary: summaryResult.markdown,
+        title: summaryResult.heading || note.title,
+      })
+      .eq('id', note.id);
+
+    if (updateError) throw updateError;
+
+    // Update local state
+    const updatedNote = {
+      ...note,
+      summary: summaryResult.markdown,
+      title: summaryResult.heading || note.title,
+    };
+
+    // Update notes in Redux store
+    const updatedNotes = notes.map(n => (n.id === note.id ? updatedNote : n));
+    dispatch(setNotes(updatedNotes));
+
+    return {
+      success: true,
+      updatedNote,
+    };
+  } catch (error) {
+    console.error('Error re-summarizing note:', error);
+    Sentry.captureException(error, {
+      tags: {
+        component: 'resync-note',
+        action: 're-summarize-note',
+      },
+      extra: {
+        noteId: note.id,
+      },
+    });
+
+    return {
+      success: false,
+      error: error.message || 'Failed to re-summarize note',
+    };
+  }
+};

@@ -50,10 +50,13 @@ const buildPrompt = (transcript: string, languageCode: string, customVocabulary?
     NEXT STEPS:
     - [What's coming next — PR reviews, tests, deployments, follow-ups]
 
+    IMPORTANT: Start directly with the TITLE section. Do not include any introductory text, greetings, or explanatory sentences before the TITLE. Begin immediately with "TITLE:" followed by the title.
+
     Format everything in clean **markdown**, using:
     - Bullet points for clarity
     - **Bold** key terms, names, decisions, and action points
-    - No quotes, no repetition of the title${customVocabularyInstruction}${meetingDescriptionInstruction}
+    - No quotes, no repetition of the title
+    - No introductory text or greetings${customVocabularyInstruction}${meetingDescriptionInstruction}
 
     Transcript:
     ${transcript}

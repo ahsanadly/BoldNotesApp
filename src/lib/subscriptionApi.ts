@@ -54,7 +54,11 @@ export const fetchSubscriptionStatus = async (
         updated_at: new Date().toISOString(),
       };
     }
-
+    // return {
+    //   is_pro: false,
+    //   email: email,
+    //   updated_at: new Date().toISOString(),
+    // };
     return data as SubscriptionResponse;
   } catch (error) {
          const errorMessage = error instanceof Error ? error.message : 'Unknown error';

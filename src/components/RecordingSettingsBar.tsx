@@ -23,7 +23,7 @@ import ArrowUpdown from '../assets/Icons/up-down.png';
 import transcriptionIcon from '../assets/Settings/transcription.png';
 import logoIcon from '../assets/Settings/logo.png';
 import {theme} from '../constants/THEME';
-import CloseIcon from '../assets/Icons/Close.png';
+import MaterialIcon from 'react-native-vector-icons/MaterialIcons';
 
 interface RecordingSettingsBarProps {
   currentLanguage: string;
@@ -107,7 +107,11 @@ const RecordingSettingsBar = ({
                 setExpanded(false);
                 Keyboard.dismiss();
               }}>
-              <Image source={CloseIcon} style={styles.closeIcon} />
+              <MaterialIcon
+                name="keyboard-arrow-down"
+                size={28}
+                color="#263556"
+              />
             </TouchableOpacity>
           </View>
 
@@ -294,9 +298,8 @@ const styles = StyleSheet.create({
     height: 12.33,
   },
   closeIcon: {
-    width: 20,
-    height: 20,
     tintColor: '#263556',
+    transform: [{rotate: '270deg'}],
   },
 });
 

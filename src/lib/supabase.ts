@@ -137,7 +137,7 @@ export async function sendNoteEmailWithLoops(
   }
 }
 
-const identifyUserSuperWall = async (userId: string, email: string) => {
+export const identifyUserSuperWall = async (userId: string, email: string) => {
   await Superwall.shared.setUserAttributes({
     userId,
     email: email,
