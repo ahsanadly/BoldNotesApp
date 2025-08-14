@@ -21,7 +21,7 @@ import SignupScreen from './src/screens/SignUp';
 import ForgotPasswordScreen from './src/screens/ForgotPassword';
 import {supabase} from './src/lib/supabase';
 import {useDispatch} from 'react-redux';
-import {logout} from './src/store/slices/authSlice';
+import {logout, setUser} from './src/store/slices/authSlice';
 import BootSplash from 'react-native-bootsplash';
 import Settings from './src/screens/Settings';
 import Superwall, {
@@ -138,7 +138,11 @@ function AuthStack() {
 }
 
 const linking: LinkingOptions<any> = {
-  prefixes: ['com.boldnotes.app://', 'https://boldnotes.com'],
+  prefixes: [
+    'com.boldnotes.app://',
+    'https://boldnotes.com',
+    'https://hwdfktdtqtoketbohsuz.supabase.co',
+  ],
   config: {
     screens: {
       Auth: {
@@ -208,41 +212,45 @@ function RootNavigator() {
 
   useEffect(() => {
     // Listen for auth state changes
-    // let subs: any = null;
-    // const init = async () => {
-    //   try {
-    //     const {
-    //       data: { subscription },
-    //     } = supabase.auth.onAuthStateChange(async (event, session) => {
-    //       if (event === 'SIGNED_IN' && session?.user) {
-    //         // Set user identity in Sentry for better error tracking
-    //         Sentry.setUser({
-    //           id: session.user.id,
-    //           email: session.user.email,
-    //           username: session.user.user_metadata.name,
-    //         });
-
-    //         // dispatch(
-    //         //   setUser({
-    //         //     email: session.user.email,
-    //         //     id: session.user.id,
-    //         //     name: session.user.user_metadata.name,
-    //         //   }),
-    //         // );
-    //       } else if (event === 'SIGNED_OUT') {
-    //         // Clear user data from Sentry when logged out
-    //         Sentry.setUser(null);
-    //         dispatch(logout());
-    //       }
-    //     });
-    //     subs = subscription;
-    //   } catch (error) {
-    //     Sentry.captureException(error);
-    //     console.error('Error setting up auth state change listener:', error);
-    //   }
-    // };
+    let subs: any = null;
     const init = async () => {
-      // init().finally(async () => {
+      try {
+        const {
+          data: {subscription},
+        } = supabase.auth.onAuthStateChange(async (event, session) => {
+          console.log('🔐 Auth state change:', event, session?.user?.email);
+
+          if (event === 'SIGNED_IN' && session?.user) {
+            // Set user identity in Sentry for better error tracking
+            Sentry.setUser({
+              id: session.user.id,
+              email: session.user.email,
+              username: session.user.user_metadata?.name,
+            });
+
+            // Update Redux state
+            dispatch(
+              setUser({
+                email: session.user.email,
+                id: session.user.id,
+                name: session.user.user_metadata?.name,
+              }),
+            );
+          } else if (event === 'SIGNED_OUT') {
+            // Clear user data from Sentry when logged out
+            Sentry.setUser(null);
+            dispatch(logout());
+          }
+        });
+        subs = subscription;
+      } catch (error) {
+        Sentry.captureException(error);
+        console.error('Error setting up auth state change listener:', error);
+      }
+    };
+
+    const setupApp = async () => {
+      await init();
       try {
         if (isAuthenticated) {
           await refreshSubscription();
@@ -253,12 +261,13 @@ function RootNavigator() {
         Sentry.captureException(error);
         console.error('Error hiding BootSplash:', error);
       }
-      // });
     };
-    init();
-    // return () => {
-    //   subs?.unsubscribe();
-    // };
+
+    setupApp();
+
+    return () => {
+      subs?.unsubscribe();
+    };
   }, [dispatch]);
 
   return (
@@ -297,60 +306,302 @@ export default Sentry.wrap(function App() {
     }
   }, []);
 
-  // useEffect(() => {
-  //   const parseFragment = (fragment: string) => {
-  //     return Object.fromEntries(
-  //       fragment
-  //         .replace(/^#/, '')
-  //         .split('&')
-  //         .map(kv => kv.split('=').map(decodeURIComponent)),
-  //     );
-  //   };
+  // Handle initial URL when app is opened via deep link
+  useEffect(() => {
+    const handleInitialURL = async () => {
+      try {
+        const url = await Linking.getInitialURL();
+        if (url) {
+          console.log('🔗 Initial URL received:', url);
 
-  //   const sub = Linking.addEventListener('url', ({url}) => {
-  //     console.log('🔗 Deep link received:', url);
+          // Handle magic link authentication
+          if (url.includes('type=magiclink') || url.includes('access_token=')) {
+            console.log('🔐 Processing initial magic link...');
+            console.log('🔍 Initial URL:', url);
 
-  //     // Handle "Done" action from Live Activity
-  //     if (url.includes('boldnotes://done')) {
-  //       console.log(
-  //         '🔄 "Done" action received from Live Activity - navigating to recording screen',
-  //       );
+            try {
+              // Parse the URL to extract tokens from fragment
+              let accessToken, refreshToken, expiresAt;
 
-  //       // Navigate to recording screen and trigger pause
-  //       navigationRef.current?.navigate('Main', {
-  //         screen: 'Recording',
-  //         params: {pauseFromLiveActivity: true},
-  //       });
-  //       return;
-  //     }
+              // Method 1: Try URL object parsing
+              try {
+                const urlObj = new URL(url);
+                console.log('🔍 Initial URL object created successfully');
+                console.log('🔍 Initial URL hash:', urlObj.hash);
 
-  //     // Handle signup verification
-  //     if (url.includes('type=signup')) {
-  //       navigationRef.current?.navigate('Auth', {
-  //         screen: 'Login',
-  //       });
-  //       return;
-  //     }
+                const fragment = urlObj.hash.substring(1); // Remove the # symbol
+                console.log('🔍 Initial fragment:', fragment);
 
-  //     // Handle password recovery
-  //     if (url.includes('type=recovery')) {
-  //       const urlObject = new URL(url);
-  //       const fragmentParams = parseFragment(urlObject.hash);
-  //       const access_token = fragmentParams.access_token;
-  //       const refresh_token = fragmentParams.refresh_token;
+                const params = new URLSearchParams(fragment);
+                console.log('🔍 Initial URLSearchParams created');
 
-  //       navigationRef.current?.navigate('Auth', {
-  //         screen: 'NewPassword',
-  //         params: {
-  //           access_token,
-  //           refresh_token,
-  //         },
-  //       });
-  //     }
-  //   });
+                accessToken = params.get('access_token');
+                refreshToken = params.get('refresh_token');
+                expiresAt = params.get('expires_at');
+              } catch (urlError) {
+                console.log(
+                  '🔍 Initial URL object parsing failed, trying manual parsing',
+                );
 
-  //   return () => sub.remove();
-  // }, []);
+                // Method 2: Manual parsing for TestFlight compatibility
+                const hashIndex = url.indexOf('#');
+                if (hashIndex !== -1) {
+                  const fragment = url.substring(hashIndex + 1);
+                  console.log('🔍 Initial manual fragment:', fragment);
+
+                  // Parse manually
+                  const pairs = fragment.split('&');
+                  for (const pair of pairs) {
+                    const [key, value] = pair.split('=');
+                    if (key === 'access_token')
+                      accessToken = decodeURIComponent(value);
+                    if (key === 'refresh_token')
+                      refreshToken = decodeURIComponent(value);
+                    if (key === 'expires_at')
+                      expiresAt = decodeURIComponent(value);
+                  }
+                }
+              }
+
+              console.log('🔍 Initial access token exists:', !!accessToken);
+              console.log('🔍 Initial refresh token exists:', !!refreshToken);
+              console.log('🔍 Initial expires at:', expiresAt);
+
+              if (accessToken && refreshToken) {
+                console.log('🔑 Tokens extracted from initial magic link');
+
+                // Set the session with the tokens
+                const {data, error} = await supabase.auth.setSession({
+                  access_token: accessToken,
+                  refresh_token: refreshToken,
+                });
+
+                if (error) {
+                  console.error(
+                    '❌ Initial magic link session setting failed:',
+                    error,
+                  );
+                  console.error(
+                    '❌ Initial error details:',
+                    JSON.stringify(error, null, 2),
+                  );
+                  return;
+                }
+
+                if (data.user) {
+                  console.log(
+                    '✅ Initial magic link authentication successful',
+                  );
+                  console.log('✅ Initial user:', data.user.email);
+                } else {
+                  console.error(
+                    '❌ No user data returned from initial setSession',
+                  );
+                }
+              } else {
+                console.error('❌ No tokens found in initial magic link');
+                console.error(
+                  '❌ Initial access token:',
+                  accessToken ? 'exists' : 'missing',
+                );
+                console.error(
+                  '❌ Initial refresh token:',
+                  refreshToken ? 'exists' : 'missing',
+                );
+              }
+            } catch (error: any) {
+              console.error('❌ Error processing initial magic link:', error);
+              console.error('❌ Initial error stack:', error.stack);
+              console.error('❌ Initial error message:', error.message);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error handling initial URL:', error);
+      }
+    };
+
+    handleInitialURL();
+  }, []);
+
+  useEffect(() => {
+    const parseFragment = (fragment: string) => {
+      return Object.fromEntries(
+        fragment
+          .replace(/^#/, '')
+          .split('&')
+          .map(kv => kv.split('=').map(decodeURIComponent)),
+      );
+    };
+
+    const sub = Linking.addEventListener('url', async ({url}) => {
+      console.log('🔗 Deep link received:', url);
+
+      // Handle "Done" action from Live Activity
+      if (url.includes('boldnotes://done')) {
+        console.log(
+          '🔄 "Done" action received from Live Activity - navigating to recording screen',
+        );
+
+        // Navigate to recording screen and trigger pause
+        if (navigationRef.current?.isReady()) {
+          (navigationRef.current as any).navigate('Main', {
+            screen: 'Recording',
+            params: {pauseFromLiveActivity: true},
+          });
+        }
+        return;
+      }
+
+      // Handle magic link authentication
+      if (url.includes('type=magiclink') || url.includes('access_token=')) {
+        console.log('🔐 Magic link received, processing authentication...');
+        console.log('🔍 Full URL:', url);
+
+        try {
+          // Parse the URL to extract tokens from fragment
+          let accessToken, refreshToken, expiresAt;
+
+          // Method 1: Try URL object parsing
+          try {
+            const urlObj = new URL(url);
+            console.log('🔍 URL object created successfully');
+            console.log('🔍 URL hash:', urlObj.hash);
+
+            const fragment = urlObj.hash.substring(1); // Remove the # symbol
+            console.log('🔍 Fragment:', fragment);
+
+            const params = new URLSearchParams(fragment);
+            console.log('🔍 URLSearchParams created');
+
+            accessToken = params.get('access_token');
+            refreshToken = params.get('refresh_token');
+            expiresAt = params.get('expires_at');
+          } catch (urlError) {
+            console.log('🔍 URL object parsing failed, trying manual parsing');
+
+            // Method 2: Manual parsing for TestFlight compatibility
+            const hashIndex = url.indexOf('#');
+            if (hashIndex !== -1) {
+              const fragment = url.substring(hashIndex + 1);
+              console.log('🔍 Manual fragment:', fragment);
+
+              // Parse manually
+              const pairs = fragment.split('&');
+              for (const pair of pairs) {
+                const [key, value] = pair.split('=');
+                if (key === 'access_token')
+                  accessToken = decodeURIComponent(value);
+                if (key === 'refresh_token')
+                  refreshToken = decodeURIComponent(value);
+                if (key === 'expires_at') expiresAt = decodeURIComponent(value);
+              }
+            }
+          }
+
+          console.log('🔍 Access token exists:', !!accessToken);
+          console.log('🔍 Refresh token exists:', !!refreshToken);
+          console.log('🔍 Expires at:', expiresAt);
+
+          if (accessToken && refreshToken) {
+            console.log('🔑 Tokens extracted from magic link');
+
+            // Set the session with the tokens
+            const {data, error} = await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+            });
+
+            if (error) {
+              console.error('❌ Magic link session setting failed:', error);
+              console.error(
+                '❌ Error details:',
+                JSON.stringify(error, null, 2),
+              );
+              Alert.alert(
+                'Authentication Error',
+                `Failed to verify your login link: ${error.message}`,
+              );
+              return;
+            }
+
+            if (data.user) {
+              console.log('✅ Magic link authentication successful');
+              console.log('✅ User:', data.user.email);
+              // The auth state change listener in supabase.ts will handle the rest
+              // Navigate to main app
+              if (navigationRef.current?.isReady()) {
+                (navigationRef.current as any).navigate('Main', {
+                  screen: 'NotesList',
+                });
+              }
+            } else {
+              console.error('❌ No user data returned from setSession');
+              Alert.alert(
+                'Authentication Error',
+                'No user data received. Please try again.',
+              );
+            }
+          } else {
+            console.error('❌ No tokens found in magic link');
+            console.error(
+              '❌ Access token:',
+              accessToken ? 'exists' : 'missing',
+            );
+            console.error(
+              '❌ Refresh token:',
+              refreshToken ? 'exists' : 'missing',
+            );
+            Alert.alert(
+              'Authentication Error',
+              'Invalid magic link format. Please try again.',
+            );
+          }
+        } catch (error: any) {
+          console.error('❌ Error processing magic link:', error);
+          console.error('❌ Error stack:', error.stack);
+          console.error('❌ Error message:', error.message);
+          Alert.alert(
+            'Authentication Error',
+            `Failed to process your login link: ${
+              error.message || 'Unknown error'
+            }`,
+          );
+        }
+        return;
+      }
+
+      // Handle signup verification
+      if (url.includes('type=signup')) {
+        if (navigationRef.current?.isReady()) {
+          (navigationRef.current as any).navigate('Auth', {
+            screen: 'Login',
+          });
+        }
+        return;
+      }
+
+      // Handle password recovery
+      if (url.includes('type=recovery')) {
+        const urlObject = new URL(url);
+        const fragmentParams = parseFragment(urlObject.hash);
+        const access_token = fragmentParams.access_token;
+        const refresh_token = fragmentParams.refresh_token;
+
+        if (navigationRef.current?.isReady()) {
+          (navigationRef.current as any).navigate('Auth', {
+            screen: 'NewPassword',
+            params: {
+              access_token,
+              refresh_token,
+            },
+          });
+        }
+      }
+    });
+
+    return () => sub.remove();
+  }, []);
 
   return (
     <GestureHandlerRootView style={styles.container}>

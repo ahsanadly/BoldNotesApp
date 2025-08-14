@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, {useState} from 'react';
 import {
   View,
   Text,
@@ -7,18 +7,19 @@ import {
   StyleSheet,
   ActivityIndicator,
   Platform,
+  Alert,
 } from 'react-native';
-import { useDispatch } from 'react-redux';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { setUser } from '../store/slices/authSlice';
-import { theme } from '../constants/THEME';
-import { supabase } from '../lib/supabase';
+import {useDispatch} from 'react-redux';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {setUser} from '../store/slices/authSlice';
+import {theme} from '../constants/THEME';
+import {supabase} from '../lib/supabase';
 import * as Sentry from '@sentry/react-native';
 import AuthHeader from '../components/AuthHeader';
 import * as RNLocalize from 'react-native-localize';
-import { useMarketingServiceHooks } from '../lib/useMarketingServiceHooks';
-import { usePostHog } from 'posthog-react-native';
-import { useTranslation } from 'react-i18next';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import {usePostHog} from 'posthog-react-native';
+import {useTranslation} from 'react-i18next';
 // import Icon from 'react-native-vector-icons/MaterialCommunityIcons';  // Commented as not needed right now
 
 type Props = {
@@ -31,15 +32,15 @@ type ValidationErrors = {
   general?: string;
 };
 
-export default function LoginScreen({ navigation }: Props) {
+export default function LoginScreen({navigation}: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const dispatch = useDispatch();
-  const { identifyUser } = useMarketingServiceHooks();
+  const {identifyUser} = useMarketingServiceHooks();
   const posthog = usePostHog();
-  const { t } = useTranslation();
+  const {t} = useTranslation();
   const validateForm = () => {
     const newErrors: ValidationErrors = {};
 
@@ -82,7 +83,7 @@ export default function LoginScreen({ navigation }: Props) {
         },
       });
 
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const {data, error} = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -149,7 +150,7 @@ export default function LoginScreen({ navigation }: Props) {
     setEmail(text);
     // Clear email error when user starts typing
     if (errors.email) {
-      setErrors(prev => ({ ...prev, email: undefined }));
+      setErrors(prev => ({...prev, email: undefined}));
     }
   };
 
@@ -157,7 +158,63 @@ export default function LoginScreen({ navigation }: Props) {
     setPassword(text);
     // Clear password error when user starts typing
     if (errors.password) {
-      setErrors(prev => ({ ...prev, password: undefined }));
+      setErrors(prev => ({...prev, password: undefined}));
+    }
+  };
+
+  const handleMagicLinkLogin = async () => {
+    if (!email) {
+      setErrors({email: t('email_is_required')});
+      return;
+    }
+
+    if (!/\S+@\S+\.\S+/.test(email)) {
+      setErrors({email: t('please_enter_a_valid_email')});
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setErrors({});
+
+      posthog.capture('magic_link_requested', {
+        email: email.toLowerCase(),
+      });
+
+      const {error} = await supabase.auth.signInWithOtp({
+        email: email.toLowerCase(),
+        options: {
+          emailRedirectTo: 'com.boldnotes.app://',
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      // Show success message
+      Alert.alert(
+        'Magic Link Sent!',
+        'Check your email and click the link to sign in.',
+        [{text: 'OK'}],
+      );
+    } catch (error: any) {
+      Sentry.captureException(error, {
+        tags: {
+          component: 'login-screen',
+          action: 'magic-link-login',
+        },
+        extra: {
+          email: email.toLowerCase(),
+        },
+      });
+
+      setErrors({
+        general:
+          error?.message || 'Failed to send magic link. Please try again.',
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -210,6 +267,17 @@ export default function LoginScreen({ navigation }: Props) {
           <ActivityIndicator color="#fff" />
         ) : (
           <Text style={styles.buttonText}>{t('login')}</Text>
+        )}
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.magicLinkButton, loading && styles.buttonDisabled]}
+        onPress={handleMagicLinkLogin}
+        disabled={loading}>
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.magicLinkButtonText}>Login with Magic Link</Text>
         )}
       </TouchableOpacity>
 
@@ -297,6 +365,20 @@ const styles = StyleSheet.create({
     marginTop: 15,
   },
   buttonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+    fontFamily: 'Manrope',
+  },
+  magicLinkButton: {
+    backgroundColor: '#6c757d',
+    height: 50,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  magicLinkButtonText: {
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
