@@ -1,235 +1,126 @@
-import React, {useEffect, useState} from 'react';
-import {View, TouchableOpacity, Image, StyleSheet} from 'react-native';
-import Animated, {
-  useSharedValue,
-  withRepeat,
-  withTiming,
-  cancelAnimation,
-  Easing,
-  withSequence,
-  withDelay,
-} from 'react-native-reanimated';
+import React, {useEffect, useRef} from 'react';
 import {
-  Canvas,
-  Circle,
-  Paint,
-  StrokeCap,
-  StrokeJoin,
-} from '@shopify/react-native-skia';
+  View,
+  TouchableOpacity,
+  Image,
+  StyleSheet,
+  Animated,
+} from 'react-native';
 import StartRecording from '../assets/Icons/MicList.png';
-
 import PauseRecording from '../assets/Icons/Pause.png';
 import {theme} from '../constants/THEME';
 
 const PULSE_SIZE = 340;
 
-const PulseButtonSkia = ({
+const PulseButton = ({
   paused,
   onPress,
 }: {
   paused: boolean;
   onPress: () => void;
 }) => {
-  // Animation values for the 3 pulse circles
-  const radius1 = useSharedValue(30);
-  const radius2 = useSharedValue(30);
-  const radius3 = useSharedValue(30);
-  const opacity1 = useSharedValue(0);
-  const opacity2 = useSharedValue(0);
-  const opacity3 = useSharedValue(0);
+  // Animation values
+  const pulseScale = useRef(new Animated.Value(1)).current;
+  const pulseOpacity = useRef(new Animated.Value(0)).current;
+  const buttonScale = useRef(new Animated.Value(1)).current;
 
-  // Button scale animation for beating effect
-  const buttonScale = useSharedValue(1);
-
-  const [r1, setR1] = useState(30);
-  const [r2, setR2] = useState(30);
-  const [r3, setR3] = useState(30);
-  const [o1, setO1] = useState(0);
-  const [o2, setO2] = useState(0);
-  const [o3, setO3] = useState(0);
-  const [scale, setScale] = useState(1);
+  // Animation references for cleanup
+  const pulseAnimation = useRef<Animated.CompositeAnimation | null>(null);
+  const buttonAnimation = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
-    let interval: NodeJS.Timer;
-
-    if (!paused) {
-      // Button beating animation (800ms total cycle)
-      buttonScale.value = withRepeat(
-        withSequence(
-          withTiming(1.1, {duration: 600, easing: Easing.out(Easing.cubic)}),
-          withTiming(1, {duration: 600, easing: Easing.in(Easing.cubic)}),
-        ),
-        -1,
-        false,
-      );
-
-      // First circle animation (starts when button bounces)
-      radius1.value = withRepeat(
-        withDelay(
-          400, // Start when button reaches peak
-          withTiming(PULSE_SIZE / 2 - 50, {
-            duration: 800,
-            easing: Easing.out(Easing.cubic),
-          }),
-        ),
-        -1,
-        false,
-      );
-      opacity1.value = withRepeat(
-        withDelay(
-          400,
-          withSequence(
-            withTiming(0.08, {duration: 150, easing: Easing.out(Easing.cubic)}),
-            withTiming(0, {duration: 650, easing: Easing.linear}),
-          ),
-        ),
-        -1,
-        false,
-      );
-
-      // Second circle animation (starts after first one ends)
-      radius2.value = withRepeat(
-        withDelay(
-          1200, // 400 + 800
-          withTiming(PULSE_SIZE / 2 - 50, {
-            duration: 800,
-            easing: Easing.out(Easing.cubic),
-          }),
-        ),
-        -1,
-        false,
-      );
-      opacity2.value = withRepeat(
-        withDelay(
-          1200,
-          withSequence(
-            withTiming(0.06, {duration: 150, easing: Easing.out(Easing.cubic)}),
-            withTiming(0, {duration: 650, easing: Easing.linear}),
-          ),
-        ),
-        -1,
-        false,
-      );
-
-      // Third circle animation (starts after second one ends)
-      radius3.value = withRepeat(
-        withDelay(
-          2000, // 1200 + 800
-          withTiming(PULSE_SIZE / 2 - 50, {
-            duration: 800,
-            easing: Easing.out(Easing.cubic),
-          }),
-        ),
-        -1,
-        false,
-      );
-      opacity3.value = withRepeat(
-        withDelay(
-          2000,
-          withSequence(
-            withTiming(0.04, {duration: 150, easing: Easing.out(Easing.cubic)}),
-            withTiming(0, {duration: 650, easing: Easing.linear}),
-          ),
-        ),
-        -1,
-        false,
-      );
-
-      interval = setInterval(() => {
-        setR1(radius1.value);
-        setR2(radius2.value);
-        setR3(radius3.value);
-        setO1(opacity1.value);
-        setO2(opacity2.value);
-        setO3(opacity3.value);
-        setScale(buttonScale.value);
-      }, 16);
-    } else {
-      // Cancel all animations
-      cancelAnimation(radius1);
-      cancelAnimation(radius2);
-      cancelAnimation(radius3);
-      cancelAnimation(opacity1);
-      cancelAnimation(opacity2);
-      cancelAnimation(opacity3);
-      cancelAnimation(buttonScale);
-
-      // Reset values
-      radius1.value = 30;
-      radius2.value = 30;
-      radius3.value = 30;
-      opacity1.value = 0;
-      opacity2.value = 0;
-      opacity3.value = 0;
-      buttonScale.value = 1;
-
-      setR1(30);
-      setR2(30);
-      setR3(30);
-      setO1(0);
-      setO2(0);
-      setO3(0);
-      setScale(1);
+    // Clean up any existing animations
+    if (pulseAnimation.current) {
+      pulseAnimation.current.stop();
+    }
+    if (buttonAnimation.current) {
+      buttonAnimation.current.stop();
     }
 
+    if (!paused) {
+      // Button beating animation
+      buttonAnimation.current = Animated.loop(
+        Animated.sequence([
+          Animated.timing(buttonScale, {
+            toValue: 1.1,
+            duration: 600,
+            useNativeDriver: true,
+          }),
+          Animated.timing(buttonScale, {
+            toValue: 1,
+            duration: 600,
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+
+      // Single pulse animation
+      pulseAnimation.current = Animated.loop(
+        Animated.sequence([
+          Animated.parallel([
+            Animated.timing(pulseScale, {
+              toValue: 1.5,
+              duration: 800,
+              useNativeDriver: true,
+            }),
+            Animated.timing(pulseOpacity, {
+              toValue: 0.3,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+          ]),
+          Animated.timing(pulseOpacity, {
+            toValue: 0,
+            duration: 650,
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+
+      // Start animations with a delay to sync with button
+      setTimeout(() => {
+        buttonAnimation.current?.start();
+        pulseAnimation.current?.start();
+      }, 400);
+    } else {
+      // Reset all values
+      pulseScale.setValue(1);
+      pulseOpacity.setValue(0);
+      buttonScale.setValue(1);
+    }
+
+    // Cleanup function
     return () => {
-      clearInterval(interval);
+      if (pulseAnimation.current) {
+        pulseAnimation.current.stop();
+      }
+      if (buttonAnimation.current) {
+        buttonAnimation.current.stop();
+      }
     };
-  }, [paused]);
+  }, [paused, pulseScale, pulseOpacity, buttonScale]);
 
   return (
     <View style={styles.wrapper}>
-      <Canvas style={styles.canvas}>
-        {/* First pulse circle */}
-        <Circle
-          cx={PULSE_SIZE / 2}
-          cy={PULSE_SIZE / 2}
-          r={r1}
-          opacity={o1}
-          color={theme.colors.primary}>
-          <Paint
-            style="stroke"
-            strokeWidth={3}
-            color={theme.colors.primary}
-            strokeCap="round"
-            strokeJoin="round"
-          />
-        </Circle>
+      {/* Single pulse circle */}
+      <Animated.View
+        style={[
+          styles.pulseCircle,
+          {
+            transform: [{scale: pulseScale}],
+            opacity: pulseOpacity,
+          },
+        ]}
+      />
 
-        {/* Second pulse circle */}
-        <Circle
-          cx={PULSE_SIZE / 2}
-          cy={PULSE_SIZE / 2}
-          r={r2}
-          opacity={o2}
-          color={theme.colors.primary}>
-          <Paint
-            style="stroke"
-            strokeWidth={3}
-            color={theme.colors.primary}
-            strokeCap="round"
-            strokeJoin="round"
-          />
-        </Circle>
-
-        {/* Third pulse circle */}
-        <Circle
-          cx={PULSE_SIZE / 2}
-          cy={PULSE_SIZE / 2}
-          r={r3}
-          opacity={o3}
-          color={theme.colors.primary}>
-          <Paint
-            style="stroke"
-            strokeWidth={3}
-            color={theme.colors.primary}
-            strokeCap="round"
-            strokeJoin="round"
-          />
-        </Circle>
-      </Canvas>
-
-      <Animated.View style={[styles.buttonContainer, {transform: [{scale}]}]}>
+      {/* Button */}
+      <Animated.View
+        style={[
+          styles.buttonContainer,
+          {
+            transform: [{scale: buttonScale}],
+          },
+        ]}>
         <TouchableOpacity
           style={styles.button}
           onPress={onPress}
@@ -244,7 +135,7 @@ const PulseButtonSkia = ({
   );
 };
 
-export default PulseButtonSkia;
+export default PulseButton;
 
 const styles = StyleSheet.create({
   wrapper: {
@@ -254,10 +145,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignSelf: 'center',
   },
-  canvas: {
+  pulseCircle: {
     position: 'absolute',
-    width: PULSE_SIZE,
-    height: PULSE_SIZE,
+    width: 155,
+    height: 155,
+    borderRadius: 155 / 2,
+    borderWidth: 3,
+    borderColor: theme.colors.primary,
   },
   buttonContainer: {
     zIndex: 1,

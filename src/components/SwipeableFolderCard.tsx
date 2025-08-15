@@ -1,3 +1,4 @@
+import React from 'react';
 import {Swipeable, RectButton} from 'react-native-gesture-handler';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Feather from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -19,78 +20,80 @@ import EditIcon from '../assets/Icons/Edit.png';
 import BookmarkIcon from '../assets/Icons/BookmarkFolder.png';
 import ChevronIcon from '../assets/Icons/ChevronRight.png';
 
-const SwipeableFolderCard = ({
-  folder,
-  onPress,
-  onDelete,
-  onEdit,
-}: {
-  folder: any;
-  onPress: () => void;
-  onDelete: (id: string) => void;
-  onEdit?: (folder: any) => void;
-}) => {
-  const swipeableRef = useRef<Swipeable>(null);
+const SwipeableFolderCard = React.memo(
+  ({
+    folder,
+    onPress,
+    onDelete,
+    onEdit,
+  }: {
+    folder: any;
+    onPress: () => void;
+    onDelete: (id: string) => void;
+    onEdit?: (folder: any) => void;
+  }) => {
+    const swipeableRef = useRef<Swipeable>(null);
 
-  const closeSwipeable = () => swipeableRef.current?.close();
+    const closeSwipeable = () => swipeableRef.current?.close();
 
-  const renderRightActions = () => (
-    <View style={styles.rightActionsContainer}>
-      {onEdit && (
+    const renderRightActions = () => (
+      <View style={styles.rightActionsContainer}>
+        {onEdit && (
+          <RectButton
+            style={styles.editAction}
+            onPress={() => {
+              closeSwipeable();
+              onEdit(folder);
+            }}>
+            <Image source={EditIcon} style={styles.actionIcon} />
+            <Text style={styles.actionText}>Edit</Text>
+          </RectButton>
+        )}
         <RectButton
-          style={styles.editAction}
+          style={styles.deleteAction}
           onPress={() => {
             closeSwipeable();
-            onEdit(folder);
+            onDelete(folder.id);
           }}>
-          <Image source={EditIcon} style={styles.actionIcon} />
-          <Text style={styles.actionText}>Edit</Text>
+          <Image source={TrashIcon} style={styles.actionIcon} />
+          <Text style={styles.actionText}>Remove</Text>
         </RectButton>
-      )}
-      <RectButton
-        style={styles.deleteAction}
-        onPress={() => {
-          closeSwipeable();
-          onDelete(folder.id);
-        }}>
-        <Image source={TrashIcon} style={styles.actionIcon} />
-        <Text style={styles.actionText}>Remove</Text>
-      </RectButton>
-    </View>
-  );
+      </View>
+    );
 
-  return (
-    <View style={styles.folderSwipeableContainer}>
-      <Swipeable
-        ref={swipeableRef}
-        renderRightActions={renderRightActions}
-        friction={2}
-        rightThreshold={50}
-        containerStyle={styles.swipeableInnerContainer}>
-        <TouchableOpacity
-          style={styles.folderItem}
-          onPress={onPress}
-          activeOpacity={0.7}>
-          <View style={styles.folderItemsContainer}>
-            <Image source={BookmarkIcon} style={styles.folderIcon} />
-            <View style={styles.folderTextContainer}>
-              <Text style={styles.folderName}>{folder.name}</Text>
-              <Text style={styles.folderDate}>
-                {moment(folder.created_at).format('Do MMMM YYYY')}
-              </Text>
+    return (
+      <View style={styles.folderSwipeableContainer}>
+        <Swipeable
+          ref={swipeableRef}
+          renderRightActions={renderRightActions}
+          friction={2}
+          rightThreshold={50}
+          containerStyle={styles.swipeableInnerContainer}>
+          <TouchableOpacity
+            style={styles.folderItem}
+            onPress={onPress}
+            activeOpacity={0.7}>
+            <View style={styles.folderItemsContainer}>
+              <Image source={BookmarkIcon} style={styles.folderIcon} />
+              <View style={styles.folderTextContainer}>
+                <Text style={styles.folderName}>{folder.name}</Text>
+                <Text style={styles.folderDate}>
+                  {moment(folder.created_at).format('Do MMMM YYYY')}
+                </Text>
+              </View>
+              <View style={styles.folderActionContainer}>
+                <Image source={ChevronIcon} style={styles.chevronIcon} />
+                <Text style={styles.folderDate}>
+                  Total Notes: {folder.noteCount || 0}
+                </Text>
+              </View>
             </View>
-            <View style={styles.folderActionContainer}>
-              <Image source={ChevronIcon} style={styles.chevronIcon} />
-              <Text style={styles.folderDate}>
-                Total Notes: {folder.noteCount || 0}
-              </Text>
-            </View>
-          </View>
-        </TouchableOpacity>
-      </Swipeable>
-    </View>
-  );
-};
+          </TouchableOpacity>
+        </Swipeable>
+      </View>
+    );
+  },
+);
 
 const styles = StyleSheet.create({
   folderSwipeableContainer: {

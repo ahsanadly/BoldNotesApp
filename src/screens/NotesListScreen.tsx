@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useEffect, useState, useMemo, useCallback} from 'react';
+import React, {useEffect, useState, useMemo, useCallback, memo} from 'react';
 import {
   View,
   Text,
@@ -72,6 +72,8 @@ import UpgradeToPro from '../components/UpgradeToPro';
 import CollectionManager from '../components/CollectionManager';
 import {useCollectionManager} from '../hooks/useCollectionManager';
 import EditFolderModal from '../components/EditFolderModal';
+import WelcomeModal from '../components/WelcomeModal';
+import {useWelcomeScreen} from '../hooks/useWelcomeScreen';
 
 type SortOption = 'newest' | 'oldest' | 'az' | 'za';
 
@@ -90,53 +92,56 @@ const formatNoteDate = (dateString: string) => {
   }
 };
 
-const EmptyStateComponent = ({
-  activeView,
-  localNotes,
-  totalRecordingsCreated,
-  searchQuery,
-}: {
-  activeView: 'all' | 'folders';
-  localNotes: Note[];
-  totalRecordingsCreated: number;
-  searchQuery: string;
-}) => {
-  const {t} = useTranslation();
-  if (localNotes.length > 0) {
-    return null;
-  }
+// Memoize the EmptyStateComponent
+const EmptyStateComponent = memo(
+  ({
+    activeView,
+    localNotes,
+    totalRecordingsCreated,
+    searchQuery,
+  }: {
+    activeView: 'all' | 'folders';
+    localNotes: Note[];
+    totalRecordingsCreated: number;
+    searchQuery: string;
+  }) => {
+    const {t} = useTranslation();
+    if (localNotes.length > 0) {
+      return null;
+    }
 
-  // If user is searching, show search-specific empty state
-  if (searchQuery.length > 0) {
+    // If user is searching, show search-specific empty state
+    if (searchQuery.length > 0) {
+      return (
+        <View style={styles.emptyState}>
+          <Icon name="magnify" size={101} color="#212636" />
+          <Text style={styles.emptyStateTitle}>No results found</Text>
+          <Text style={styles.emptyStateText}>Try a different search term</Text>
+        </View>
+      );
+    }
+
     return (
       <View style={styles.emptyState}>
-        <Icon name="magnify" size={101} color="#212636" />
-        <Text style={styles.emptyStateTitle}>No results found</Text>
-        <Text style={styles.emptyStateText}>Try a different search term</Text>
+        {activeView === 'all' ? (
+          <Image source={NoRecordings} style={styles.noRecordingIcon} />
+        ) : (
+          <Icon name="bookmark" size={101} color="#212636" />
+        )}
+        <Text style={styles.emptyStateTitle}>
+          {activeView === 'all'
+            ? t('no_recordings_yet')
+            : t('create_collections_to_organize_your_recordings')}
+        </Text>
+        {activeView === 'all' && (
+          <Text style={styles.emptyStateTitle}>
+            {t('tap_to_record_description')}
+          </Text>
+        )}
       </View>
     );
-  }
-
-  return (
-    <View style={styles.emptyState}>
-      {activeView === 'all' ? (
-        <Image source={NoRecordings} style={styles.noRecordingIcon} />
-      ) : (
-        <Icon name="bookmark" size={101} color="#212636" />
-      )}
-      <Text style={styles.emptyStateTitle}>
-        {activeView === 'all'
-          ? t('no_recordings_yet')
-          : t('create_collections_to_organize_your_recordings')}
-      </Text>
-      {activeView === 'all' && (
-        <Text style={styles.emptyStateTitle}>
-          {t('tap_to_record_description')}
-        </Text>
-      )}
-    </View>
-  );
-};
+  },
+);
 
 type RootStackParamList = {
   NoteView: {noteId: string};
@@ -192,7 +197,18 @@ export default function NotesListScreen() {
   const [isSortModalVisible, setIsSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('newest');
   const {t} = useTranslation();
+  const isWelcomeScreenEnabled = useFeatureFlag(
+    'welcome-screen-data-collection',
+  );
   const showSampleNote = useFeatureFlag('sample-recording-note');
+
+  // Welcome screen hook
+  const {
+    showWelcomeModal,
+    isLoading: isWelcomeLoading,
+    handleWelcomeOptionSelect,
+    closeWelcomeModal,
+  } = useWelcomeScreen(user?.id, isWelcomeScreenEnabled);
 
   // Collection manager state
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
@@ -416,98 +432,348 @@ export default function NotesListScreen() {
     );
   };
 
-  const renderItem = ({
-    item,
-    isLocalNote = false,
-    isProcessingNote = false,
-  }: {
-    item: Note | ProcessingNote | any;
-    isLocalNote?: boolean;
-    isProcessingNote?: boolean;
-  }) => {
-    // Handle empty state item
-    if (item.isEmptyState) {
-      return (
-        <EmptyStateComponent
-          activeView={activeView}
-          localNotes={localNotes}
-          totalRecordingsCreated={totalRecordingsCreated}
-          searchQuery={searchQuery}
-        />
-      );
-    }
-    if (isLocalNote) {
-      return (
-        <SwipeableNoteCard
-          title={
-            item.title
-              ? item?.title
-              : `New Bold Note - ${new Date().toLocaleDateString('en-US', {
-                  weekday: 'long',
-                })}`
-          }
-          date={item.created_at ? formatNoteDate(item.created_at) : '-'}
-          isLocalNote={true}
-          transcript={item.text ? item.text.substring(0, 50) + '...' : '-'}
-          folderName={null} // Local notes don't have folders
-          onPress={() => {
-            handleResyncNoteWrapper(item);
-          }}
-          onShare={() => {}} // Empty function as we don't need share for local notes
-          onDelete={() => deleteLocalNote(item.id)}
-          isLoading={resyncingNoteId === item.id}
-        />
-      );
-    }
+  // Move function declarations before they're used in useCallback
+  const handleResyncNoteWrapper = async (localNote: any) => {
+    await handleResyncNote({
+      localNote,
+      user,
+      dispatch,
+      posthog,
+      notesLanguage,
+      fetchNotes,
+      fetchTotalRecordingsCount,
+      setResyncingNoteId,
+      generateShareUrls,
+    });
+  };
 
-    if (isProcessingNote) {
-      return (
-        <SwipeableNoteCard
-          title={item.title || 'Processing...'}
-          date={item.created_at ? formatNoteDate(item.created_at) : '-'}
-          isProcessing={true}
-          onPress={() => {
-            // Navigate to processing screen to show current progress
-            console.log(
-              '🔄 Navigating to Processing screen for note:',
-              item.id,
-            );
-            navigation.navigate('Processing', {processingNoteId: item.id});
-          }}
-          onShare={() => {}} // No share for processing notes
-          onDelete={() => deleteProcessingNote(item.id)}
-          disableSwipe={true}
-        />
-      );
-    }
+  const deleteLocalNote = (noteId: string) => {
+    Alert.alert(
+      'Delete Local Note',
+      'Are you sure you want to delete this unsynced note? This action cannot be undone.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              // Get the note to access its audio path
+              const noteToDelete = localNotes.find(note => note.id === noteId);
 
-    // This is a note, not a folder!
-    const isSampleNote = item.id === SAMPLE_NOTE.id;
-    return (
-      <SwipeableNoteCard
-        title={item?.title || 'Untitled Note'}
-        date={item.created_at ? formatNoteDate(item.created_at) : '-'}
-        folderName={item?.folder_name}
-        isYoutube={item.youtube_url}
-        // @ts-ignore
-        onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
-        onShare={() => {
-          console.log(item);
-          openShareModal({
-            id: item.id,
-            summary: item.summary,
-            audioUrl: item.audio_url,
-            title: item.title,
-          });
-        }}
-        onBookmark={() => handleBookmarkPress(item.id)}
-        onDelete={() => deleteNote(item.id)}
-        disableSwipe={false}
-        isSampleNote={isSampleNote}
-        isPublicNote={item.public_note}
-      />
+              if (noteToDelete && noteToDelete.audio_path) {
+                // Delete the audio file if it exists
+                const audioExists = await RNFS.exists(noteToDelete.audio_path);
+                if (audioExists) {
+                  await RNFS.unlink(noteToDelete.audio_path);
+                }
+              }
+
+              // Remove from Redux store
+              dispatch(removeLocalNote(noteId));
+
+              posthog.capture('local_note_deleted', {
+                note_id: noteId,
+              });
+            } catch (error) {
+              console.error('Error deleting local note:', error);
+              Sentry.captureException(error, {
+                tags: {
+                  component: 'notes-list',
+                  action: 'delete-local-note',
+                },
+                extra: {
+                  noteId,
+                },
+              });
+              Alert.alert(
+                'Error',
+                'Failed to delete the note. Please try again.',
+              );
+            }
+          },
+        },
+      ],
     );
   };
+
+  // Enhanced keyboard dismiss handler
+  const dismissKeyboard = useCallback(() => {
+    console.log('Dismissing keyboard');
+    Keyboard.dismiss();
+  }, []);
+
+  // Move other functions that are used in useCallback dependencies
+  const filteredNotes = useMemo(() => {
+    // If no notes and no local notes, and not searching, show the sample note
+    if (
+      showSampleNote &&
+      !searchQuery.trim() &&
+      notes.length === 0 &&
+      localNotes.length === 0
+    ) {
+      return [SAMPLE_NOTE];
+    }
+    if (!searchQuery.trim()) {
+      return notes;
+    }
+    const query = searchQuery.toLowerCase();
+    return notes.filter(
+      note =>
+        note.title.toLowerCase().includes(query) ||
+        note.text.toLowerCase().includes(query),
+    );
+  }, [notes, localNotes.length, searchQuery, showSampleNote]);
+
+  // Check if we should show the sample note with empty state
+  const shouldShowSampleWithEmptyState = useMemo(() => {
+    return (
+      showSampleNote &&
+      !searchQuery.trim() &&
+      notes.length === 0 &&
+      localNotes.length === 0
+    );
+  }, [showSampleNote, searchQuery, notes.length, localNotes.length]);
+
+  const getSortedNotes = useCallback(() => {
+    const notesToSort = [...filteredNotes];
+
+    switch (sortOption) {
+      case 'newest':
+        return notesToSort.sort(
+          (a, b) =>
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+        );
+      case 'oldest':
+        return notesToSort.sort(
+          (a, b) =>
+            new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+        );
+      case 'az':
+        return notesToSort.sort((a, b) => a.title.localeCompare(b.title));
+      case 'za':
+        return notesToSort.sort((a, b) => b.title.localeCompare(a.title));
+      default:
+        return notesToSort;
+    }
+  }, [filteredNotes, sortOption]);
+
+  const handleDeleteFolder = async (folderId: string) => {
+    Alert.alert(t('delete_collection'), t('delete_collection_description'), [
+      {text: t('cancel'), style: 'cancel'},
+      {
+        text: t('delete'),
+        style: 'destructive',
+        onPress: async () => {
+          await supabase.from('folders').delete().eq('id', folderId);
+          fetchFolders();
+        },
+      },
+    ]);
+  };
+
+  const handleEditFolder = async (folder: any) => {
+    setEditingFolder(folder);
+    setShowEditFolderModal(true);
+  };
+
+  // Optimize the renderItem function with useCallback and memoization
+  const renderItem = useCallback(
+    ({
+      item,
+      isLocalNote = false,
+      isProcessingNote = false,
+    }: {
+      item: Note | ProcessingNote | any;
+      isLocalNote?: boolean;
+      isProcessingNote?: boolean;
+    }) => {
+      // Handle empty state item
+      if (item.isEmptyState) {
+        return (
+          <EmptyStateComponent
+            key="empty-state"
+            activeView={activeView}
+            localNotes={localNotes}
+            totalRecordingsCreated={totalRecordingsCreated}
+            searchQuery={searchQuery}
+          />
+        );
+      }
+
+      if (isLocalNote) {
+        return (
+          <SwipeableNoteCard
+            key={`local-${item.id}`}
+            title={
+              item.title
+                ? item?.title
+                : `New Bold Note - ${new Date().toLocaleDateString('en-US', {
+                    weekday: 'long',
+                  })}`
+            }
+            date={item.created_at ? formatNoteDate(item.created_at) : '-'}
+            isLocalNote={true}
+            transcript={item.text ? item.text.substring(0, 50) + '...' : '-'}
+            folderName={null} // Local notes don't have folders
+            onPress={() => {
+              handleResyncNoteWrapper(item);
+            }}
+            onShare={() => {}} // Empty function as we don't need share for local notes
+            onDelete={() => deleteLocalNote(item.id)}
+            isLoading={resyncingNoteId === item.id}
+          />
+        );
+      }
+
+      if (isProcessingNote) {
+        return (
+          <SwipeableNoteCard
+            key={`processing-${item.id}`}
+            title={item.title || 'Processing...'}
+            date={item.created_at ? formatNoteDate(item.created_at) : '-'}
+            isProcessing={true}
+            onPress={() => {
+              // Navigate to processing screen to show current progress
+              console.log(
+                '🔄 Navigating to Processing screen for note:',
+                item.id,
+              );
+              navigation.navigate('Processing', {processingNoteId: item.id});
+            }}
+            onShare={() => {}} // No share for processing notes
+            onDelete={() => deleteProcessingNote(item.id)}
+            disableSwipe={true}
+          />
+        );
+      }
+
+      // This is a note, not a folder!
+      const isSampleNote = item.id === SAMPLE_NOTE.id;
+      return (
+        <SwipeableNoteCard
+          key={item.id}
+          title={item?.title || 'Untitled Note'}
+          date={item.created_at ? formatNoteDate(item.created_at) : '-'}
+          folderName={item?.folder_name}
+          isYoutube={item.youtube_url}
+          // @ts-ignore
+          onPress={() => navigation.navigate('NoteView', {noteId: item.id})}
+          onShare={() => {
+            console.log(item);
+            openShareModal({
+              id: item.id,
+              summary: item.summary,
+              audioUrl: item.audio_url,
+              title: item.title,
+            });
+          }}
+          onBookmark={() => handleBookmarkPress(item.id)}
+          onDelete={() => deleteNote(item.id)}
+          disableSwipe={false}
+          isSampleNote={isSampleNote}
+          isPublicNote={item.public_note}
+        />
+      );
+    },
+    [
+      activeView,
+      localNotes,
+      totalRecordingsCreated,
+      searchQuery,
+      resyncingNoteId,
+      navigation,
+      openShareModal,
+      handleBookmarkPress,
+      deleteNote,
+      deleteProcessingNote,
+      deleteLocalNote,
+      handleResyncNoteWrapper,
+    ],
+  );
+
+  // Optimize the keyExtractor function
+  const keyExtractor = useCallback(
+    (item: any, index: number) => {
+      if (activeView === 'all') {
+        if (item.isEmptyState) return 'empty-state';
+        if (item.isLocal) return `local-${item.id}`;
+        if (item.isProcessing) return `processing-${item.id}`;
+        return item.id;
+      }
+      return item.id;
+    },
+    [activeView],
+  );
+
+  // Optimize the data structure for FlatList
+  const flatListData = useMemo(() => {
+    if (activeView === 'all') {
+      const data: any[] = [
+        ...processingNotes.map(note => ({
+          ...note,
+          isProcessing: true,
+        })),
+        ...localNotes.map(note => ({...note, isLocal: true})),
+        ...getSortedNotes(),
+      ];
+
+      // Add empty state item when showing sample note
+      if (shouldShowSampleWithEmptyState) {
+        data.push({id: 'empty-state', isEmptyState: true});
+      }
+
+      return data;
+    }
+    return folders;
+  }, [
+    activeView,
+    processingNotes,
+    localNotes,
+    getSortedNotes,
+    shouldShowSampleWithEmptyState,
+    folders,
+  ]);
+
+  // Optimize the renderItem wrapper for FlatList
+  const renderFlatListItem = useCallback(
+    ({item}: {item: any}) => {
+      if (activeView === 'all') {
+        return renderItem({
+          item,
+          isLocalNote: item.isLocal,
+          isProcessingNote: item.isProcessing,
+        });
+      }
+
+      return (
+        <SwipeableFolderCard
+          key={item.id}
+          folder={item}
+          onPress={() => {
+            dismissKeyboard();
+            // @ts-ignore
+            navigation.navigate('FolderScreen', {
+              folderId: item.id,
+            });
+          }}
+          onDelete={handleDeleteFolder}
+          onEdit={handleEditFolder}
+        />
+      );
+    },
+    [
+      activeView,
+      renderItem,
+      dismissKeyboard,
+      navigation,
+      handleDeleteFolder,
+      handleEditFolder,
+    ],
+  );
 
   const fetchNotes = async () => {
     try {
@@ -649,127 +915,6 @@ export default function NotesListScreen() {
     fetchNotes().finally(() => setRefreshing(false));
   }, []);
 
-  const filteredNotes = useMemo(() => {
-    // If no notes and no local notes, and not searching, show the sample note
-    if (
-      showSampleNote &&
-      !searchQuery.trim() &&
-      notes.length === 0 &&
-      localNotes.length === 0
-    ) {
-      return [SAMPLE_NOTE];
-    }
-    if (!searchQuery.trim()) {
-      return notes;
-    }
-    const query = searchQuery.toLowerCase();
-    return notes.filter(
-      note =>
-        note.title.toLowerCase().includes(query) ||
-        note.text.toLowerCase().includes(query),
-    );
-  }, [notes, localNotes.length, searchQuery, showSampleNote]);
-
-  // Check if we should show the sample note with empty state
-  const shouldShowSampleWithEmptyState = useMemo(() => {
-    return (
-      showSampleNote &&
-      !searchQuery.trim() &&
-      notes.length === 0 &&
-      localNotes.length === 0
-    );
-  }, [showSampleNote, searchQuery, notes.length, localNotes.length]);
-
-  const getSortedNotes = useCallback(() => {
-    const notesToSort = [...filteredNotes];
-
-    switch (sortOption) {
-      case 'newest':
-        return notesToSort.sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-        );
-      case 'oldest':
-        return notesToSort.sort(
-          (a, b) =>
-            new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
-        );
-      case 'az':
-        return notesToSort.sort((a, b) => a.title.localeCompare(b.title));
-      case 'za':
-        return notesToSort.sort((a, b) => b.title.localeCompare(a.title));
-      default:
-        return notesToSort;
-    }
-  }, [filteredNotes, sortOption]);
-
-  const handleResyncNoteWrapper = async (localNote: any) => {
-    await handleResyncNote({
-      localNote,
-      user,
-      dispatch,
-      posthog,
-      notesLanguage,
-      fetchNotes,
-      fetchTotalRecordingsCount,
-      setResyncingNoteId,
-      generateShareUrls,
-    });
-  };
-
-  const deleteLocalNote = (noteId: string) => {
-    Alert.alert(
-      'Delete Local Note',
-      'Are you sure you want to delete this unsynced note? This action cannot be undone.',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              // Get the note to access its audio path
-              const noteToDelete = localNotes.find(note => note.id === noteId);
-
-              if (noteToDelete && noteToDelete.audio_path) {
-                // Delete the audio file if it exists
-                const audioExists = await RNFS.exists(noteToDelete.audio_path);
-                if (audioExists) {
-                  await RNFS.unlink(noteToDelete.audio_path);
-                }
-              }
-
-              // Remove from Redux store
-              dispatch(removeLocalNote(noteId));
-
-              posthog.capture('local_note_deleted', {
-                note_id: noteId,
-              });
-            } catch (error) {
-              console.error('Error deleting local note:', error);
-              Sentry.captureException(error, {
-                tags: {
-                  component: 'notes-list',
-                  action: 'delete-local-note',
-                },
-                extra: {
-                  noteId,
-                },
-              });
-              Alert.alert(
-                'Error',
-                'Failed to delete the note. Please try again.',
-              );
-            }
-          },
-        },
-      ],
-    );
-  };
-
   const hasAnyNotes = useMemo(() => {
     return filteredNotes.length > 0 || localNotes.length > 0;
   }, [filteredNotes.length, localNotes.length]);
@@ -778,25 +923,6 @@ export default function NotesListScreen() {
   const shouldShowSearchUI = useMemo(() => {
     return hasAnyNotes || searchQuery.length > 0;
   }, [hasAnyNotes, searchQuery.length]);
-
-  const handleDeleteFolder = async (folderId: string) => {
-    Alert.alert(t('delete_collection'), t('delete_collection_description'), [
-      {text: t('cancel'), style: 'cancel'},
-      {
-        text: t('delete'),
-        style: 'destructive',
-        onPress: async () => {
-          await supabase.from('folders').delete().eq('id', folderId);
-          fetchFolders();
-        },
-      },
-    ]);
-  };
-
-  const handleEditFolder = async (folder: any) => {
-    setEditingFolder(folder);
-    setShowEditFolderModal(true);
-  };
 
   const handleSaveFolderName = async (newName: string) => {
     if (!editingFolder) return;
@@ -822,12 +948,6 @@ export default function NotesListScreen() {
     {label: t('a_to_z'), value: 'az'},
     {label: t('z_to_a'), value: 'za'},
   ];
-
-  // Enhanced keyboard dismiss handler
-  const dismissKeyboard = useCallback(() => {
-    console.log('Dismissing keyboard');
-    Keyboard.dismiss();
-  }, []);
 
   // Add keyboard listeners for debugging
   useEffect(() => {
@@ -994,62 +1114,12 @@ export default function NotesListScreen() {
           ) : (
             <View style={{flex: 1}}>
               <FlatList
-                data={
-                  activeView === 'all'
-                    ? ([
-                        ...processingNotes.map(note => ({
-                          ...note,
-                          isProcessing: true,
-                        })),
-                        ...localNotes.map(note => ({...note, isLocal: true})),
-                        ...getSortedNotes(),
-                        // Add empty state item when showing sample note
-                        ...(shouldShowSampleWithEmptyState
-                          ? [{id: 'empty-state', isEmptyState: true}]
-                          : []),
-                      ] as any[])
-                    : folders
-                }
-                renderItem={({item}) =>
-                  activeView === 'all' ? (
-                    // @ts-ignore
-                    renderItem({
-                      item,
-                      isLocalNote: item.isLocal,
-                      isProcessingNote: item.isProcessing,
-                    })
-                  ) : (
-                    <SwipeableFolderCard
-                      folder={item}
-                      onPress={() => {
-                        dismissKeyboard();
-                        // @ts-ignore
-                        navigation.navigate('FolderScreen', {
-                          folderId: item.id,
-                        });
-                      }}
-                      onDelete={handleDeleteFolder}
-                      onEdit={handleEditFolder}
-                    />
-                  )
-                }
-                keyExtractor={item =>
-                  activeView === 'all'
-                    ? // @ts-ignore
-                      item.isEmptyState
-                      ? 'empty-state'
-                      : item.isLocal
-                      ? `local-${item.id}`
-                      : item.id
-                    : item.id
-                }
+                data={flatListData}
+                renderItem={renderFlatListItem}
+                keyExtractor={keyExtractor}
                 scrollEnabled={shouldShowSearchUI}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
-                // onScrollBeginDrag={() => testEvent('onScrollBeginDrag')}
-                // onMomentumScrollBegin={() => testEvent('onMomentumScrollBegin')}
-                // onMomentumScrollEnd={() => testEvent('onMomentumScrollEnd')}
-                // onScrollEndDrag={() => testEvent('onScrollEndDrag')}
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={true}
                 contentContainerStyle={[
@@ -1074,6 +1144,12 @@ export default function NotesListScreen() {
                     tintColor={theme.colors.primary}
                   />
                 }
+                // Add performance optimizations
+                removeClippedSubviews={true}
+                maxToRenderPerBatch={10}
+                windowSize={10}
+                initialNumToRender={10}
+                getItemLayout={undefined} // Remove if you have variable height items
               />
             </View>
           )}
@@ -1116,6 +1192,11 @@ export default function NotesListScreen() {
             onClose={() => setShowEditFolderModal(false)}
             onSave={handleSaveFolderName}
             currentName={editingFolder?.name || ''}
+          />
+          <WelcomeModal
+            isVisible={showWelcomeModal}
+            onClose={closeWelcomeModal}
+            onSelectOption={handleWelcomeOptionSelect}
           />
         </Screen>
       </TouchableWithoutFeedback>

@@ -69,6 +69,14 @@ export const generateSummary = async (
   customVocabulary?: string,
   meetingDescription?: string,
 ) => {
+  // Check if transcript is empty, null, or contains only whitespace
+  if (!transcript || transcript.trim().length === 0) {
+    return {
+      heading: 'No Content Available',
+      markdown: 'No transcript content was provided to generate a summary.',
+    };
+  }
+
   const prompt = buildPrompt(
     transcript,
     targetLanguage === 'Auto Detect' ? 'en-US' : targetLanguage,

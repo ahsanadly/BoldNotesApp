@@ -40,289 +40,299 @@ interface SwipeableNoteCardProps {
   isPublicNote?: boolean;
 }
 
-const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = ({
-  title,
-  date,
-  onPress,
-  onShare,
-  onDelete,
-  onBookmark,
-  isLocalNote,
-  isLoading,
-  isProcessing,
-  transcript,
-  folderName,
-  isYoutube,
-  disableSwipe = false,
-  isSampleNote = false,
-  isPublicNote = false,
-}) => {
-  const swipeableRef = useRef<Swipeable>(null);
+const SwipeableNoteCard: React.FC<SwipeableNoteCardProps> = React.memo(
+  ({
+    title,
+    date,
+    onPress,
+    onShare,
+    onDelete,
+    onBookmark,
+    isLocalNote,
+    isLoading,
+    isProcessing,
+    transcript,
+    folderName,
+    isYoutube,
+    disableSwipe = false,
+    isSampleNote = false,
+    isPublicNote = false,
+  }) => {
+    const swipeableRef = useRef<Swipeable>(null);
 
-  const closeSwipeable = () => {
-    swipeableRef.current?.close();
-  };
+    const closeSwipeable = () => {
+      swipeableRef.current?.close();
+    };
 
-  const handleDeleteAction = () => {
-    closeSwipeable();
-    if (isSampleNote) {
-      Alert.alert(
-        'Sample Note',
-        'This is a sample note, you cannot delete this note',
-        [{text: 'OK'}],
-      );
-    } else {
-      onDelete?.();
-    }
-  };
+    const handleDeleteAction = () => {
+      closeSwipeable();
+      if (isSampleNote) {
+        Alert.alert(
+          'Sample Note',
+          'This is a sample note, you cannot delete this note',
+          [{text: 'OK'}],
+        );
+      } else {
+        onDelete?.();
+      }
+    };
 
-  const renderRightActions = (_progress: any, _dragX: any) => {
-    return (
-      <View style={styles.rightActionsContainer}>
-        <RectButton style={styles.deleteAction} onPress={handleDeleteAction}>
-          <Image source={TrashIcon} style={styles.actionIcon} />
-          <Text style={styles.actionText}>Delete</Text>
-        </RectButton>
-      </View>
-    );
-  };
-
-  // If disableSwipe is true and it's not a sample note, render without swipe
-  if (disableSwipe && !isSampleNote && !isProcessing) {
-    return (
-      <View style={styles.swipeableContainer}>
-        <TouchableOpacity
-          style={styles.container}
-          onPress={onPress}
-          disabled={isLoading}
-          activeOpacity={0.7}>
-          <View style={styles.content}>
-            <View style={styles.iconContainer}>
-              {isProcessing ? (
-                <View style={styles.processingContainer}>
-                  <ActivityIndicator
-                    size="small"
-                    color={theme.colors.primary}
-                    style={styles.microphoneIcon}
-                  />
-                </View>
-              ) : (
-                <Image
-                  source={isYoutube ? YoutubeIcon : MicrophoneIcon}
-                  style={styles.microphoneIcon}
-                />
-              )}
-              <View style={styles.nameContainer}>
-                <Text
-                  style={[styles.title, isLocalNote && styles.localNoteTitle]}
-                  numberOfLines={1}
-                  ellipsizeMode="tail">
-                  {title}
-                </Text>
-                <View style={styles.textContainer}>
-                  {isLocalNote ? (
-                    <Text style={styles.date}>{transcript}</Text>
-                  ) : (
-                    <View style={styles.dateAndFolderContainer}>
-                      <Text style={styles.date}>{date}</Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-            </View>
-          </View>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  // Special case for processing notes when swipe is disabled
-  if (disableSwipe && !isSampleNote && isProcessing) {
-    return (
-      <View style={styles.swipeableContainer}>
-        <View style={styles.container}>
-          <TouchableOpacity
-            style={styles.content}
-            onPress={onPress}
-            disabled={isLoading}
-            activeOpacity={0.7}>
-            <View style={styles.iconContainer}>
-              <View style={styles.processingContainer}>
-                <ActivityIndicator
-                  size="small"
-                  color={theme.colors.primary}
-                  style={styles.microphoneIcon}
-                />
-              </View>
-              <View style={styles.nameContainer}>
-                <Text
-                  style={[styles.title, isLocalNote && styles.localNoteTitle]}
-                  numberOfLines={1}
-                  ellipsizeMode="tail">
-                  {title}
-                </Text>
-                <View style={styles.textContainer}>
-                  <View style={styles.dateAndFolderContainer}>
-                    <Text style={styles.date}>{date}</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </TouchableOpacity>
-          <View style={styles.processingDeleteContainer}>
-            <Text style={styles.processingText}>Processing...</Text>
-            <TouchableOpacity
-              style={styles.deleteButton}
-              onPress={() => {
-                if (isSampleNote) {
-                  Alert.alert(
-                    'Sample Note',
-                    'This is a sample note, you cannot delete this note',
-                    [{text: 'OK'}],
-                  );
-                } else {
-                  onDelete?.();
-                }
-              }}>
-              <Image
-                source={TrashIcon}
-                style={styles.deletePreocessingButtonIcon}
-              />
-              <Text style={styles.deleteButtonText}>Delete</Text>
-            </TouchableOpacity>
-          </View>
+    const renderRightActions = (_progress: any, _dragX: any) => {
+      return (
+        <View style={styles.rightActionsContainer}>
+          <RectButton style={styles.deleteAction} onPress={handleDeleteAction}>
+            <Image source={TrashIcon} style={styles.actionIcon} />
+            <Text style={styles.actionText}>Delete</Text>
+          </RectButton>
         </View>
-      </View>
-    );
-  }
+      );
+    };
 
-  return (
-    <View style={styles.swipeableContainer}>
-      <Swipeable
-        ref={swipeableRef}
-        renderRightActions={renderRightActions}
-        friction={2}
-        rightThreshold={40}
-        containerStyle={styles.swipeableInnerContainer}>
-        <View style={styles.container}>
+    // If disableSwipe is true and it's not a sample note, render without swipe
+    if (disableSwipe && !isSampleNote && !isProcessing) {
+      return (
+        <View style={styles.swipeableContainer}>
           <TouchableOpacity
-            disabled={isLoading}
-            style={styles.content}
+            style={styles.container}
             onPress={onPress}
+            disabled={isLoading}
             activeOpacity={0.7}>
-            <View style={styles.iconContainer}>
-              {isProcessing ? (
-                <View style={styles.processingContainer}>
-                  <ActivityIndicator
-                    size="small"
-                    color={theme.colors.primary}
+            <View style={styles.content}>
+              <View style={styles.iconContainer}>
+                {isProcessing ? (
+                  <View style={styles.processingContainer}>
+                    <ActivityIndicator
+                      size="small"
+                      color={theme.colors.primary}
+                      style={styles.microphoneIcon}
+                    />
+                  </View>
+                ) : (
+                  <Image
+                    source={isYoutube ? YoutubeIcon : MicrophoneIcon}
                     style={styles.microphoneIcon}
                   />
-                </View>
-              ) : (
-                <Image
-                  source={isYoutube ? YoutubeIcon : MicrophoneIcon}
-                  style={styles.microphoneIcon}
-                />
-              )}
-              <View style={styles.nameContainer}>
-                <View style={styles.titleContainer}>
+                )}
+                <View style={styles.nameContainer}>
                   <Text
                     style={[styles.title, isLocalNote && styles.localNoteTitle]}
                     numberOfLines={1}
                     ellipsizeMode="tail">
                     {title}
                   </Text>
-                  {isPublicNote && (
-                    <Image source={URLIcon} style={styles.urlIcon} />
-                  )}
-                </View>
-                <View style={styles.textContainer}>
-                  <View style={styles.dateAndFolderContainer}>
-                    <Text style={styles.date}>{date}</Text>
+                  <View style={styles.textContainer}>
+                    {isLocalNote ? (
+                      <Text style={styles.date}>{transcript}</Text>
+                    ) : (
+                      <View style={styles.dateAndFolderContainer}>
+                        <Text style={styles.date}>{date}</Text>
+                      </View>
+                    )}
                   </View>
                 </View>
               </View>
             </View>
-            {isLocalNote ? (
-              isLoading ? (
-                <ActivityIndicator size="small" color={theme.colors.primary} />
-              ) : undefined
-            ) : undefined}
           </TouchableOpacity>
-          <View style={styles.shareAndFolderContainerSample}>
-            {isLocalNote && (
-              <View style={styles.resyncContainer}>
-                <Text style={styles.textLocalNote}>Failed to Sync</Text>
-                <TouchableOpacity
-                  style={styles.resyncButton}
-                  onPress={onPress}
-                  disabled={isLoading}>
-                  <Image source={RefreshIcon} style={styles.resyncIcon} />
+        </View>
+      );
+    }
+
+    // Special case for processing notes when swipe is disabled
+    if (disableSwipe && !isSampleNote && isProcessing) {
+      return (
+        <View style={styles.swipeableContainer}>
+          <View style={styles.container}>
+            <TouchableOpacity
+              style={styles.content}
+              onPress={onPress}
+              disabled={isLoading}
+              activeOpacity={0.7}>
+              <View style={styles.iconContainer}>
+                <View style={styles.processingContainer}>
+                  <ActivityIndicator
+                    size="small"
+                    color={theme.colors.primary}
+                    style={styles.microphoneIcon}
+                  />
+                </View>
+                <View style={styles.nameContainer}>
                   <Text
-                    style={styles.resyncText}
+                    style={[styles.title, isLocalNote && styles.localNoteTitle]}
                     numberOfLines={1}
                     ellipsizeMode="tail">
-                    Resync
+                    {title}
                   </Text>
-                </TouchableOpacity>
-              </View>
-            )}
-            {!isLocalNote && (
-              <View style={styles.resyncContainer}>
-                {folderName || isSampleNote ? (
-                  <Text style={styles.textLocalNote}>
-                    Collection:{' '}
-                    <Text style={styles.folderName}>
-                      {folderName || 'Sample Recording'}
-                    </Text>
-                  </Text>
-                ) : (
-                  <Text style={styles.textLocalNote}>
-                    <Text style={styles.folderName}>
-                      Not added to a collection
-                    </Text>
-                  </Text>
-                )}
-                <View style={styles.bottomButtonsContainer}>
-                  <TouchableOpacity
-                    style={styles.bottomButtons}
-                    onPress={() => {
-                      if (!isSampleNote) {
-                        if (onBookmark) {
-                          onBookmark();
-                        }
-                      } else {
-                        Alert.alert(
-                          'Sample Note',
-                          'This is a sample note, you cannot bookmark this note',
-                          [{text: 'OK'}],
-                        );
-                      }
-                    }}>
-                    <Image
-                      source={folderName ? BookmarkIcon : BookmarkUnfilledIcon}
-                      style={styles.bookmarkIcon}
-                    />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.bottomButtons}
-                    onPress={() => {
-                      if (onShare) {
-                        onShare();
-                      }
-                    }}>
-                    <Image source={ShareIcon} style={styles.shareIcon} />
-                  </TouchableOpacity>
+                  <View style={styles.textContainer}>
+                    <View style={styles.dateAndFolderContainer}>
+                      <Text style={styles.date}>{date}</Text>
+                    </View>
+                  </View>
                 </View>
               </View>
-            )}
+            </TouchableOpacity>
+            <View style={styles.processingDeleteContainer}>
+              <Text style={styles.processingText}>Processing...</Text>
+              <TouchableOpacity
+                style={styles.deleteButton}
+                onPress={() => {
+                  if (isSampleNote) {
+                    Alert.alert(
+                      'Sample Note',
+                      'This is a sample note, you cannot delete this note',
+                      [{text: 'OK'}],
+                    );
+                  } else {
+                    onDelete?.();
+                  }
+                }}>
+                <Image
+                  source={TrashIcon}
+                  style={styles.deletePreocessingButtonIcon}
+                />
+                <Text style={styles.deleteButtonText}>Delete</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
-      </Swipeable>
-    </View>
-  );
-};
+      );
+    }
+
+    return (
+      <View style={styles.swipeableContainer}>
+        <Swipeable
+          ref={swipeableRef}
+          renderRightActions={renderRightActions}
+          friction={2}
+          rightThreshold={40}
+          containerStyle={styles.swipeableInnerContainer}>
+          <View style={styles.container}>
+            <TouchableOpacity
+              disabled={isLoading}
+              style={styles.content}
+              onPress={onPress}
+              activeOpacity={0.7}>
+              <View style={styles.iconContainer}>
+                {isProcessing ? (
+                  <View style={styles.processingContainer}>
+                    <ActivityIndicator
+                      size="small"
+                      color={theme.colors.primary}
+                      style={styles.microphoneIcon}
+                    />
+                  </View>
+                ) : (
+                  <Image
+                    source={isYoutube ? YoutubeIcon : MicrophoneIcon}
+                    style={styles.microphoneIcon}
+                  />
+                )}
+                <View style={styles.nameContainer}>
+                  <View style={styles.titleContainer}>
+                    <Text
+                      style={[
+                        styles.title,
+                        isLocalNote && styles.localNoteTitle,
+                      ]}
+                      numberOfLines={1}
+                      ellipsizeMode="tail">
+                      {title}
+                    </Text>
+                    {isPublicNote && (
+                      <Image source={URLIcon} style={styles.urlIcon} />
+                    )}
+                  </View>
+                  <View style={styles.textContainer}>
+                    <View style={styles.dateAndFolderContainer}>
+                      <Text style={styles.date}>{date}</Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+              {isLocalNote ? (
+                isLoading ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={theme.colors.primary}
+                  />
+                ) : undefined
+              ) : undefined}
+            </TouchableOpacity>
+            <View style={styles.shareAndFolderContainerSample}>
+              {isLocalNote && (
+                <View style={styles.resyncContainer}>
+                  <Text style={styles.textLocalNote}>Failed to Sync</Text>
+                  <TouchableOpacity
+                    style={styles.resyncButton}
+                    onPress={onPress}
+                    disabled={isLoading}>
+                    <Image source={RefreshIcon} style={styles.resyncIcon} />
+                    <Text
+                      style={styles.resyncText}
+                      numberOfLines={1}
+                      ellipsizeMode="tail">
+                      Resync
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+              {!isLocalNote && (
+                <View style={styles.resyncContainer}>
+                  {folderName || isSampleNote ? (
+                    <Text style={styles.textLocalNote}>
+                      Collection:{' '}
+                      <Text style={styles.folderName}>
+                        {folderName || 'Sample Recording'}
+                      </Text>
+                    </Text>
+                  ) : (
+                    <Text style={styles.textLocalNote}>
+                      <Text style={styles.folderName}>
+                        Not added to a collection
+                      </Text>
+                    </Text>
+                  )}
+                  <View style={styles.bottomButtonsContainer}>
+                    <TouchableOpacity
+                      style={styles.bottomButtons}
+                      onPress={() => {
+                        if (!isSampleNote) {
+                          if (onBookmark) {
+                            onBookmark();
+                          }
+                        } else {
+                          Alert.alert(
+                            'Sample Note',
+                            'This is a sample note, you cannot bookmark this note',
+                            [{text: 'OK'}],
+                          );
+                        }
+                      }}>
+                      <Image
+                        source={
+                          folderName ? BookmarkIcon : BookmarkUnfilledIcon
+                        }
+                        style={styles.bookmarkIcon}
+                      />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.bottomButtons}
+                      onPress={() => {
+                        if (onShare) {
+                          onShare();
+                        }
+                      }}>
+                      <Image source={ShareIcon} style={styles.shareIcon} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
+            </View>
+          </View>
+        </Swipeable>
+      </View>
+    );
+  },
+);
 
 const styles = StyleSheet.create({
   swipeableContainer: {
