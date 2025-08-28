@@ -1,20 +1,23 @@
 import React, {useState} from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  StyleSheet,
-  TextInput,
-  ScrollView,
-  Image,
-} from 'react-native';
 import {useTranslation} from 'react-i18next';
+import {
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import SearchIcon from '../assets/Icons/Search.png';
+import {FONTS} from '../constants/fonts';
 import {SUPPORTED_LANGUAGES} from '../constants/languages';
 import {languages} from '../lib/i18n';
-import {FONTS} from '../constants/fonts';
-import SearchIcon from '../assets/Icons/Search.png';
 
 interface LanguageSelectorProps {
   onSelectLanguage: (language: string) => void;
@@ -98,41 +101,71 @@ const LanguageSelector = ({
     }
   };
 
+  const renderNoResults = () => {
+    if (filteredLanguages.length === 0 && searchQuery.trim() !== '') {
+      return (
+        <View style={styles.noResultsContainer}>
+          <Text style={styles.noResultsText}>{t('no_languages_found')}</Text>
+        </View>
+      );
+    }
+    return null;
+  };
+
   return (
     <Modal
       visible={isModalVisible}
       animationType="slide"
       transparent={true}
       onRequestClose={onCloseModal}>
-      <View style={styles.modalContainer}>
-        <View style={styles.modalContent}>
-          <View style={styles.swipeToCloseButton} />
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>
-              {title ? title : t('select_language')}
-            </Text>
-            <TouchableOpacity onPress={onCloseModal} style={styles.closeButton}>
-              <Icon name="close" size={20} color="#263556" />
-            </TouchableOpacity>
-          </View>
+      <KeyboardAvoidingView
+        style={styles.modalContainer}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
+        <TouchableOpacity
+          style={styles.overlay}
+          activeOpacity={1}
+          onPress={onCloseModal}>
+          <TouchableOpacity
+            style={styles.modalContent}
+            activeOpacity={1}
+            onPress={() => {}}>
+            <View style={styles.swipeToCloseButton} />
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {title ? title : t('select_language')}
+              </Text>
+              <TouchableOpacity
+                onPress={onCloseModal}
+                style={styles.closeButton}>
+                <Icon name="close" size={20} color="#263556" />
+              </TouchableOpacity>
+            </View>
 
-          <View style={styles.searchContainer}>
-            <Image source={SearchIcon} style={styles.searchIcon} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder={t('search_language')}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              clearButtonMode="while-editing"
-              placeholderTextColor="#EAEAEA"
-            />
-          </View>
+            <View style={styles.searchContainer}>
+              <Image source={SearchIcon} style={styles.searchIcon} />
+              <TextInput
+                style={styles.searchInput}
+                placeholder={t('search_language')}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                clearButtonMode="while-editing"
+                placeholderTextColor="#EAEAEA"
+                returnKeyType="search"
+                onSubmitEditing={() => Keyboard.dismiss()}
+              />
+            </View>
 
-          <ScrollView style={styles.languageList}>
-            {filteredLanguages.map(language => renderLanguageItem(language))}
-          </ScrollView>
-        </View>
-      </View>
+            <ScrollView
+              style={styles.languageList}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}>
+              {filteredLanguages.map(language => renderLanguageItem(language))}
+              {renderNoResults()}
+            </ScrollView>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
@@ -141,7 +174,11 @@ const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
     justifyContent: 'flex-end',
+  },
+  overlay: {
+    flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
   },
   modalContent: {
     backgroundColor: 'white',
@@ -183,6 +220,7 @@ const styles = StyleSheet.create({
   searchInput: {
     height: 40,
     fontSize: 16,
+    flex: 1,
   },
   languageList: {
     maxHeight: 400,
@@ -214,6 +252,15 @@ const styles = StyleSheet.create({
     borderRadius: 1000,
     marginTop: 10,
     alignSelf: 'center',
+  },
+  noResultsContainer: {
+    padding: 20,
+    alignItems: 'center',
+  },
+  noResultsText: {
+    fontSize: 16,
+    color: '#666',
+    fontFamily: FONTS.MANROPE.REGULAR,
   },
 });
 

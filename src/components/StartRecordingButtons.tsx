@@ -1,38 +1,37 @@
-import React from 'react';
+import {useNavigation} from '@react-navigation/native';
+import * as Sentry from '@sentry/react-native';
+import Superwall from '@superwall/react-native-superwall';
+import {useFeatureFlag, usePostHog} from 'posthog-react-native';
+import React, {useState} from 'react';
 import {
-  View,
+  ActivityIndicator,
+  Image,
+  StyleSheet,
   Text,
   TouchableOpacity,
-  StyleSheet,
-  Image,
-  ActivityIndicator,
+  View,
 } from 'react-native';
-import MicIcon from '../assets/Icons/Mic.png';
-import YoutubeIcon from '../assets/Icons/YoutubeVideo.png';
-import UploadIcon from '../assets/Icons/Upload.png';
-import ChevronRight from '../assets/Icons/ChevronRightWhite.png';
-import {theme} from '../constants/THEME';
-import Icon from 'react-native-vector-icons/MaterialIcons';
-import {FONTS} from '../constants/fonts';
-import {useNavigation} from '@react-navigation/native';
-import {useSubscription} from '../hooks/useSubscription';
 import {useSelector} from 'react-redux';
-import {RootState} from '../store';
-import Superwall from '@superwall/react-native-superwall';
-import * as Sentry from '@sentry/react-native';
+import ChevronRight from '../assets/Icons/ChevronRightWhite.png';
+import MicIcon from '../assets/Icons/Mic.png';
+import UploadIcon from '../assets/Icons/Upload.png';
+import YoutubeIcon from '../assets/Icons/YoutubeVideo.png';
+import {theme} from '../constants/THEME';
+import {useSubscription} from '../hooks/useSubscription';
 import {checkNoteCount} from '../lib/notes.counthelper';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
-import {useFeatureFlag, usePostHog} from 'posthog-react-native';
-import {useState} from 'react';
+import {RootState} from '../store';
 
 const StartRecordingButtons = ({
   totalRecordingsCreated,
   onPress,
   recordingLimit,
+  isTrialEnabled,
 }: {
   totalRecordingsCreated: number;
   onPress?: () => void;
   recordingLimit: number;
+  isTrialEnabled: boolean;
 }) => {
   const navigation = useNavigation();
   const {isSubscribed, refresh: refreshSubscription} = useSubscription();
@@ -79,16 +78,23 @@ const StartRecordingButtons = ({
         handleNavigation(type);
         return;
       }
-      const totalCount = await checkNoteCount(user?.id ?? '');
-      if (totalCount < recordingLimit) {
-        handleNavigation(type);
-      } else {
-        trackEvent('subscription_viewed', {
-          user_id: user?.id,
-        });
+      if (isTrialEnabled) {
         await Superwall.shared.register({
-          placement: 'RecordNote',
+          placement: 'NotesListScreen',
         });
+        return;
+      } else {
+        const totalCount = await checkNoteCount(user?.id ?? '');
+        if (totalCount < recordingLimit) {
+          handleNavigation(type);
+        } else {
+          trackEvent('subscription_viewed', {
+            user_id: user?.id,
+          });
+          await Superwall.shared.register({
+            placement: 'NotesListScreen',
+          });
+        }
       }
     } catch (error) {
       console.error('Error navigating to file upload:', error);

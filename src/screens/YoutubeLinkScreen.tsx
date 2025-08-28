@@ -1,41 +1,42 @@
-import React, {useState} from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
-  Alert,
-  ScrollView,
-  Platform,
-  KeyboardAvoidingView,
-  Image,
-  Clipboard,
-  SafeAreaView,
-} from 'react-native';
-import {useDispatch, useSelector} from 'react-redux';
 import {useNavigation} from '@react-navigation/native';
 import {usePostHog} from 'posthog-react-native';
-import * as Sentry from '@sentry/react-native';
+import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {
+  Alert,
+  Clipboard,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import {useDispatch, useSelector} from 'react-redux';
+import LanguageIcon from '../assets/Icons/AudioLanguage.png';
+import ChevronIcon from '../assets/Icons/ChevronRight.png';
+import CopyIcon from '../assets/Icons/Copy.png';
+import WarningIcon from '../assets/Icons/Warning.png';
+import YoutubeIcon from '../assets/Icons/Youtube.png';
+import Header from '../components/Header';
+import LanguageSelector from '../components/LanguageSelector';
+import ProcessingLoader from '../components/ProcessingLoader';
+import RecordingTypeSelector from '../components/RecordingTypeSelector';
+import {FONTS} from '../constants/fonts';
+import {DEFAULT_RECORDING_TYPE} from '../constants/recordingTypes';
+import {theme} from '../constants/THEME';
+import NativeAudioSession from '../native/NativeAudioSession';
+import type {RootState} from '../store';
+import {addLocalNote} from '../store/slices/localNotesSlice';
 import {
   addNote,
   addProcessingNote,
-  updateProcessingNote,
   removeProcessingNote,
 } from '../store/slices/notesSlice';
-import {addLocalNote} from '../store/slices/localNotesSlice';
-import type {RootState} from '../store';
-import Header from '../components/Header';
-import ProcessingLoader from '../components/ProcessingLoader';
-import {FONTS} from '../constants/fonts';
-import LanguageSelector from '../components/LanguageSelector';
-import {theme} from '../constants/THEME';
-import {useTranslation} from 'react-i18next';
-import YoutubeIcon from '../assets/Icons/Youtube.png';
-import CopyIcon from '../assets/Icons/Copy.png';
-import WarningIcon from '../assets/Icons/Warning.png';
-import {processYoutubeVideo, extractVideoId} from '../utils/youtubeProcessor';
-import NativeAudioSession from '../native/NativeAudioSession';
+import {extractVideoId, processYoutubeVideo} from '../utils/youtubeProcessor';
 
 export default function YoutubeLinkScreen() {
   const dispatch = useDispatch();
@@ -53,9 +54,14 @@ export default function YoutubeLinkScreen() {
     useState(false);
   const [isSummaryLanguageModalVisible, setIsSummaryLanguageModalVisible] =
     useState(false);
+  const [isRecordingTypeModalVisible, setIsRecordingTypeModalVisible] =
+    useState(false);
   const [selectedAudioLanguage, setSelectedAudioLanguage] = useState(language);
   const [selectedSummaryLanguage, setSelectedSummaryLanguage] =
     useState(notesLanguage);
+  const [selectedRecordingType, setSelectedRecordingType] = useState(
+    DEFAULT_RECORDING_TYPE.id,
+  );
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const {email, name} = useSelector((state: RootState) => state.auth.user);
   const generateShareUrls = useSelector(
@@ -108,6 +114,11 @@ export default function YoutubeLinkScreen() {
   const handleSummaryLanguageChange = (newLanguage: string) => {
     setSelectedSummaryLanguage(newLanguage);
     setIsSummaryLanguageModalVisible(false);
+  };
+
+  const handleRecordingTypeChange = (newType: string) => {
+    setSelectedRecordingType(newType);
+    setIsRecordingTypeModalVisible(false);
   };
 
   const handleYoutubeProcess = async () => {
@@ -183,6 +194,7 @@ export default function YoutubeLinkScreen() {
         processingNoteId: processingNoteId,
         generateShareUrls,
         customVocabulary,
+        recordingType: selectedRecordingType,
       });
 
       if (processingResult.success) {
@@ -274,6 +286,49 @@ export default function YoutubeLinkScreen() {
     }
   };
 
+  // Helper function to get language name from code
+  const getLanguageName = (languageCode: string) => {
+    const SUPPORTED_LANGUAGES = {
+      'English (US)': 'en-US',
+      'English (UK)': 'en-GB',
+      Spanish: 'es-ES',
+      French: 'fr-FR',
+      German: 'de-DE',
+      Italian: 'it-IT',
+      Portuguese: 'pt-PT',
+      Dutch: 'nl-NL',
+      Hindi: 'hi-IN',
+      Japanese: 'ja-JP',
+      Korean: 'ko-KR',
+      'Chinese (Simplified)': 'zh-CN',
+      Russian: 'ru-RU',
+      Arabic: 'ar-SA',
+    };
+
+    return (
+      Object.keys(SUPPORTED_LANGUAGES).find(
+        key =>
+          SUPPORTED_LANGUAGES[key as keyof typeof SUPPORTED_LANGUAGES] ===
+          languageCode,
+      ) || 'English (US)'
+    );
+  };
+
+  // Helper function to get recording type name from code
+  const getRecordingTypeName = (typeId: string) => {
+    const RECORDING_TYPES = {
+      general: 'General',
+      lecture_seminar: 'Lecture/Seminar',
+      medical_consultation: 'Medical Consultation',
+      therapy_session: 'Therapy Session',
+      interview: 'Interview',
+      conference: 'Conference',
+      podcast: 'Podcast',
+    };
+
+    return RECORDING_TYPES[typeId as keyof typeof RECORDING_TYPES] || 'General';
+  };
+
   return (
     <>
       {isProcessing ? (
@@ -318,6 +373,23 @@ export default function YoutubeLinkScreen() {
                       onChangeText={setYoutubeUrl}
                     />
                     <TouchableOpacity
+                      style={styles.languageSelector}
+                      onPress={() => setIsRecordingTypeModalVisible(true)}>
+                      <Image
+                        source={LanguageIcon}
+                        style={styles.languageSelectorIcon}
+                      />
+                      <View style={styles.languageSelectorContent}>
+                        <Text style={styles.languageLabel}>Note Type</Text>
+                        <View style={styles.languageValueContainer}>
+                          <Text style={styles.languageValue}>
+                            {getRecordingTypeName(selectedRecordingType)}
+                          </Text>
+                          <Image source={ChevronIcon} style={styles.chevron} />
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+                    <TouchableOpacity
                       onPress={handleCopyUrl}
                       style={styles.copyIconContainer}>
                       <Text style={styles.copyIconText}>
@@ -360,6 +432,13 @@ export default function YoutubeLinkScreen() {
             currentLanguage={selectedSummaryLanguage}
             isModalVisible={isSummaryLanguageModalVisible}
             onCloseModal={() => setIsSummaryLanguageModalVisible(false)}
+          />
+
+          <RecordingTypeSelector
+            currentType={selectedRecordingType}
+            onSelectType={handleRecordingTypeChange}
+            isModalVisible={isRecordingTypeModalVisible}
+            onCloseModal={() => setIsRecordingTypeModalVisible(false)}
           />
         </View>
       )}
@@ -409,10 +488,13 @@ const styles = StyleSheet.create({
     width: '70%',
   },
   languageSelector: {
-    backgroundColor: '#F5F5F5',
     borderRadius: 12,
-    padding: 16,
+    padding: 10,
     marginBottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    width: '100%',
   },
   languageLabel: {
     fontSize: 14,
@@ -431,8 +513,9 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MANROPE.MEDIUM,
   },
   chevron: {
-    fontSize: 20,
-    color: '#212636',
+    width: 17,
+    height: 17,
+    tintColor: '#263556',
   },
   fileButton: {
     backgroundColor: theme.colors.primary,
@@ -549,5 +632,24 @@ const styles = StyleSheet.create({
     marginTop: 30,
     textAlign: 'left',
     alignSelf: 'flex-start',
+  },
+  languageSelectorsContainer: {
+    width: '100%',
+    backgroundColor: '#FFF',
+    padding: 16,
+    borderRadius: 10,
+    marginBottom: 20,
+  },
+  languageSelectorIcon: {
+    width: 40,
+    height: 40,
+    marginRight: 10,
+  },
+  languageSelectorContent: {
+    flex: 1,
+  },
+  languageSelectorSeparator: {
+    height: 1,
+    backgroundColor: '#EBEAED',
   },
 });

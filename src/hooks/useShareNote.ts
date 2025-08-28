@@ -1,15 +1,16 @@
+import {usePostHog} from 'posthog-react-native';
 import {useState} from 'react';
-import {Platform, Share, Alert} from 'react-native';
-import RNHTMLtoPDF from 'react-native-html-to-pdf';
+import {Alert, Platform, Share} from 'react-native';
 import RNFS from 'react-native-fs';
+import RNHTMLtoPDF from 'react-native-html-to-pdf';
 import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
-import { usePostHog } from 'posthog-react-native';
 
 export type ShareNoteOptions = {
   summary?: string;
   audioUrl?: string;
   title: string;
   id: string;
+  transcript?: any[];
   onClose?: () => void;
 };
 
@@ -18,6 +19,8 @@ export const useShareNote = () => {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [isShareAudioLoading, setIsShareAudioLoading] = useState(false);
   const [isDownloadAudioLoading, setIsDownloadAudioLoading] = useState(false);
+  const [isShareTranscriptLoading, setIsShareTranscriptLoading] =
+    useState(false);
   const [currentOptions, setCurrentOptions] = useState<ShareNoteOptions | null>(
     null,
   );
@@ -243,6 +246,52 @@ export const useShareNote = () => {
     }
   };
 
+  const shareTranscript = async () => {
+    if (!currentOptions?.transcript || currentOptions.transcript.length === 0) {
+      Alert.alert('No Transcript', 'This note has no transcript to share.');
+      return;
+    }
+
+    try {
+      setIsShareTranscriptLoading(true);
+
+      // Format transcript for sharing
+      const formatTranscriptForSharing = (transcript: any[]) => {
+        return transcript
+          .map((segment: any) => `Speaker ${segment.speaker}: ${segment.text}`)
+          .join('\n\n');
+      };
+
+      const transcriptText = formatTranscriptForSharing(
+        currentOptions.transcript,
+      );
+
+      // For iOS, we should only use message property for text sharing
+      const shareOptions = {
+        message: transcriptText,
+        title: 'Share Note Transcript',
+      };
+
+      // Close modal first to prevent UI issues
+      closeShareModal();
+      // Add a small delay to ensure modal is closed before share sheet opens
+      setTimeout(async () => {
+        const result = await Share.share(shareOptions);
+
+        if (result.action === Share.sharedAction) {
+          console.log('Transcript shared successfully');
+        } else if (result.action === Share.dismissedAction) {
+          console.log('Share was dismissed');
+        }
+      }, 300);
+    } catch (error) {
+      console.error('Error sharing transcript:', error);
+      Alert.alert('Error', 'Failed to share transcript');
+    } finally {
+      setIsShareTranscriptLoading(false);
+    }
+  };
+
   const shareURL = async (noteId?: string) => {
     posthog.capture('shared_note_url');
     const url = `${SHARE_WEBSITE_URL}${noteId ? noteId : currentOptions?.id}`;
@@ -261,6 +310,7 @@ export const useShareNote = () => {
     isGeneratingPDF,
     isShareAudioLoading,
     isDownloadAudioLoading,
+    isShareTranscriptLoading,
     currentOptions,
     openShareModal,
     closeShareModal,
@@ -268,6 +318,7 @@ export const useShareNote = () => {
     shareAsText,
     shareAudio,
     downloadAudio,
+    shareTranscript,
     shareURL,
   };
 };

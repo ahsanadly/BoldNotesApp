@@ -1,5 +1,5 @@
-import {supabase} from './supabase';
 import * as Sentry from '@sentry/react-native';
+import {supabase} from './supabase';
 
 export interface SubscriptionResponse {
   is_pro: boolean;
@@ -61,11 +61,15 @@ export const fetchSubscriptionStatus = async (
     // };
     return data as SubscriptionResponse;
   } catch (error) {
-         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-     const apiError: SubscriptionApiError = {
-       message: errorMessage,
-       code: error instanceof Error && 'code' in error ? (error as any).code : undefined,
-     };
+    const errorMessage =
+      error instanceof Error ? error.message : 'Unknown error';
+    const apiError: SubscriptionApiError = {
+      message: errorMessage,
+      code:
+        error instanceof Error && 'code' in error
+          ? (error as any).code
+          : undefined,
+    };
 
     Sentry.captureException(error, {
       tags: {
@@ -90,7 +94,7 @@ export const fetchSubscriptionStatus = async (
  */
 export const fetchSubscriptionStatusWithRetry = async (
   email: string,
-  maxRetries: number = 3,
+  maxRetries: number = 1,
 ): Promise<SubscriptionResponse | null> => {
   let lastError: SubscriptionApiError | null = null;
 
@@ -99,7 +103,7 @@ export const fetchSubscriptionStatusWithRetry = async (
       return await fetchSubscriptionStatus(email);
     } catch (error) {
       lastError = error as SubscriptionApiError;
-      
+
       // Don't retry on validation errors
       if (error instanceof Error && error.message.includes('Invalid email')) {
         throw error;
@@ -112,11 +116,13 @@ export const fetchSubscriptionStatusWithRetry = async (
 
       if (attempt < maxRetries) {
         const delay = Math.pow(2, attempt) * 1000; // Exponential backoff
-        console.log(`Retrying subscription fetch in ${delay}ms (attempt ${attempt}/${maxRetries})`);
+        console.log(
+          `Retrying subscription fetch in ${delay}ms (attempt ${attempt}/${maxRetries})`,
+        );
         await new Promise(resolve => setTimeout(resolve, delay));
       }
     }
   }
 
   throw lastError;
-}; 
+};

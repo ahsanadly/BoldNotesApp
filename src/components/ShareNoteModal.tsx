@@ -1,24 +1,24 @@
 import React from 'react';
+import {useTranslation} from 'react-i18next';
 import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
   ActivityIndicator,
   Image,
+  Modal,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import AudioIcon from '../assets/ShareIcons/Audio.png';
+import DownloadIcon from '../assets/ShareIcons/Download.png';
+import PDFIcon from '../assets/ShareIcons/PDF.png';
+import ShareIcon from '../assets/ShareIcons/Share.png';
+import TextIcon from '../assets/ShareIcons/Text.png';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
 import {ShareNoteOptions} from '../hooks/useShareNote';
-import {useTranslation} from 'react-i18next';
-import PDFIcon from '../assets/ShareIcons/PDF.png';
-import TextIcon from '../assets/ShareIcons/Text.png';
-import AudioIcon from '../assets/ShareIcons/Audio.png';
-import DownloadIcon from '../assets/ShareIcons/Download.png';
-import ShareIcon from '../assets/ShareIcons/Share.png';
 
 type ShareNoteModalProps = {
   isVisible: boolean;
@@ -27,10 +27,12 @@ type ShareNoteModalProps = {
   isGeneratingPDF: boolean;
   isShareAudioLoading: boolean;
   isDownloadAudioLoading: boolean;
+  isShareTranscriptLoading: boolean;
   onGeneratePDF: () => void;
   onShareAsText: () => void;
   onShareAudio: () => void;
   onDownloadAudio: () => void;
+  onShareTranscript: () => void;
   onShareURL: () => void;
 };
 
@@ -41,10 +43,12 @@ const ShareNoteModal: React.FC<ShareNoteModalProps> = ({
   isGeneratingPDF,
   isShareAudioLoading,
   isDownloadAudioLoading,
+  isShareTranscriptLoading,
   onGeneratePDF,
   onShareAsText,
   onShareAudio,
   onDownloadAudio,
+  onShareTranscript,
   onShareURL,
 }) => {
   const {t} = useTranslation();
@@ -96,12 +100,35 @@ const ShareNoteModal: React.FC<ShareNoteModalProps> = ({
                 <Text style={styles.shareOptionText}>{t('share_as_text')}</Text>
               </TouchableOpacity>
 
+              {options?.transcript && options.transcript.length > 0 && (
+                <TouchableOpacity
+                  style={styles.shareOption}
+                  onPress={onShareTranscript}
+                  disabled={isShareTranscriptLoading}>
+                  <View style={[styles.shareIconContainer]}>
+                    {isShareTranscriptLoading ? (
+                      <ActivityIndicator
+                        size="small"
+                        color={theme.colors.primary}
+                      />
+                    ) : (
+                      <Image source={TextIcon} style={styles.shareIcon} />
+                    )}
+                  </View>
+                  <Text style={styles.shareOptionText}>
+                    {isShareTranscriptLoading
+                      ? t('preparing_audio')
+                      : t('share_transcript')}
+                  </Text>
+                </TouchableOpacity>
+              )}
+
               {options?.audioUrl && (
                 <>
                   <TouchableOpacity
                     style={styles.shareOption}
-                    disabled={isShareAudioLoading}
-                    onPress={onShareAudio}>
+                    onPress={onShareAudio}
+                    disabled={isShareAudioLoading}>
                     <View style={[styles.shareIconContainer]}>
                       {isShareAudioLoading ? (
                         <ActivityIndicator
@@ -121,8 +148,8 @@ const ShareNoteModal: React.FC<ShareNoteModalProps> = ({
 
                   <TouchableOpacity
                     style={styles.shareOption}
-                    disabled={isDownloadAudioLoading}
-                    onPress={onDownloadAudio}>
+                    onPress={onDownloadAudio}
+                    disabled={isDownloadAudioLoading}>
                     <View style={[styles.shareIconContainer]}>
                       {isDownloadAudioLoading ? (
                         <ActivityIndicator
@@ -135,12 +162,13 @@ const ShareNoteModal: React.FC<ShareNoteModalProps> = ({
                     </View>
                     <Text style={styles.shareOptionText}>
                       {isDownloadAudioLoading
-                        ? t('downloading')
+                        ? t('downloading_audio')
                         : t('download_audio')}
                     </Text>
                   </TouchableOpacity>
                 </>
               )}
+
               <TouchableOpacity
                 style={styles.shareOption}
                 disabled={isDownloadAudioLoading}

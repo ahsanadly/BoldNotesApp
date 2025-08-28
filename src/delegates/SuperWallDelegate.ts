@@ -1,16 +1,18 @@
-import { store } from '../store';
-import Superwall from '@superwall/react-native-superwall';
-import { LogLevel, SuperwallDelegate } from '@superwall/react-native-superwall';
+import Superwall, {
+  LogLevel,
+  SuperwallDelegate,
+} from '@superwall/react-native-superwall';
+import {SuperwallEventInfo} from '@superwall/react-native-superwall/lib/typescript/src/public/SuperwallEventInfo';
+import PostHog from 'posthog-react-native';
+import appsFlyer from 'react-native-appsflyer';
+import {POSTHOG_API_KEY, POSTHOG_HOST} from '../constants/API_KEYS';
+import {identifyUserSuperWall} from '../lib/supabase';
 import {
   identifyUserPackage,
   identifyUserSuperwall,
 } from '../lib/useMarketingServiceHooks';
-import { setSubscriptionStatus } from '../store/slices/subscriptionSlice';
-import { SuperwallEventInfo } from '@superwall/react-native-superwall/lib/typescript/src/public/SuperwallEventInfo';
-import PostHog from 'posthog-react-native';
-import { POSTHOG_API_KEY, POSTHOG_HOST } from '../constants/API_KEYS';
-import appsFlyer from 'react-native-appsflyer';
-import { identifyUserSuperWall } from '../lib/supabase';
+import {store} from '../store';
+import {setSubscriptionStatus} from '../store/slices/subscriptionSlice';
 
 export const posthog = new PostHog(POSTHOG_API_KEY, {
   host: POSTHOG_HOST,
@@ -49,6 +51,10 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
   }
 
   handleSuperwallEvent(event: SuperwallEventInfo): void {
+    console.log(
+      '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event:',
+      event,
+    );
     // console.log(
     //   '🔍 SuperWall: handleSuperwallEvent called with event:',
     //   event.event.type,
@@ -69,6 +75,37 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
     }
 
     const user = store.getState().auth.user;
+    if (event.event.type === 'freeTrialStart') {
+      console.log(
+        '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event.event:',
+        event.event,
+      );
+      if (!user?.id) {
+        // console.warn('Cannot track subscription_start: No user ID available');
+        return;
+      }
+      const price = event.event.product?.price;
+      const period = event.event.product?.period;
+      const currency = event.event.product?.currencyCode;
+      const currencySymbol = event.event.product?.currencySymbol;
+      const subscriptiondata = {
+        plan_id:
+          period +
+          '_' +
+          (price ? Math.floor(price).toString() : '') +
+          '_' +
+          'a',
+        subscription_id: event.event.product?.productIdentifier || 'unknown',
+        subscription_period: period || 'unknown',
+        price: price || 0,
+        currency: currency || 'USD',
+        currency_symbol: currencySymbol || '$',
+      };
+      identifyUserSuperWall(store.getState().auth.user.id, user.email);
+      posthog.identify(user.id);
+      posthog.capture('free_trial_started', subscriptiondata);
+      identifyUserPackage(store.getState().auth.user.id, subscriptiondata);
+    }
     if (event.event.type === 'subscriptionStart') {
       console.log(
         '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event.event:',

@@ -1,63 +1,61 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useEffect, useState} from 'react';
 import {
-  NavigationContainer,
-  LinkingOptions,
+  createNavigationContainerRef,
   DefaultTheme,
+  LinkingOptions,
+  NavigationContainer,
   Theme,
 } from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
-import {Provider, useSelector} from 'react-redux';
-import {store, persistor, RootState} from './src/store';
-import 'react-native-gesture-handler';
-import 'react-native-reanimated';
-import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {StyleSheet, Linking, StatusBar, Alert} from 'react-native';
-import {PersistGate} from 'redux-persist/integration/react';
-import NotesListScreen from './src/screens/NotesListScreen';
-import NoteViewScreen from './src/screens/NoteViewScreen';
-import LoginScreen from './src/screens/Login';
-import SignupScreen from './src/screens/SignUp';
-import ForgotPasswordScreen from './src/screens/ForgotPassword';
-import {supabase} from './src/lib/supabase';
-import {useDispatch} from 'react-redux';
-import {logout, setUser} from './src/store/slices/authSlice';
-import BootSplash from 'react-native-bootsplash';
-import Settings from './src/screens/Settings';
+import * as Sentry from '@sentry/react-native';
 import Superwall, {
   LogLevel,
   SuperwallOptions,
 } from '@superwall/react-native-superwall';
-import IntroScreen from './src/screens/IntroScreen';
-import {NavigationContainerRef} from '@react-navigation/native';
-import * as Sentry from '@sentry/react-native';
-import {SuperWallDelegateMain} from './src/delegates/SuperWallDelegate';
+import {
+  CioConfig,
+  CioLogLevel,
+  CioRegion,
+  CustomerIO,
+} from 'customerio-reactnative';
+import React, {useEffect} from 'react';
+import {Alert, Linking, StatusBar, StyleSheet} from 'react-native';
+import appsFlyer from 'react-native-appsflyer';
+import BootSplash from 'react-native-bootsplash';
+import 'react-native-gesture-handler';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
+import 'react-native-reanimated';
+import Toast from 'react-native-toast-message';
+import {Provider, useDispatch, useSelector} from 'react-redux';
+import {PersistGate} from 'redux-persist/integration/react';
 import {
   APPSFLYER_APP_ID,
   APPSFLYER_DEV_KEY,
   SENTRY_DSN,
   SUPERWALL_API_KEY,
 } from './src/constants/API_KEYS';
-import RecordingScreen from './src/screens/RecordingScreen';
-import FileUploadScreen from './src/screens/FileUploadScreen';
-import NewPasswordScreen from './src/screens/NewPassword';
-import ProcessingScreen from './src/screens/ProcessingScreen';
-import {createNavigationContainerRef} from '@react-navigation/native';
-import {
-  CioLogLevel,
-  CioRegion,
-  CustomerIO,
-  CioConfig,
-} from 'customerio-reactnative';
-import appsFlyer from 'react-native-appsflyer';
+import {SuperWallDelegateMain} from './src/delegates/SuperWallDelegate';
 import {useSubscription} from './src/hooks/useSubscription';
+import {supabase} from './src/lib/supabase';
+import FileUploadScreen from './src/screens/FileUploadScreen';
 import FolderScreen from './src/screens/FolderScreen';
-import Toast from 'react-native-toast-message';
+import ForgotPasswordScreen from './src/screens/ForgotPassword';
+import IntroScreen from './src/screens/IntroScreen';
+import LoginScreen from './src/screens/Login';
+import NewPasswordScreen from './src/screens/NewPassword';
+import NotesListScreen from './src/screens/NotesListScreen';
+import NoteViewScreen from './src/screens/NoteViewScreen';
+import ProcessingScreen from './src/screens/ProcessingScreen';
+import RecordingScreen from './src/screens/RecordingScreen';
+import Settings from './src/screens/Settings';
+import SignupScreen from './src/screens/SignUp';
+import {persistor, RootState, store} from './src/store';
+import {logout, setUser} from './src/store/slices/authSlice';
 // import {Settings as FacebookSettings} from 'react-native-fbsdk-next';
-import YoutubeLinkScreen from './src/screens/YoutubeLinkScreen';
-import './src/lib/i18n';
 import {requestTrackingPermission} from 'react-native-tracking-transparency';
 import {withPosthog} from './src/components/withPosthog';
+import './src/lib/i18n';
+import YoutubeLinkScreen from './src/screens/YoutubeLinkScreen';
 
 // Initialize CustomerIO immediately when the module loads
 const customerIOConfig: CioConfig = {
@@ -140,7 +138,8 @@ function AuthStack() {
 const linking: LinkingOptions<any> = {
   prefixes: [
     'com.boldnotes.app://',
-    'https://boldnotes.com',
+    'boldnotes://',
+    'https://join.boldnotes.ai/download',
     'https://hwdfktdtqtoketbohsuz.supabase.co',
   ],
   config: {
@@ -315,9 +314,39 @@ export default Sentry.wrap(function App() {
           console.log('🔗 Initial URL received:', url);
 
           // Handle magic link authentication
-          if (url.includes('type=magiclink') || url.includes('access_token=')) {
+          if (
+            url.includes('type=magiclink') ||
+            url.includes('access_token=') ||
+            url.includes('error=access_denied')
+          ) {
             console.log('🔐 Processing initial magic link...');
             console.log('🔍 Initial URL:', url);
+
+            // Check for expired/invalid magic link errors
+            if (
+              url.includes('error=access_denied') &&
+              url.includes('error_code=otp_expired')
+            ) {
+              console.error('❌ Initial magic link expired (from URL error)');
+              Alert.alert(
+                'Link Expired',
+                'This login link has expired. Please request a new magic link.',
+                [
+                  {
+                    text: 'OK',
+                    onPress: () => {
+                      // Navigate to login screen to request a new link
+                      if (navigationRef.current?.isReady()) {
+                        (navigationRef.current as any).navigate('Auth', {
+                          screen: 'Login',
+                        });
+                      }
+                    },
+                  },
+                ],
+              );
+              return;
+            }
 
             try {
               // Parse the URL to extract tokens from fragment
@@ -436,27 +465,40 @@ export default Sentry.wrap(function App() {
 
     const sub = Linking.addEventListener('url', async ({url}) => {
       console.log('🔗 Deep link received:', url);
-
-      // Handle "Done" action from Live Activity
-      if (url.includes('boldnotes://done')) {
-        console.log(
-          '🔄 "Done" action received from Live Activity - navigating to recording screen',
-        );
-
-        // Navigate to recording screen and trigger pause
-        if (navigationRef.current?.isReady()) {
-          (navigationRef.current as any).navigate('Main', {
-            screen: 'Recording',
-            params: {pauseFromLiveActivity: true},
-          });
-        }
-        return;
-      }
-
-      // Handle magic link authentication
-      if (url.includes('type=magiclink') || url.includes('access_token=')) {
+      if (
+        url.includes('type=magiclink') ||
+        url.includes('access_token=') ||
+        url.includes('error=access_denied') ||
+        url.includes('join.boldnotes.ai/download')
+      ) {
         console.log('🔐 Magic link received, processing authentication...');
         console.log('🔍 Full URL:', url);
+
+        // Check for expired/invalid magic link errors
+        if (
+          url.includes('error=access_denied') &&
+          url.includes('error_code=otp_expired')
+        ) {
+          console.error('❌ Magic link expired (from URL error)');
+          Alert.alert(
+            'Link Expired',
+            'This login link has expired. Please request a new magic link.',
+            [
+              {
+                text: 'OK',
+                onPress: () => {
+                  // Navigate to login screen to request a new link
+                  if (navigationRef.current?.isReady()) {
+                    (navigationRef.current as any).navigate('Auth', {
+                      screen: 'Login',
+                    });
+                  }
+                },
+              },
+            ],
+          );
+          return;
+        }
 
         try {
           // Parse the URL to extract tokens from fragment

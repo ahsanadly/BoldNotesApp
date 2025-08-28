@@ -1,65 +1,61 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useState, useEffect, useMemo} from 'react';
+import type {RouteProp} from '@react-navigation/native';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Platform,
-  Alert,
-  Image,
-  TextInput,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Linking,
-  Switch,
-  Modal as ReactNativeModal,
-} from 'react-native';
-import {useSelector, useDispatch} from 'react-redux';
-import {
-  useRoute,
-  useNavigation,
   NavigationProp,
   ParamListBase,
+  useNavigation,
+  useRoute,
 } from '@react-navigation/native';
-import BookmarkIcon from '../assets/Icons/Bookmark.png';
-import BookmarkUnfilledIcon from '../assets/Icons/BookmarkUnfilled.png';
-import type {RouteProp} from '@react-navigation/native';
+import * as Sentry from '@sentry/react-native';
+import React, {useEffect, useMemo, useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import Markdown from 'react-native-markdown-display';
-import {theme} from '../constants/THEME';
-import type {RootState} from '../store';
-import Header from '../components/Header';
-import {FONTS} from '../constants/fonts';
-import Screen from '../components/Screen';
-import {supabase} from '../lib/supabase';
-import AudioPlayer from '../components/AudioPlayer';
-import ShareNoteModal from '../components/ShareNoteModal';
-import {useShareNote} from '../hooks/useShareNote';
-import * as Sentry from '@sentry/react-native';
-import Icon from 'react-native-vector-icons/FontAwesome';
-import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {setFolders} from '../store/slices/foldersSlice';
 import Modal from 'react-native-modal';
 import Toast from 'react-native-toast-message';
-import AIChat, {Message} from '../components/AIChat';
-import {askGeminiAboutNote} from '../utils/geminiChat';
-import {useTranslation} from 'react-i18next';
-import LogoHeader from '../components/Header/LogoHeader';
+import Icon from 'react-native-vector-icons/FontAwesome';
+import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useDispatch, useSelector} from 'react-redux';
+import BookmarkIcon from '../assets/Icons/Bookmark.png';
+import BookmarkUnfilledIcon from '../assets/Icons/BookmarkUnfilled.png';
+import DotsIcon from '../assets/Icons/Menu.png';
 import ShareIcon from '../assets/Icons/Share.png';
-import {Note, setNotes} from '../store/slices/notesSlice';
-import SaveIcon from '../assets/Icons/SaveIcon.png';
-import SaveSmallIcon from '../assets/Icons/SaveSmall.png';
-import {requestReview} from '../native/StoreReviewModule';
+import URLIcon from '../assets/Icons/URL.png';
+import AIChat, {Message} from '../components/AIChat';
+import AudioPlayer from '../components/AudioPlayer';
+import CollectionManager from '../components/CollectionManager';
+import Header from '../components/Header';
+import LogoHeader from '../components/Header/LogoHeader';
+import Screen from '../components/Screen';
+import ShareNoteModal from '../components/ShareNoteModal';
+import {FONTS} from '../constants/fonts';
+import {SAMPLE_NOTE} from '../constants/sampleNote';
+import {theme} from '../constants/THEME';
+import {useCollectionManager} from '../hooks/useCollectionManager';
+import {useShareNote} from '../hooks/useShareNote';
 import {formatMarkdownHeadings} from '../lib/markdown.helper';
+import {supabase} from '../lib/supabase';
+import {requestReview} from '../native/StoreReviewModule';
+import type {RootState} from '../store';
+import {Note, setNotes} from '../store/slices/notesSlice';
+import {askGeminiAboutNote} from '../utils/geminiChat';
 import {generateSummary} from '../utils/generateGeminiSummary';
 import {reSummarizeNote} from '../utils/resyncNote';
-import DotsIcon from '../assets/Icons/Menu.png';
-import URLIcon from '../assets/Icons/URL.png';
-import {SAMPLE_NOTE} from '../constants/sampleNote';
-import CollectionManager from '../components/CollectionManager';
-import {useCollectionManager} from '../hooks/useCollectionManager';
 
 const APP_STORE_ID = '6745902872';
 
@@ -519,7 +515,7 @@ const TabContent = ({
                 </View>
               </View>
             )}
-            {!isSampleNote &&
+            {/* {!isSampleNote &&
               currentNote.summary !== 'Error' &&
               ((currentNote.transcript && currentNote.transcript.length > 0) ||
                 currentNote.text) && (
@@ -533,7 +529,7 @@ const TabContent = ({
                     </Text>
                   </TouchableOpacity>
                 </View>
-              )}
+              )} */}
           </ScrollView>
 
           {/* Loading overlay when re-summarizing */}
@@ -686,6 +682,7 @@ export default function NoteViewScreen() {
     isGeneratingPDF,
     isShareAudioLoading,
     isDownloadAudioLoading,
+    isShareTranscriptLoading,
     currentOptions,
     openShareModal,
     closeShareModal,
@@ -693,6 +690,7 @@ export default function NoteViewScreen() {
     shareAsText,
     shareAudio,
     downloadAudio,
+    shareTranscript,
     shareURL,
   } = useShareNote();
 
@@ -1237,6 +1235,7 @@ export default function NoteViewScreen() {
                           summary: currentNote.summary,
                           audioUrl: currentNote.audio_url,
                           title: currentNote.title,
+                          transcript: currentNote.transcript,
                         });
                       } catch (error) {
                         console.error('Error opening share modal:', error);
@@ -1425,10 +1424,12 @@ export default function NoteViewScreen() {
           isGeneratingPDF={isGeneratingPDF}
           isShareAudioLoading={isShareAudioLoading}
           isDownloadAudioLoading={isDownloadAudioLoading}
+          isShareTranscriptLoading={isShareTranscriptLoading}
           onGeneratePDF={generatePDF}
           onShareAsText={shareAsText}
           onShareAudio={shareAudio}
           onDownloadAudio={downloadAudio}
+          onShareTranscript={shareTranscript}
           onShareURL={() => shareURL()}
         />
 
@@ -1535,6 +1536,22 @@ export default function NoteViewScreen() {
                   />
                   <Text style={[styles.menuText, styles.editText]}>
                     {t('edit_title')}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setShowMenu(false);
+                    handleReSummarize();
+                  }}>
+                  <Icon
+                    name="undo"
+                    size={20}
+                    color="#051D2B"
+                    style={styles.menuIcon}
+                  />
+                  <Text style={[styles.menuText, styles.editText]}>
+                    Re-summarize with current settings
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity

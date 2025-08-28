@@ -1,79 +1,76 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useEffect, useState, useMemo, useCallback, memo} from 'react';
+import messaging from '@react-native-firebase/messaging';
 import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-  ActivityIndicator,
-  RefreshControl,
-  Alert,
-  TextInput,
-  Image,
-  Modal,
-  KeyboardAvoidingView,
-  Keyboard,
-  TouchableWithoutFeedback,
-} from 'react-native';
-import {
+  NavigationProp,
   useFocusEffect,
   useNavigation,
-  NavigationProp,
 } from '@react-navigation/native';
-import {useSelector, useDispatch} from 'react-redux';
+import * as Sentry from '@sentry/react-native';
+import Superwall from '@superwall/react-native-superwall';
+import {CustomerIO} from 'customerio-reactnative';
+import moment from 'moment';
+import {
+  useFeatureFlag,
+  useFeatureFlagWithPayload,
+  usePostHog,
+} from 'posthog-react-native';
+import React, {memo, useCallback, useEffect, useMemo, useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  View,
+} from 'react-native';
+import RNFS from 'react-native-fs';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useDispatch, useSelector} from 'react-redux';
+import ProfileIcon from '../assets/Icons/Person.png';
+import SearchIcon from '../assets/Icons/Search.png';
+import SortIcon from '../assets/Icons/Sort.png';
+import NoRecordings from '../assets/Placeholders/NoRecordings.png';
+import CollectionManager from '../components/CollectionManager';
+import EditFolderModal from '../components/EditFolderModal';
+import FloatingActionButtons from '../components/FloatingActionButtons';
+import LogoHeader from '../components/Header/LogoHeader';
+import SwipeableNoteCard from '../components/NoteCard';
+import Screen from '../components/Screen';
+import ShareNoteModal from '../components/ShareNoteModal';
+import SortModal from '../components/SortModal';
+import SwipeableFolderCard from '../components/SwipeableFolderCard';
+import UpgradeToPro from '../components/UpgradeToPro';
+import WelcomeModal from '../components/WelcomeModal';
+import {FONTS} from '../constants/fonts';
+import {SAMPLE_NOTE} from '../constants/sampleNote';
 import {theme} from '../constants/THEME';
+import {useCollectionManager} from '../hooks/useCollectionManager';
+import {useShareNote} from '../hooks/useShareNote';
+import {useSubscription} from '../hooks/useSubscription';
+import {useWelcomeScreen} from '../hooks/useWelcomeScreen';
+import {checkNoteCount} from '../lib/notes.counthelper';
+import {checkAuthStatus, supabase} from '../lib/supabase';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {RootState} from '../store';
+import {setFolders, updateFolder} from '../store/slices/foldersSlice';
+import {removeLocalNote} from '../store/slices/localNotesSlice';
 import {
   Note,
   ProcessingNote,
+  removeProcessingNote,
   setNotes,
   setTotalNotes,
-  removeProcessingNote,
 } from '../store/slices/notesSlice';
-import {removeLocalNote} from '../store/slices/localNotesSlice';
-import {checkAuthStatus, supabase} from '../lib/supabase';
-import moment from 'moment';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {useFeatureFlagWithPayload, usePostHog} from 'posthog-react-native';
-import {FONTS} from '../constants/fonts';
-import ProfileIcon from '../assets/Icons/Person.png';
-import SearchIcon from '../assets/Icons/Search.png';
-import NoRecordings from '../assets/Placeholders/NoRecordings.png';
-import Screen from '../components/Screen';
-import SwipeableNoteCard from '../components/NoteCard';
-import {useShareNote} from '../hooks/useShareNote';
-import ShareNoteModal from '../components/ShareNoteModal';
-import {useSubscription} from '../hooks/useSubscription';
-import Superwall from '@superwall/react-native-superwall';
-import * as Sentry from '@sentry/react-native';
-import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
-import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
-import RNFS from 'react-native-fs';
-import {decode} from 'base64-arraybuffer';
-import {generateSummary} from '../utils/generateGeminiSummary';
-import {transcribeText} from '../utils/transcriptionGenerator';
-import {addNote} from '../store/slices/notesSlice';
-import messaging from '@react-native-firebase/messaging';
-import {CustomerIO} from 'customerio-reactnative';
-import {setFolders, updateFolder} from '../store/slices/foldersSlice';
-import SwipeableFolderCard from '../components/SwipeableFolderCard';
-import {useTranslation} from 'react-i18next';
-import StartRecordingButtons from '../components/StartRecordingButtons';
-import LogoHeader from '../components/Header/LogoHeader';
-import SortIcon from '../assets/Icons/Sort.png';
-import FloatingActionButtons from '../components/FloatingActionButtons';
-import SortModal from '../components/SortModal';
 import {handleResyncNote} from '../utils/resyncNote';
-import {SAMPLE_NOTE} from '../constants/sampleNote';
-import {useFeatureFlag} from 'posthog-react-native';
-import UpgradeToPro from '../components/UpgradeToPro';
-import CollectionManager from '../components/CollectionManager';
-import {useCollectionManager} from '../hooks/useCollectionManager';
-import EditFolderModal from '../components/EditFolderModal';
-import WelcomeModal from '../components/WelcomeModal';
-import {useWelcomeScreen} from '../hooks/useWelcomeScreen';
 
 type SortOption = 'newest' | 'oldest' | 'az' | 'za';
 
@@ -173,6 +170,7 @@ export default function NotesListScreen() {
     isGeneratingPDF,
     isShareAudioLoading,
     isDownloadAudioLoading,
+    isShareTranscriptLoading,
     currentOptions,
     openShareModal,
     closeShareModal,
@@ -180,6 +178,7 @@ export default function NotesListScreen() {
     shareAsText,
     shareAudio,
     downloadAudio,
+    shareTranscript,
     shareURL,
   } = useShareNote();
   const [totalRecordingsCreated, setTotalRecordingsCreated] = useState(0);
@@ -216,8 +215,6 @@ export default function NotesListScreen() {
   const [editingFolder, setEditingFolder] = useState<any>(null);
   const {
     showCollectionModal,
-    noteFolderIds,
-    isFolderStatusLoading,
     openCollectionModal,
     closeCollectionModal,
     handleCollectionChange,
@@ -226,6 +223,17 @@ export default function NotesListScreen() {
     noteId: selectedNoteId || '',
     isSampleNote: selectedNoteId === SAMPLE_NOTE.id,
   });
+
+  useEffect(() => {
+    if (user?.id) {
+      Superwall.shared.identify(user.id);
+      Superwall.shared.setUserAttributes({
+        email: user.email,
+        subscription_status: isSubscribed ? 'active' : 'inactive',
+        subscription_type: 'superwall',
+      });
+    }
+  }, [user?.id, isSubscribed]);
 
   const handleBookmarkPress = (noteId: string) => {
     setSelectedNoteId(noteId);
@@ -669,6 +677,7 @@ export default function NotesListScreen() {
               summary: item.summary,
               audioUrl: item.audio_url,
               title: item.title,
+              transcript: item.transcript,
             });
           }}
           onBookmark={() => handleBookmarkPress(item.id)}
@@ -886,11 +895,11 @@ export default function NotesListScreen() {
       const showPaywallIfNeeded = async () => {
         try {
           if (!isSubscribed) {
-            // trackEvent('subscription_viewed', {
-            //   user_id: user?.id,
-            // });
             await Superwall.shared.register({
-              placement: 'WelcomeScreen',
+              placement: 'NotesListScreen',
+            });
+            trackEvent('subscription_viewed', {
+              user_id: user?.id,
             });
           }
         } catch (error) {
@@ -903,10 +912,9 @@ export default function NotesListScreen() {
           });
         }
       };
-
       showPaywallIfNeeded();
     }
-  }, [isSubscribed, totalRecordingsCreated, user?.id]);
+  }, [isSubscribed, user?.id]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -970,6 +978,8 @@ export default function NotesListScreen() {
     };
   }, []);
 
+  const isTrialEnabled = useFeatureFlag('trial-ability-toggle');
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -983,6 +993,7 @@ export default function NotesListScreen() {
                 <LogoHeader />
               ) : (
                 <UpgradeToPro
+                  isTrialEnabled={isTrialEnabled}
                   totalRecordingsCreated={totalRecordingsCreated}
                   recordingLimit={payload ? payload?.recording_limit : 3}
                 />
@@ -1160,10 +1171,12 @@ export default function NotesListScreen() {
             isGeneratingPDF={isGeneratingPDF}
             isShareAudioLoading={isShareAudioLoading}
             isDownloadAudioLoading={isDownloadAudioLoading}
+            isShareTranscriptLoading={isShareTranscriptLoading}
             onGeneratePDF={generatePDF}
             onShareAsText={shareAsText}
             onShareAudio={shareAudio}
             onDownloadAudio={downloadAudio}
+            onShareTranscript={shareTranscript}
             onShareURL={() => shareURL()}
           />
           <SortModal

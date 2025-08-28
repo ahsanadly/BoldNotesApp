@@ -1,45 +1,45 @@
+import * as DocumentPicker from '@react-native-documents/picker';
+import {useNavigation} from '@react-navigation/native';
+import {usePostHog} from 'posthog-react-native';
 import React, {useState} from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
   Alert,
-  ScrollView,
-  Platform,
-  KeyboardAvoidingView,
   Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import {useDispatch, useSelector} from 'react-redux';
-import {useNavigation} from '@react-navigation/native';
-import * as DocumentPicker from '@react-native-documents/picker';
 import RNFS from 'react-native-fs';
-import {usePostHog} from 'posthog-react-native';
-import * as Sentry from '@sentry/react-native';
 import Sound from 'react-native-sound';
+import {useDispatch, useSelector} from 'react-redux';
+import type {RootState} from '../store';
+import {addLocalNote} from '../store/slices/localNotesSlice';
 import {
   addNote,
   addProcessingNote,
-  updateProcessingNote,
   removeProcessingNote,
 } from '../store/slices/notesSlice';
-import {addLocalNote} from '../store/slices/localNotesSlice';
-import type {RootState} from '../store';
 
 import Header from '../components/Header';
 import ProcessingLoader from '../components/ProcessingLoader';
 import {FONTS} from '../constants/fonts';
 
 // Import language selector component
-import LanguageSelector from '../components/LanguageSelector';
-import {theme} from '../constants/THEME';
 import {useTranslation} from 'react-i18next';
-import UploadScreenIcon from '../assets/Icons/UploadScreenIcon.png';
-import ChevronIcon from '../assets/Icons/ChevronRight.png';
 import LanguageIcon from '../assets/Icons/AudioLanguage.png';
-import {processFileUpload} from '../utils/fileUploadProcessor';
+import ChevronIcon from '../assets/Icons/ChevronRight.png';
+import UploadScreenIcon from '../assets/Icons/UploadScreenIcon.png';
+import LanguageSelector from '../components/LanguageSelector';
+import RecordingTypeSelector from '../components/RecordingTypeSelector';
+import {DEFAULT_RECORDING_TYPE} from '../constants/recordingTypes';
+import {theme} from '../constants/THEME';
 import NativeAudioSession from '../native/NativeAudioSession';
+import {processFileUpload} from '../utils/fileUploadProcessor';
 import {generateUUID} from '../utils/idGenerator';
 
 export default function FileUploadScreen() {
@@ -58,9 +58,15 @@ export default function FileUploadScreen() {
     useState(false);
   const [isSummaryLanguageModalVisible, setIsSummaryLanguageModalVisible] =
     useState(false);
+  const [isRecordingTypeModalVisible, setIsRecordingTypeModalVisible] =
+    useState(false);
   const [selectedAudioLanguage, setSelectedAudioLanguage] = useState(language);
   const [selectedSummaryLanguage, setSelectedSummaryLanguage] =
     useState(notesLanguage);
+  const [selectedRecordingType, setSelectedRecordingType] = useState(
+    DEFAULT_RECORDING_TYPE.id,
+  );
+  const [meetingDescription, setMeetingDescription] = useState('');
   const {email, name} = useSelector((state: RootState) => state.auth.user);
   const generateShareUrls = useSelector(
     (state: RootState) => state.settings.generateShareUrls,
@@ -249,6 +255,8 @@ export default function FileUploadScreen() {
         generateShareUrls,
         customTitle,
         customVocabulary,
+        meetingDescription,
+        recordingType: selectedRecordingType,
       });
 
       if (processingResult.success) {
@@ -339,6 +347,11 @@ export default function FileUploadScreen() {
     setIsSummaryLanguageModalVisible(false);
   };
 
+  const handleRecordingTypeChange = (newType: string) => {
+    setSelectedRecordingType(newType);
+    setIsRecordingTypeModalVisible(false);
+  };
+
   // Helper function to get file extension
   const getFileExtension = (filename: string) => {
     return filename.split('.').pop()?.toLowerCase() || '';
@@ -370,6 +383,21 @@ export default function FileUploadScreen() {
           languageCode,
       ) || 'English (US)'
     );
+  };
+
+  // Helper function to get recording type name from code
+  const getRecordingTypeName = (typeId: string) => {
+    const RECORDING_TYPES = {
+      general: 'General',
+      lecture_seminar: 'Lecture/Seminar',
+      medical_consultation: 'Medical Consultation',
+      therapy_session: 'Therapy Session',
+      interview: 'Interview',
+      conference: 'Conference',
+      podcast: 'Podcast',
+    };
+
+    return RECORDING_TYPES[typeId as keyof typeof RECORDING_TYPES] || 'General';
   };
 
   const {t} = useTranslation();
@@ -443,6 +471,24 @@ export default function FileUploadScreen() {
                     </View>
                   </View>
                 </TouchableOpacity>
+                <View style={styles.languageSelectorSeparator} />
+                <TouchableOpacity
+                  style={styles.languageSelector}
+                  onPress={() => setIsRecordingTypeModalVisible(true)}>
+                  <Image
+                    source={LanguageIcon}
+                    style={styles.languageSelectorIcon}
+                  />
+                  <View style={styles.languageSelectorContent}>
+                    <Text style={styles.languageLabel}>Note Type</Text>
+                    <View style={styles.languageValueContainer}>
+                      <Text style={styles.languageValue}>
+                        {getRecordingTypeName(selectedRecordingType)}
+                      </Text>
+                      <Image source={ChevronIcon} style={styles.chevron} />
+                    </View>
+                  </View>
+                </TouchableOpacity>
                 <TextInput
                   style={styles.titleInput}
                   placeholder={t('add_a_title')}
@@ -451,6 +497,27 @@ export default function FileUploadScreen() {
                   value={customTitle}
                   onChangeText={setCustomTitle}
                 />
+                {/* <View style={styles.meetingDescriptionContainer}>
+                  <Text style={styles.meetingDescriptionTitle}>
+                    What is Bold Notes recording?
+                  </Text>
+                  <Text style={styles.meetingDescriptionSubtitle}>
+                    Providing additional context will help Bold Notes create
+                    higher quality, more accurate summaries.
+                  </Text>
+                  <TextInput
+                    style={styles.meetingDescriptionInput}
+                    placeholder="e.g., Weekly team standup, Client presentation, Interview..."
+                    placeholderTextColor="#9CA3AF"
+                    value={meetingDescription}
+                    onChangeText={setMeetingDescription}
+                    multiline
+                    numberOfLines={3}
+                    textAlignVertical="top"
+                    returnKeyType="done"
+                    blurOnSubmit={true}
+                  />
+                </View> */}
               </View>
             </View>
           </ScrollView>
@@ -473,6 +540,13 @@ export default function FileUploadScreen() {
             currentLanguage={selectedSummaryLanguage}
             isModalVisible={isSummaryLanguageModalVisible}
             onCloseModal={() => setIsSummaryLanguageModalVisible(false)}
+          />
+
+          <RecordingTypeSelector
+            currentType={selectedRecordingType}
+            onSelectType={handleRecordingTypeChange}
+            isModalVisible={isRecordingTypeModalVisible}
+            onCloseModal={() => setIsRecordingTypeModalVisible(false)}
           />
         </KeyboardAvoidingView>
       )}
@@ -630,5 +704,30 @@ const styles = StyleSheet.create({
   },
   languageSelectorContent: {
     flex: 1,
+  },
+  meetingDescriptionContainer: {
+    marginTop: 20,
+    width: '100%',
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    padding: 16,
+  },
+  meetingDescriptionTitle: {
+    fontSize: 16,
+    color: '#212636',
+    fontFamily: FONTS.MANROPE.MEDIUM,
+    marginBottom: 8,
+  },
+  meetingDescriptionSubtitle: {
+    fontSize: 14,
+    color: '#757575',
+    fontFamily: FONTS.MANROPE.REGULAR,
+    marginBottom: 12,
+  },
+  meetingDescriptionInput: {
+    fontSize: 14,
+    color: '#212636',
+    fontFamily: FONTS.MANROPE.REGULAR,
+    lineHeight: 22,
   },
 });

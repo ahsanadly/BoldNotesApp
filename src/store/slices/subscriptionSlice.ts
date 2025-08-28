@@ -6,7 +6,7 @@ const initialState: {
   status: SubscriptionStatus;
   isPremium: boolean;
 } = {
-  isPremium: false,
+  isPremium: true,
   status: SubscriptionStatus.Unknown(),
 };
 

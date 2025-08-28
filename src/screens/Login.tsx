@@ -1,25 +1,25 @@
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import * as Sentry from '@sentry/react-native';
+import {usePostHog} from 'posthog-react-native';
 import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  Platform,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  Platform,
-  Alert,
+  View,
 } from 'react-native';
+import * as RNLocalize from 'react-native-localize';
 import {useDispatch} from 'react-redux';
-import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {setUser} from '../store/slices/authSlice';
+import AuthHeader from '../components/AuthHeader';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
-import * as Sentry from '@sentry/react-native';
-import AuthHeader from '../components/AuthHeader';
-import * as RNLocalize from 'react-native-localize';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
-import {usePostHog} from 'posthog-react-native';
-import {useTranslation} from 'react-i18next';
+import {setUser} from '../store/slices/authSlice';
 // import Icon from 'react-native-vector-icons/MaterialCommunityIcons';  // Commented as not needed right now
 
 type Props = {
@@ -184,7 +184,7 @@ export default function LoginScreen({navigation}: Props) {
       const {error} = await supabase.auth.signInWithOtp({
         email: email.toLowerCase(),
         options: {
-          emailRedirectTo: 'com.boldnotes.app://',
+          emailRedirectTo: 'https://join.boldnotes.ai/download',
         },
       });
 

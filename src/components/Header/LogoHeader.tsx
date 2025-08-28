@@ -1,11 +1,18 @@
+import Superwall from '@superwall/react-native-superwall';
 import React from 'react';
-import {View, Text, Image, StyleSheet} from 'react-native';
+import {Image, StyleSheet, Text, TouchableOpacity} from 'react-native';
 import Logo from '../../assets/Logo/Logo.png';
 import {FONTS} from '../../constants/fonts';
 
 const LogoHeader = ({showLogo = true}) => {
   return (
-    <View style={styles.logoContainer}>
+    <TouchableOpacity
+      style={styles.logoContainer}
+      onPress={async () => {
+        await Superwall.shared.register({
+          placement: 'TestPaywall',
+        });
+      }}>
       {showLogo ? (
         <>
           <Image source={Logo} style={styles.logoImage} />
@@ -14,7 +21,7 @@ const LogoHeader = ({showLogo = true}) => {
       ) : (
         <Text style={styles.logoText}>Bold Notes</Text>
       )}
-    </View>
+    </TouchableOpacity>
   );
 };
 

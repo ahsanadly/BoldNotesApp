@@ -1,18 +1,20 @@
 import * as Sentry from '@sentry/react-native';
+import {CustomerIO} from 'customerio-reactnative';
+import {Platform} from 'react-native';
+import {SHARE_WEBSITE_URL, YOUTUBE_API_KEY} from '../constants/API_KEYS';
+import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
 import {
-  supabase,
   checkAuthStatus,
   sendNoteEmailWithLoops,
+  supabase,
 } from '../lib/supabase';
-import {generateSummary} from './generateGeminiSummary';
-import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
-import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
-import {CustomerIO} from 'customerio-reactnative';
-import {generateUUID} from './idGenerator';
 import {runWithBackgroundSession} from '../native/NativeAudioSession';
-import { Platform } from 'react-native';
-import { updateProcessingNote, removeProcessingNote } from '../store/slices/notesSlice';
-import {YOUTUBE_API_KEY} from '../constants/API_KEYS';
+import {
+  removeProcessingNote,
+  updateProcessingNote,
+} from '../store/slices/notesSlice';
+import {generateSummary} from './generateGeminiSummary';
+import {generateUUID} from './idGenerator';
 
 // Types
 interface ProcessingResult {
@@ -44,14 +46,15 @@ interface DatabaseResult {
 
 // Extract video ID from YouTube URL
 export const extractVideoId = (url: string) => {
-  const regExp =
-    /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
   const match = url.match(regExp);
   return match && match[2].length === 11 ? match[2] : null;
 };
 
 // Fetch YouTube transcript
-export const fetchYoutubeTranscript = async (videoId: string): Promise<TranscriptResult> => {
+export const fetchYoutubeTranscript = async (
+  videoId: string,
+): Promise<TranscriptResult> => {
   try {
     const response = await fetch(
       `https://api.supadata.ai/v1/youtube/transcript?videoId=${videoId}`,
@@ -67,7 +70,7 @@ export const fetchYoutubeTranscript = async (videoId: string): Promise<Transcrip
     }
 
     const data = await response.json();
-    
+
     if (!data.content) {
       return {
         success: false,
@@ -114,9 +117,16 @@ export const processYoutubeSummary = async (
   transcriptText: string,
   notesLanguage: string,
   customVocabulary?: string,
+  recordingType?: string,
 ): Promise<SummaryResult> => {
   try {
-    const summary = await generateSummary(transcriptText, notesLanguage, customVocabulary);
+    const summary = await generateSummary(
+      transcriptText,
+      notesLanguage,
+      customVocabulary,
+      undefined,
+      recordingType,
+    );
 
     return {
       success: true,
@@ -289,6 +299,7 @@ export const processYoutubeVideo = async ({
   processingNoteId,
   generateShareUrls,
   customVocabulary,
+  recordingType,
 }: {
   youtubeUrl: string;
   videoId: string;
@@ -307,19 +318,22 @@ export const processYoutubeVideo = async ({
   processingNoteId?: string;
   generateShareUrls: boolean;
   customVocabulary?: string;
+  recordingType?: string;
 }): Promise<ProcessingResult> => {
   const noteId = generateUUID();
 
   // Helper function to update processing note in Redux
   const updateProcessingNoteInRedux = (progress: number, stepIndex: number) => {
     if (processingNoteId && dispatch) {
-      dispatch(updateProcessingNote({
-        id: processingNoteId,
-        updates: {
-          progress,
-          currentStep: stepIndex,
-        }
-      }));
+      dispatch(
+        updateProcessingNote({
+          id: processingNoteId,
+          updates: {
+            progress,
+            currentStep: stepIndex,
+          },
+        }),
+      );
     }
   };
 
@@ -335,13 +349,16 @@ export const processYoutubeVideo = async ({
       const session = await checkAuthStatus();
       if (!session) {
         console.error('No valid session found');
-        Sentry.captureMessage('No valid session found during YouTube processing', {
-          level: 'error',
-          tags: {
-            component: 'youtube-processor',
-            action: 'check-auth-status',
+        Sentry.captureMessage(
+          'No valid session found during YouTube processing',
+          {
+            level: 'error',
+            tags: {
+              component: 'youtube-processor',
+              action: 'check-auth-status',
+            },
           },
-        });
+        );
         throw new Error('Authentication required');
       }
 
@@ -361,7 +378,10 @@ export const processYoutubeVideo = async ({
       updateProcessingNoteInRedux(60, 1);
       if (Platform.OS === 'ios' && isLiveActivityEnabled) {
         try {
-          NativeAudioSession.updateLiveActivityProcessing('Creating Summary', 25);
+          NativeAudioSession.updateLiveActivityProcessing(
+            'Creating Summary',
+            25,
+          );
         } catch (error) {
           console.error('Error updating Live Activity for processing:', error);
         }
@@ -372,6 +392,7 @@ export const processYoutubeVideo = async ({
         transcriptResult.transcriptText!,
         notesLanguage,
         customVocabulary,
+        recordingType,
       );
       if (!summaryResult.success) {
         throw new Error(summaryResult.error);
@@ -430,9 +451,16 @@ export const processYoutubeVideo = async ({
       );
 
       // Track analytics
-      await trackYoutubeNoteCreation(session, dbResult.noteData!, posthog, videoId);
+      await trackYoutubeNoteCreation(
+        session,
+        dbResult.noteData!,
+        posthog,
+        videoId,
+      );
 
-      console.log('✅ Processing completed successfully, setting progress to 100%');
+      console.log(
+        '✅ Processing completed successfully, setting progress to 100%',
+      );
       setProcessingProgress(100);
       updateProcessingNoteInRedux(100, 2);
 
@@ -441,7 +469,10 @@ export const processYoutubeVideo = async ({
         dispatch(removeProcessingNote(processingNoteId));
       }
 
-      console.log('✅ Returning success result with noteId:', dbResult.noteData!.id);
+      console.log(
+        '✅ Returning success result with noteId:',
+        dbResult.noteData!.id,
+      );
       console.log('🏁 processYoutubeVideo function completed successfully');
       return {
         success: true,
@@ -511,4 +542,4 @@ export const processYoutubeVideo = async ({
       }
     }
   });
-}; 
+};

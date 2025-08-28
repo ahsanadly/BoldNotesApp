@@ -1,20 +1,23 @@
-import RNFS from 'react-native-fs';
-import {decode} from 'base64-arraybuffer';
 import * as Sentry from '@sentry/react-native';
+import {decode} from 'base64-arraybuffer';
+import {CustomerIO} from 'customerio-reactnative';
+import {Platform} from 'react-native';
+import RNFS from 'react-native-fs';
+import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
+import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
 import {
-  supabase,
   checkAuthStatus,
   sendNoteEmailWithLoops,
+  supabase,
 } from '../lib/supabase';
-import {transcribeText} from './transcriptionGenerator';
-import {generateSummary} from './generateGeminiSummary';
-import {checkNoteCount, incrementNoteCount} from '../lib/notes.counthelper';
-import {SHARE_WEBSITE_URL} from '../constants/API_KEYS';
-import {CustomerIO} from 'customerio-reactnative';
-import {generateUUID} from './idGenerator';
 import {runWithBackgroundSession} from '../native/NativeAudioSession';
-import { Platform } from 'react-native';
-import { updateProcessingNote, removeProcessingNote } from '../store/slices/notesSlice';
+import {
+  removeProcessingNote,
+  updateProcessingNote,
+} from '../store/slices/notesSlice';
+import {generateSummary} from './generateGeminiSummary';
+import {generateUUID} from './idGenerator';
+import {transcribeText} from './transcriptionGenerator';
 
 // Types
 interface ProcessingResult {
@@ -180,9 +183,17 @@ export const processFileSummary = async (
   transcriptText: string,
   notesLanguage: string,
   customVocabulary?: string,
+  meetingDescription?: string,
+  recordingType?: string,
 ): Promise<SummaryResult> => {
   try {
-    const summary = await generateSummary(transcriptText, notesLanguage, customVocabulary);
+    const summary = await generateSummary(
+      transcriptText,
+      notesLanguage,
+      customVocabulary,
+      meetingDescription,
+      recordingType,
+    );
 
     return {
       success: true,
@@ -359,6 +370,8 @@ export const processFileUpload = async ({
   generateShareUrls,
   customTitle,
   customVocabulary,
+  meetingDescription,
+  recordingType,
 }: {
   fileUri: string;
   fileName: string;
@@ -380,19 +393,23 @@ export const processFileUpload = async ({
   generateShareUrls: boolean;
   customTitle?: string;
   customVocabulary?: string;
+  meetingDescription?: string;
+  recordingType?: string;
 }): Promise<ProcessingResult> => {
   const noteId = generateUUID();
 
   // Helper function to update processing note in Redux
   const updateProcessingNoteInRedux = (progress: number, stepIndex: number) => {
     if (processingNoteId && dispatch) {
-      dispatch(updateProcessingNote({
-        id: processingNoteId,
-        updates: {
-          progress,
-          currentStep: stepIndex,
-        }
-      }));
+      dispatch(
+        updateProcessingNote({
+          id: processingNoteId,
+          updates: {
+            progress,
+            currentStep: stepIndex,
+          },
+        }),
+      );
     }
   };
 
@@ -439,7 +456,10 @@ export const processFileUpload = async ({
       updateProcessingNoteInRedux(65, 1);
       if (Platform.OS === 'ios' && isLiveActivityEnabled) {
         try {
-          NativeAudioSession.updateLiveActivityProcessing('Creating Transcript', 25);
+          NativeAudioSession.updateLiveActivityProcessing(
+            'Creating Transcript',
+            25,
+          );
         } catch (error) {
           console.error('Error updating Live Activity for processing:', error);
         }
@@ -460,7 +480,10 @@ export const processFileUpload = async ({
       updateProcessingNoteInRedux(75, 2);
       if (Platform.OS === 'ios' && isLiveActivityEnabled) {
         try {
-          NativeAudioSession.updateLiveActivityProcessing('Creating Summary', 50);
+          NativeAudioSession.updateLiveActivityProcessing(
+            'Creating Summary',
+            50,
+          );
         } catch (error) {
           console.error('Error updating Live Activity for processing:', error);
         }
@@ -471,6 +494,8 @@ export const processFileUpload = async ({
         transcriptionResult.transcriptText!,
         notesLanguage,
         customVocabulary,
+        meetingDescription,
+        recordingType,
       );
       if (!summaryResult.success) {
         throw new Error(summaryResult.error);
@@ -532,7 +557,9 @@ export const processFileUpload = async ({
       // Track analytics
       await trackFileNoteCreation(session, dbResult.noteData!, posthog);
 
-      console.log('✅ Processing completed successfully, setting progress to 100%');
+      console.log(
+        '✅ Processing completed successfully, setting progress to 100%',
+      );
       setProcessingProgress(100);
       updateProcessingNoteInRedux(100, 3);
 
@@ -541,7 +568,10 @@ export const processFileUpload = async ({
         dispatch(removeProcessingNote(processingNoteId));
       }
 
-      console.log('✅ Returning success result with noteId:', dbResult.noteData!.id);
+      console.log(
+        '✅ Returning success result with noteId:',
+        dbResult.noteData!.id,
+      );
       console.log('🏁 processFileUpload function completed successfully');
       return {
         success: true,
@@ -612,4 +642,4 @@ export const processFileUpload = async ({
       }
     }
   });
-}; 
+};

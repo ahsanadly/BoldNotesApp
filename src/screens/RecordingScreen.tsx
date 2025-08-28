@@ -1,58 +1,51 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, {useState, useEffect, useRef} from 'react';
+import {useNavigation} from '@react-navigation/native';
+import * as Sentry from '@sentry/react-native';
+import LottieView from 'lottie-react-native';
+import {usePostHog} from 'posthog-react-native';
+import React, {useEffect, useRef, useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {
-  View,
-  Text,
-  StyleSheet,
-  Platform,
-  TouchableOpacity,
   Alert,
-  Image,
-  Dimensions,
-  PermissionsAndroid,
-  Linking,
-  NativeEventEmitter,
-  NativeModules,
   AppState,
+  Dimensions,
+  Image,
   Keyboard,
+  Linking,
+  PermissionsAndroid,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import AudioRecorderPlayer, {
   AudioSet,
   AVEncoderAudioQualityIOSType,
   AVEncodingOption,
 } from 'react-native-audio-recorder-player';
-import {useDispatch} from 'react-redux';
+import RNFS from 'react-native-fs';
+import {check, PERMISSIONS, request, RESULTS} from 'react-native-permissions';
+import {useDispatch, useSelector} from 'react-redux';
+import {useStopwatch} from 'react-timer-hook';
+import DownloadIcon from '../assets/Icons/Save.png';
+import Header from '../components/Header';
+import LogoHeader from '../components/Header/LogoHeader';
+import PulseButtonSkia from '../components/PauseButton';
+import ProcessingLoader from '../components/ProcessingLoader';
+import RecordingSettingsBar from '../components/RecordingSettingsBar';
+import {FONTS} from '../constants/fonts';
+import {theme} from '../constants/THEME';
+import NativeAudioSession from '../native/NativeAudioSession';
+import type {RootState} from '../store';
+import {addLocalNote} from '../store/slices/localNotesSlice';
 import {
   addNote,
   addProcessingNote,
-  updateProcessingNote,
   removeProcessingNote,
+  updateProcessingNote,
 } from '../store/slices/notesSlice';
-import {addLocalNote} from '../store/slices/localNotesSlice';
-import {theme} from '../constants/THEME';
-import RNFS from 'react-native-fs';
-import {useNavigation} from '@react-navigation/native';
-import type {RootState} from '../store';
-import {useSelector} from 'react-redux';
-import {usePostHog, useFeatureFlag} from 'posthog-react-native';
-import DownloadIcon from '../assets/Icons/Save.png';
-import {FONTS} from '../constants/fonts';
-import ProcessingLoader from '../components/ProcessingLoader';
-import Header from '../components/Header';
-import * as Sentry from '@sentry/react-native';
-import {useTranslation} from 'react-i18next';
-import LogoHeader from '../components/Header/LogoHeader';
-import StartRecording from '../assets/Icons/Record.png';
-import PauseRecording from '../assets/Icons/Pause.png';
-import RecordingSettingsBar from '../components/RecordingSettingsBar';
-import LottieView from 'lottie-react-native';
-import VoiceRecording from '../assets/Animations/VoiceRecording.json';
-import {check, PERMISSIONS, request, RESULTS} from 'react-native-permissions';
-import {useStopwatch} from 'react-timer-hook';
 import {processRecording} from '../utils/recordingProcessor';
-import NativeAudioSession from '../native/NativeAudioSession';
-import Waveform from '../components/WaveForm';
-import PulseButtonSkia from '../components/PauseButton';
 
 interface RecordingScreeniOSProps {
   hideHeader?: boolean;
@@ -100,6 +93,9 @@ export default function RecordingScreen(props: any) {
 
   // Add meeting description state
   const [meetingDescription, setMeetingDescription] = useState('');
+
+  // Add recording type state
+  const [recordingType, setRecordingType] = useState('general');
 
   // Get default meeting description from settings
   const defaultMeetingDescription = useSelector(
@@ -346,6 +342,7 @@ export default function RecordingScreen(props: any) {
           generateShareUrls,
           customVocabulary,
           meetingDescription: meetingDescription || defaultMeetingDescription, // Use local description or fallback to global default
+          recordingType: recordingType, // Pass the selected recording type
         });
 
         if (processingResult.success) {
@@ -640,6 +637,18 @@ export default function RecordingScreen(props: any) {
     }
   };
 
+  // Separate function to handle ending the recording (for the dedicated end button)
+  // This function is part of the separate end meeting button feature
+  const handleEndRecording = async () => {
+    if (recording) {
+      posthog.capture('end_meeting_button_pressed', {
+        duration: totalSeconds,
+        was_paused: paused,
+      });
+      await handleRecord(); // This will end the recording and start processing
+    }
+  };
+
   const checkAndRequestPermissions = async () => {
     try {
       if (Platform.OS === 'android') {
@@ -763,6 +772,11 @@ export default function RecordingScreen(props: any) {
     setMeetingDescription(description);
   };
 
+  // Handle recording type change
+  const handleRecordingTypeChange = (typeId: string) => {
+    setRecordingType(typeId);
+  };
+
   return (
     <>
       {isProcessing ? (
@@ -871,6 +885,7 @@ export default function RecordingScreen(props: any) {
           <Text style={styles.tapToPauseRecording}>
             {paused ? 'Tap to unpause recording' : 'Tap to pause recording'}
           </Text>
+
           {paused ? (
             <View style={styles.bottomContainer}>
               <TouchableOpacity
@@ -889,14 +904,35 @@ export default function RecordingScreen(props: any) {
               </TouchableOpacity>
             </View>
           ) : (
-            <RecordingSettingsBar
-              currentLanguage={recordingLanguage}
-              onLanguageChange={handleRecordingLanguageChange}
-              meetingDescription={
-                meetingDescription || defaultMeetingDescription
-              }
-              onMeetingDescriptionChange={handleMeetingDescriptionChange}
-            />
+            <>
+              <RecordingSettingsBar
+                currentLanguage={recordingLanguage}
+                onLanguageChange={handleRecordingLanguageChange}
+                meetingDescription={
+                  meetingDescription || defaultMeetingDescription
+                }
+                onMeetingDescriptionChange={handleMeetingDescriptionChange}
+                recordingType={recordingType}
+                onRecordingTypeChange={handleRecordingTypeChange}
+              />
+              {/* Dedicated End Meeting Button - Only visible when recording and not paused */}
+              {recording && (
+                <View style={styles.endMeetingContainer}>
+                  <TouchableOpacity
+                    style={styles.endMeetingButton}
+                    onPress={() => {
+                      handleEndRecording();
+                    }}>
+                    <View style={styles.endMeetingButtonContent}>
+                      <Image source={DownloadIcon} style={styles.buttonIcon} />
+                      <Text style={styles.endMeetingButtonText}>
+                        {t('summarize_meeting')}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </>
           )}
         </View>
       )}
@@ -1277,5 +1313,38 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: -1,
+  },
+  endMeetingContainer: {
+    position: 'absolute',
+    bottom: 180, // Position above the settings bar when not paused
+    width: '100%',
+    alignItems: 'center',
+    backgroundColor: '#F9F9F920',
+    borderRadius: 16,
+    overflow: 'hidden',
+    padding: 10,
+    borderWidth: 2.22,
+    borderColor: '#FFFFFF10',
+  },
+  endMeetingButton: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 15,
+    paddingHorizontal: 25,
+    borderRadius: 2000,
+    borderColor: 'rgba(0, 0, 0, 0.16)',
+    borderWidth: 1,
+    width: '93%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  endMeetingButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  endMeetingButtonText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.MEDIUM,
   },
 });

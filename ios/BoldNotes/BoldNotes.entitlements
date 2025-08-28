@@ -11,6 +11,8 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:boldnotes.onelink.me</string>
+		<string>applinks:boldnotes.ai</string>
+		<string>applinks:join.boldnotes.ai</string>
 	</array>
 </dict>
 </plist>

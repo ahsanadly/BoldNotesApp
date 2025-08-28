@@ -1,32 +1,32 @@
-import React, {useCallback, useState, useEffect} from 'react';
 import {
-  View,
-  Text,
-  FlatList,
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-} from 'react-native';
-import {
+  useFocusEffect,
   useNavigation,
   useRoute,
-  useFocusEffect,
 } from '@react-navigation/native';
+import moment from 'moment';
+import React, {useCallback, useState} from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import {useSelector} from 'react-redux';
+import CollectionManager from '../components/CollectionManager';
 import Header from '../components/Header';
-import {supabase} from '../lib/supabase';
-import {theme} from '../constants/THEME';
-import {FONTS} from '../constants/fonts';
 import SwipeableNoteCard from '../components/NoteCard';
 import Screen from '../components/Screen';
-import moment from 'moment';
-import {useShareNote} from '../hooks/useShareNote';
 import ShareNoteModal from '../components/ShareNoteModal';
-import {Note} from '../store/slices/notesSlice';
-import {Collection} from '../store/slices/foldersSlice';
-import {useSelector} from 'react-redux';
-import {RootState} from '../store';
-import CollectionManager from '../components/CollectionManager';
+import {theme} from '../constants/THEME';
+import {FONTS} from '../constants/fonts';
 import {useCollectionManager} from '../hooks/useCollectionManager';
+import {useShareNote} from '../hooks/useShareNote';
+import {supabase} from '../lib/supabase';
+import {RootState} from '../store';
+import {Collection} from '../store/slices/foldersSlice';
+import {Note} from '../store/slices/notesSlice';
 
 export default function FolderScreen() {
   const navigation = useNavigation();
@@ -46,6 +46,7 @@ export default function FolderScreen() {
     isGeneratingPDF,
     isShareAudioLoading,
     isDownloadAudioLoading,
+    isShareTranscriptLoading,
     currentOptions,
     openShareModal,
     closeShareModal,
@@ -53,6 +54,7 @@ export default function FolderScreen() {
     shareAsText,
     shareAudio,
     downloadAudio,
+    shareTranscript,
     shareURL,
   } = useShareNote();
 
@@ -129,6 +131,7 @@ export default function FolderScreen() {
           summary: item.text,
           audioUrl: item.audio_url,
           title: item.title,
+          transcript: item.transcript,
         });
       }}
       onBookmark={() => handleBookmarkPress(item.id)}
@@ -173,10 +176,12 @@ export default function FolderScreen() {
         isGeneratingPDF={isGeneratingPDF}
         isShareAudioLoading={isShareAudioLoading}
         isDownloadAudioLoading={isDownloadAudioLoading}
+        isShareTranscriptLoading={isShareTranscriptLoading}
         onGeneratePDF={generatePDF}
         onShareAsText={shareAsText}
         onShareAudio={shareAudio}
         onDownloadAudio={downloadAudio}
+        onShareTranscript={shareTranscript}
         onShareURL={() => shareURL()}
       />
       <CollectionManager

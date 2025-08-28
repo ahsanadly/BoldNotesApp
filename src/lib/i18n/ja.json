@@ -46,6 +46,7 @@
   "save_changes": "変更を保存",
   "select_language": "言語を選択",
   "search_language": "言語を検索...",
+  "no_languages_found": "言語が見つかりません",
   "close": "閉じる",
   "preferences": "設定",
   "support": "サポート",

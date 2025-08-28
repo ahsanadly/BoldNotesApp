@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bold Notes - Open App</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          sans-serif;
+        margin: 0;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .container {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        text-align: center;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        max-width: 400px;
+        width: 100%;
+      }
+      .logo {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        margin: 0 auto 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 24px;
+        font-weight: bold;
+      }
+      h1 {
+        color: #333;
+        margin-bottom: 10px;
+      }
+      p {
+        color: #666;
+        margin-bottom: 30px;
+        line-height: 1.5;
+      }
+      .button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 15px 30px;
+        border: none;
+        border-radius: 25px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: transform 0.2s;
+      }
+      .button:hover {
+        transform: translateY(-2px);
+      }
+      .loading {
+        margin-top: 20px;
+        color: #666;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="logo">BN</div>
+      <h1>Bold Notes</h1>
+      <p>Opening Bold Notes app...</p>
+      <div class="loading">
+        If the app doesn't open automatically, tap the button below
+      </div>
+      <br />
+      <a href="#" class="button" id="appStoreButton">Download Bold Notes</a>
+    </div>
+
+    <script>
+      // Get the current URL parameters
+      const urlParams = new URLSearchParams(window.location.search);
+      const hash = window.location.hash;
+
+      // Construct the deep link
+      let deepLink = 'com.boldnotes.app://';
+      if (hash) {
+        deepLink += hash;
+      }
+
+      // Try to open the app
+      function openApp() {
+        // Try to open the app
+        window.location.href = deepLink;
+
+        // If app doesn't open within 2 seconds, redirect to App Store
+        setTimeout(function () {
+          // Check if we're still on this page (app didn't open)
+          if (document.hidden || document.webkitHidden) {
+            return; // App opened, don't redirect
+          }
+
+          // Redirect to App Store
+          const userAgent = navigator.userAgent.toLowerCase();
+          if (
+            userAgent.includes('iphone') ||
+            userAgent.includes('ipad') ||
+            userAgent.includes('ipod')
+          ) {
+            window.location.href =
+              'https://apps.apple.com/app/bold-notes/id6745902872';
+          } else if (userAgent.includes('android')) {
+            window.location.href =
+              'https://play.google.com/store/apps/details?id=com.boldnotes.app';
+          } else {
+            // Fallback for other devices
+            window.location.href =
+              'https://apps.apple.com/app/bold-notes/id6745902872';
+          }
+        }, 2000);
+      }
+
+      // Set up App Store button
+      document
+        .getElementById('appStoreButton')
+        .addEventListener('click', function (e) {
+          e.preventDefault();
+          const userAgent = navigator.userAgent.toLowerCase();
+          if (
+            userAgent.includes('iphone') ||
+            userAgent.includes('ipad') ||
+            userAgent.includes('ipod')
+          ) {
+            window.location.href =
+              'https://apps.apple.com/app/bold-notes/id6745902872';
+          } else if (userAgent.includes('android')) {
+            window.location.href =
+              'https://play.google.com/store/apps/details?id=com.boldnotes.app';
+          } else {
+            window.location.href =
+              'https://apps.apple.com/app/bold-notes/id6745902872';
+          }
+        });
+
+      // Auto-open app when page loads
+      openApp();
+    </script>
+  </body>
+</html>

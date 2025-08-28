@@ -1,10 +1,13 @@
-import {useEffect, useState, useCallback} from 'react';
+import * as Sentry from '@sentry/react-native';
 import Superwall, {SubscriptionStatus} from '@superwall/react-native-superwall';
+import {useCallback, useEffect, useState} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
+import {
+  fetchSubscriptionStatusWithRetry,
+  SubscriptionApiError,
+} from '../lib/subscriptionApi';
 import {RootState} from '../store';
 import {setSubscriptionStatus} from '../store/slices/subscriptionSlice';
-import {fetchSubscriptionStatusWithRetry, SubscriptionApiError} from '../lib/subscriptionApi';
-import * as Sentry from '@sentry/react-native';
 
 interface SubscriptionDetails {
   isSubscribed: boolean;
@@ -30,22 +33,26 @@ export const useSubscription = (): SubscriptionDetails => {
 
     setLoading(true);
     setError(null);
-    
+
     try {
-      const subscriptionData = await fetchSubscriptionStatusWithRetry(user.email);
+      const subscriptionData = await fetchSubscriptionStatusWithRetry(
+        user.email,
+      );
+      console.log('🚀 ~ useSubscription ~ subscriptionData:', subscriptionData);
       if (!subscriptionData) {
-        const superwallStatus = (await Superwall.shared.getSubscriptionStatus()).status;
+        const superwallStatus = (await Superwall.shared.getSubscriptionStatus())
+          .status;
         dispatch(
           setSubscriptionStatus({
             status: superwallStatus,
             isPremium: superwallStatus === 'ACTIVE',
           }),
         );
-        
+
         return superwallStatus;
       }
       const isPremium = subscriptionData.is_pro;
-      const status = isPremium ? "ACTIVE" : "INACTIVE";
+      const status = isPremium ? 'ACTIVE' : 'INACTIVE';
       dispatch(
         setSubscriptionStatus({
           status,
@@ -54,7 +61,10 @@ export const useSubscription = (): SubscriptionDetails => {
       );
       return status;
     } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to check subscription status');
+      const error =
+        err instanceof Error
+          ? err
+          : new Error('Failed to check subscription status');
       setError(error);
       Sentry.captureException(error, {
         tags: {
@@ -69,8 +79,9 @@ export const useSubscription = (): SubscriptionDetails => {
 
       // Fallback to Superwall default behavior on error
       console.log('Falling back to Superwall default behavior due to error');
-      const superwallStatus = (await Superwall.shared.getSubscriptionStatus()).status;
-      
+      const superwallStatus = (await Superwall.shared.getSubscriptionStatus())
+        .status;
+
       dispatch(
         setSubscriptionStatus({
           status: superwallStatus,
@@ -87,7 +98,10 @@ export const useSubscription = (): SubscriptionDetails => {
   // Check subscription when user logs in
   useEffect(() => {
     if (user?.email) {
-      console.log('User logged in, checking subscription status for:', user.email);
+      console.log(
+        'User logged in, checking subscription status for:',
+        user.email,
+      );
       fetchSubscriptionStatus();
     }
   }, [user?.email, fetchSubscriptionStatus]);
@@ -95,7 +109,10 @@ export const useSubscription = (): SubscriptionDetails => {
   // Check subscription when app starts (if user is already logged in)
   useEffect(() => {
     if (user?.email && !loading) {
-      console.log('App started, checking subscription status for existing user:', user.email);
+      console.log(
+        'App started, checking subscription status for existing user:',
+        user.email,
+      );
       fetchSubscriptionStatus();
     }
   }, []); // Only run once on mount

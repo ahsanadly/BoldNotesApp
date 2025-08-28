@@ -1,25 +1,29 @@
+import * as Sentry from '@sentry/react-native';
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-  Modal,
-  Image,
-} from 'react-native';
-import {theme} from '../constants/THEME';
-import {FONTS} from '../constants/fonts';
+  useFeatureFlag,
+  useFeatureFlagWithPayload,
+  usePostHog,
+} from 'posthog-react-native';
 import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import FloatingMic from '../assets/Icons/NewRecording.png';
-import StartRecordingButtons from './StartRecordingButtons';
-import {getCurrentLanguageName} from '../lib/notes.counthelper';
+import {
+  Image,
+  Modal,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
+import FloatingMic from '../assets/Icons/NewRecording.png';
+import {theme} from '../constants/THEME';
+import {FONTS} from '../constants/fonts';
+import {getCurrentLanguageName} from '../lib/notes.counthelper';
 import {RootState} from '../store';
-import LanguageSelector from './LanguageSelector';
 import {setLanguage} from '../store/slices/settingsSlice';
-import * as Sentry from '@sentry/react-native';
-import {useFeatureFlag, useFeatureFlagWithPayload, usePostHog} from 'posthog-react-native';
+import LanguageSelector from './LanguageSelector';
+import StartRecordingButtons from './StartRecordingButtons';
 // import {startLiveActivityTimer} from '../native/NativeAudioSession';
 
 const FloatingActionButtons = ({
@@ -34,10 +38,8 @@ const FloatingActionButtons = ({
   const dispatch = useDispatch();
   const posthog = usePostHog();
   const user = useSelector((state: RootState) => state.auth.user);
-  const [variant, payload] = useFeatureFlagWithPayload(
-    'free-recording-limit',
-  );
-
+  const [variant, payload] = useFeatureFlagWithPayload('free-recording-limit');
+  const isTrialEnabled = useFeatureFlag('trial-ability-toggle');
   const handleLanguageChange = (newLanguage: string) => {
     try {
       // Track language change
@@ -95,6 +97,7 @@ const FloatingActionButtons = ({
             totalRecordingsCreated={totalRecordingsCreated}
             onPress={() => setIsModalVisible(false)}
             recordingLimit={payload ? payload?.recording_limit : 3}
+            isTrialEnabled={isTrialEnabled}
           />
         </View>
       </TouchableOpacity>

@@ -1,13 +1,13 @@
-import {Alert} from 'react-native';
 import * as Sentry from '@sentry/react-native';
-import RNFS from 'react-native-fs';
 import {decode} from 'base64-arraybuffer';
-import {supabase} from '../lib/supabase';
-import {transcribeText} from '../utils/transcriptionGenerator';
-import {generateSummary} from '../utils/generateGeminiSummary';
+import {Alert} from 'react-native';
+import RNFS from 'react-native-fs';
 import {incrementNoteCount} from '../lib/notes.counthelper';
-import {addNote} from '../store/slices/notesSlice';
+import {supabase} from '../lib/supabase';
 import {removeLocalNote} from '../store/slices/localNotesSlice';
+import {addNote} from '../store/slices/notesSlice';
+import {generateSummary} from '../utils/generateGeminiSummary';
+import {transcribeText} from '../utils/transcriptionGenerator';
 
 // --- Helper Functions ---
 
@@ -90,6 +90,9 @@ async function generateTranscriptAndSummaryIfNeeded(
             const summaryResult = await generateSummary(
               transcriptText,
               notesLanguage,
+              undefined,
+              undefined,
+              'general',
             );
             summary = summaryResult?.markdown || '';
             title =
@@ -301,6 +304,7 @@ export const reSummarizeNote = async (
       notesLanguage,
       customVocabulary,
       defaultMeetingDescription,
+      'general',
     );
 
     if (summaryResult.markdown === 'Error') {
