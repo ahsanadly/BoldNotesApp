@@ -1005,15 +1005,14 @@ export default function NotesListScreen() {
                 />
               )}
               <View style={styles.headerRight}>
-                {/* Calendar Icon - Only show if user has Google access token */}
                 {user && googleAccessToken && (
                   <TouchableOpacity
-                    style={styles.calendarIconContainer}
+                    style={styles.settingsIconContainer}
                     onPress={() => navigation.navigate('Events' as never)}>
                     <Icon
                       name="calendar"
                       size={24}
-                      color={theme.text.primary}
+                      color={theme.colors.primary}
                     />
                   </TouchableOpacity>
                 )}
