@@ -51,35 +51,11 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
   }
 
   handleSuperwallEvent(event: SuperwallEventInfo): void {
-    console.log(
-      '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event:',
-      event,
-    );
-    // console.log(
-    //   '🔍 SuperWall: handleSuperwallEvent called with event:',
-    //   event.event.type,
-    // );
-
-    // Add specific logging for configFail event
     if (event.event.type === 'configFail') {
-      // console.log(
-      //   '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event.event:',
-      //   event,
-      // );
-      // console.error('🔍 SuperWall: CONFIGURATION FAILED!');
-      // console.error('🔍 SuperWall: Config fail details:', event.event);
-      // console.error('🔍 SuperWall: This means paywalls cannot be displayed');
-      // console.error(
-      //   '🔍 SuperWall: Check your API key and network connectivity',
-      // );
     }
 
     const user = store.getState().auth.user;
     if (event.event.type === 'freeTrialStart') {
-      console.log(
-        '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event.event:',
-        event.event,
-      );
       if (!user?.id) {
         // console.warn('Cannot track subscription_start: No user ID available');
         return;
@@ -107,10 +83,6 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
       identifyUserPackage(store.getState().auth.user.id, subscriptiondata);
     }
     if (event.event.type === 'subscriptionStart') {
-      console.log(
-        '🚀 ~ SuperWallDelegateMain ~ handleSuperwallEvent ~ event.event:',
-        event.event,
-      );
       if (!user?.id) {
         // console.warn('Cannot track subscription_start: No user ID available');
         return;

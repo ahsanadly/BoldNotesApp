@@ -11,6 +11,7 @@ export interface Note {
   transcript: any;
   folder_name?: string;
   public_note?: boolean;
+  meetingId?: string; // Google Calendar event ID
 }
 
 export interface ProcessingNote {
@@ -65,24 +66,32 @@ const notesSlice = createSlice({
     addProcessingNote: (state, action: PayloadAction<ProcessingNote>) => {
       state.processingNotes.unshift(action.payload);
     },
-    updateProcessingNote: (state, action: PayloadAction<{id: string; updates: Partial<ProcessingNote>}>) => {
+    updateProcessingNote: (
+      state,
+      action: PayloadAction<{id: string; updates: Partial<ProcessingNote>}>,
+    ) => {
       const {id, updates} = action.payload;
       const index = state.processingNotes.findIndex(note => note.id === id);
       if (index !== -1) {
-        state.processingNotes[index] = {...state.processingNotes[index], ...updates};
+        state.processingNotes[index] = {
+          ...state.processingNotes[index],
+          ...updates,
+        };
       }
     },
     removeProcessingNote: (state, action: PayloadAction<string>) => {
-      state.processingNotes = state.processingNotes.filter(note => note.id !== action.payload);
+      state.processingNotes = state.processingNotes.filter(
+        note => note.id !== action.payload,
+      );
     },
   },
 });
 
 export const {
-  addNote, 
-  resetNotes, 
-  updateNote, 
-  setNotes, 
+  addNote,
+  resetNotes,
+  updateNote,
+  setNotes,
   setTotalNotes,
   addProcessingNote,
   updateProcessingNote,

@@ -235,6 +235,7 @@ export const saveNoteToDatabase = async (
   duration: number,
   transcript: any[],
   generateShareUrls: boolean = true,
+  meetingId?: string, // Google Calendar event ID
 ): Promise<DatabaseResult> => {
   try {
     const {data: noteData, error: dbError} = await supabase
@@ -248,6 +249,7 @@ export const saveNoteToDatabase = async (
         duration: duration,
         transcript: transcript,
         public_note: generateShareUrls,
+        meeting_id: meetingId, // Save meeting ID to database
       })
       .select()
       .single();
@@ -336,6 +338,7 @@ export const saveNoteLocally = async (
   localSummary: string,
   localTranscriptionData: any[],
   duration: number,
+  meetingEvent?: any, // Google Calendar event data
 ): Promise<any> => {
   try {
     const persistentPath = `${RNFS.DocumentDirectoryPath}/offline_recordings/${noteId}.m4a`;
@@ -360,6 +363,7 @@ export const saveNoteLocally = async (
       duration: duration,
       transcript: localTranscriptionData,
       synced: false,
+      meetingId: meetingEvent?.id, // Link local note to Google Calendar event
     };
 
     return localNote;
@@ -396,6 +400,7 @@ export const processRecording = async ({
   customVocabulary,
   meetingDescription,
   recordingType,
+  meetingEvent,
 }: {
   audioPath: string;
   user: any;
@@ -416,6 +421,7 @@ export const processRecording = async ({
   customVocabulary?: string;
   meetingDescription?: string;
   recordingType?: string;
+  meetingEvent?: any; // Google Calendar event data
 }): Promise<ProcessingResult> => {
   const noteId = generateUUID();
 
@@ -542,6 +548,7 @@ export const processRecording = async ({
         duration,
         localTranscriptionData,
         generateShareUrls,
+        meetingEvent?.id, // Pass meetingEvent?.id to saveNoteToDatabase
       );
       if (!dbResult.success) {
         throw new Error(dbResult.error);
@@ -568,6 +575,7 @@ export const processRecording = async ({
           duration: duration,
           transcript: localTranscriptionData,
           public_note: dbResult.noteData!.public_note,
+          meetingId: meetingEvent?.id, // Link note to Google Calendar event
         }),
       );
 
@@ -618,6 +626,7 @@ export const processRecording = async ({
           localSummary,
           localTranscriptionData,
           duration,
+          meetingEvent,
         );
 
         dispatch(addLocalNote(localNote));

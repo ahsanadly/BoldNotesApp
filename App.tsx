@@ -37,6 +37,7 @@ import {
 import {SuperWallDelegateMain} from './src/delegates/SuperWallDelegate';
 import {useSubscription} from './src/hooks/useSubscription';
 import {supabase} from './src/lib/supabase';
+import EventsScreen from './src/screens/EventsScreen';
 import FileUploadScreen from './src/screens/FileUploadScreen';
 import FolderScreen from './src/screens/FolderScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPassword';
@@ -198,6 +199,7 @@ function MainStack() {
         component={withPosthog(ProcessingScreen)}
       />
       <Stack.Screen name="Settings" component={withPosthog(Settings)} />
+      <Stack.Screen name="Events" component={withPosthog(EventsScreen)} />
     </Stack.Navigator>
   );
 }

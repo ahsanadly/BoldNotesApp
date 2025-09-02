@@ -1,36 +1,36 @@
-import React, {useState, useRef, useEffect, useCallback, useMemo} from 'react';
+import {appleAuth} from '@invertase/react-native-apple-authentication';
 import {
-  View,
-  Text,
-  Image,
-  StyleSheet,
-  Dimensions,
+  NavigationProp,
+  ParamListBase,
+  useNavigation,
+} from '@react-navigation/native';
+import * as Sentry from '@sentry/react-native';
+import {useFeatureFlag, usePostHog} from 'posthog-react-native';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {
   Alert,
+  Dimensions,
+  Image,
   Platform,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
+import {authorize} from 'react-native-app-auth';
+import * as RNLocalize from 'react-native-localize';
 import Carousel from 'react-native-reanimated-carousel';
+import {useDispatch} from 'react-redux';
 import FirstImage from '../assets/Intro/Intro1.png';
 import SecondImage from '../assets/Intro/Intro2.png';
 import ThirdImage from '../assets/Intro/Intro3.png';
 import FourthImage from '../assets/Intro/Intro4.png';
-import {theme} from '../constants/THEME';
-import SocialLoginButtons from './SocialLoginButtons';
-import {supabase} from '../lib/supabase';
-import {
-  useNavigation,
-  NavigationProp,
-  ParamListBase,
-} from '@react-navigation/native';
-import {useDispatch} from 'react-redux';
-import {setUser} from '../store/slices/authSlice';
-import {appleAuth} from '@invertase/react-native-apple-authentication';
-import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
-import * as Sentry from '@sentry/react-native';
-import {authorize} from 'react-native-app-auth';
-import * as RNLocalize from 'react-native-localize';
-import {useFeatureFlag, usePostHog} from 'posthog-react-native';
 import Logo from '../assets/Logo/Logo.png';
 import {FONTS} from '../constants/fonts';
+import {theme} from '../constants/THEME';
+import {supabase} from '../lib/supabase';
+import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
+import {setGoogleTokens, setUser} from '../store/slices/authSlice';
+import SocialLoginButtons from './SocialLoginButtons';
 
 // Memoize slider data to prevent recreation
 const sliderData = [
@@ -78,8 +78,19 @@ const config = {
   clientId:
     '215714373326-o12tbmv9gqmt50dud0rlrr80g17qgau8.apps.googleusercontent.com',
   redirectUrl: 'com.boldnotes.app:/oauthredirect',
-  scopes: ['openid', 'profile', 'email'],
+  scopes: [
+    'openid',
+    'profile',
+    'email',
+    'https://www.googleapis.com/auth/calendar.readonly', // Google Calendar
+    // Additional scope that might be needed for access token
+    'https://www.googleapis.com/auth/calendar.events.readonly',
+  ],
   useNonce: false,
+  additionalParameters: {
+    access_type: 'offline',
+    prompt: 'consent',
+  },
 };
 
 const IntroSlider = () => {
@@ -152,7 +163,32 @@ const IntroSlider = () => {
         provider: 'google',
       });
       const authState = await authorize(config);
-      const {idToken} = authState;
+      const {idToken, accessToken, accessTokenExpirationDate, refreshToken} =
+        authState as any;
+
+      console.log('Google OAuth response:', {
+        hasIdToken: !!idToken,
+        hasAccessToken: !!accessToken,
+        accessTokenLength: accessToken?.length,
+      });
+
+      // Save the Google access token to Redux for calendar access
+      if (accessToken) {
+        console.log('Saving Google access token to Redux');
+        const expiresAt = accessTokenExpirationDate
+          ? new Date(accessTokenExpirationDate).getTime()
+          : null;
+        dispatch(
+          setGoogleTokens({
+            accessToken,
+            refreshToken: refreshToken ?? null,
+            expiresAt,
+          }),
+        );
+      } else {
+        console.log('No access token received from Google OAuth');
+      }
+
       const {data, error} = await supabase.auth.signInWithIdToken({
         provider: 'google',
         token: idToken,
@@ -349,9 +385,6 @@ const IntroSlider = () => {
           onSnapToItem={setActiveIndex}
           style={[styles.carousel, {width: dimensions.width}]}
           enabled={true}
-          panGestureHandlerProps={{
-            activeOffsetX: [-10, 10],
-          }}
         />
       )}
 

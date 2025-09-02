@@ -59,6 +59,7 @@ export default function RecordingScreen(props: any) {
   const posthog = usePostHog();
   const {t} = useTranslation();
   const isLiveActivityEnabled = props.route.params.isLiveActivityEnabled;
+  const meetingEvent = props.route.params.meetingEvent; // Google Calendar event data
 
   const [hasPermissions, setHasPermissions] = useState<boolean | null>(null);
 
@@ -323,7 +324,7 @@ export default function RecordingScreen(props: any) {
 
         const processingResult = await processRecording({
           audioPath: result,
-          user,
+          user: user,
           duration: totalSeconds,
           notesLanguage: recordingLanguage, // Use local language state instead of Redux
           email: email ?? '',
@@ -343,6 +344,7 @@ export default function RecordingScreen(props: any) {
           customVocabulary,
           meetingDescription: meetingDescription || defaultMeetingDescription, // Use local description or fallback to global default
           recordingType: recordingType, // Pass the selected recording type
+          meetingEvent: meetingEvent, // Pass Google Calendar event data
         });
 
         if (processingResult.success) {
@@ -378,10 +380,9 @@ export default function RecordingScreen(props: any) {
               }
             }
           }, 1500); // Show final status for 1.5 seconds before ending
-          if (navigation.canGoBack()) {
-            setIsProcessing(false); // Set processing to false before navigation
-            navigation.goBack();
-          }
+          setIsProcessing(false); // Set processing to false before navigation
+          // Navigate to home screen instead of going back
+          navigation.navigate('NotesList' as never);
         } else {
           // Handle local save case
           console.log('🔄 Setting isProcessing to false (local save)');
@@ -410,7 +411,7 @@ export default function RecordingScreen(props: any) {
               {
                 text: t('ok'),
                 onPress: () => {
-                  navigation.goBack();
+                  navigation.navigate('NotesList' as never);
                 },
               },
             ],

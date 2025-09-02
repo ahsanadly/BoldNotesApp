@@ -225,6 +225,7 @@ export const saveFileNoteToDatabase = async (
   duration: number,
   transcript: any[],
   generateShareUrls: boolean = true,
+  meetingId?: string, // Google Calendar event ID
 ): Promise<DatabaseResult> => {
   try {
     const {data: noteData, error: dbError} = await supabase
@@ -238,6 +239,7 @@ export const saveFileNoteToDatabase = async (
         duration: duration,
         transcript: transcript,
         public_note: generateShareUrls,
+        meeting_id: meetingId, // Save meeting ID to database
       })
       .select()
       .single();

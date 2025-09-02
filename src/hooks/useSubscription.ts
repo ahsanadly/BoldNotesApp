@@ -38,7 +38,6 @@ export const useSubscription = (): SubscriptionDetails => {
       const subscriptionData = await fetchSubscriptionStatusWithRetry(
         user.email,
       );
-      console.log('🚀 ~ useSubscription ~ subscriptionData:', subscriptionData);
       if (!subscriptionData) {
         const superwallStatus = (await Superwall.shared.getSubscriptionStatus())
           .status;

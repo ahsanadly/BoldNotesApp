@@ -42,6 +42,7 @@ import NoRecordings from '../assets/Placeholders/NoRecordings.png';
 import CollectionManager from '../components/CollectionManager';
 import EditFolderModal from '../components/EditFolderModal';
 import FloatingActionButtons from '../components/FloatingActionButtons';
+
 import LogoHeader from '../components/Header/LogoHeader';
 import SwipeableNoteCard from '../components/NoteCard';
 import Screen from '../components/Screen';
@@ -148,6 +149,7 @@ type RootStackParamList = {
   Recording: {isLiveActivityEnabled?: boolean};
   FileUpload: undefined;
   YoutubeLink: undefined;
+  Events: undefined;
 };
 
 export default function NotesListScreen() {
@@ -157,6 +159,9 @@ export default function NotesListScreen() {
     (state: RootState) => state.notes.processingNotes,
   );
   const user = useSelector((state: RootState) => state.auth.user);
+  const googleAccessToken = useSelector(
+    (state: RootState) => state.auth.googleAccessToken,
+  );
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -200,6 +205,7 @@ export default function NotesListScreen() {
     'welcome-screen-data-collection',
   );
   const showSampleNote = useFeatureFlag('sample-recording-note');
+  const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
 
   // Welcome screen hook
   const {
@@ -999,6 +1005,19 @@ export default function NotesListScreen() {
                 />
               )}
               <View style={styles.headerRight}>
+                {/* Calendar Icon - Only show if user has Google access token */}
+                {user && googleAccessToken && (
+                  <TouchableOpacity
+                    style={styles.calendarIconContainer}
+                    onPress={() => navigation.navigate('Events' as never)}>
+                    <Icon
+                      name="calendar"
+                      size={24}
+                      color={theme.text.primary}
+                    />
+                  </TouchableOpacity>
+                )}
+
                 <TouchableOpacity
                   style={styles.settingsIconContainer}
                   onPress={() => navigation.navigate('Settings' as never)}>
@@ -1047,6 +1066,9 @@ export default function NotesListScreen() {
               </View>
             )}
           </View>
+
+          {false && <View />}
+
           {shouldShowSearchUI && (
             <View style={styles.tabViewContainer}>
               {/* <Text style={styles.welcomeText}>
@@ -1652,5 +1674,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 10,
+  },
+  calendarIconContainer: {
+    backgroundColor: '#FFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 10,
+    width: 40,
+    height: 40,
+    marginRight: 8,
+  },
+  upcomingContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+  },
+  upcomingTitle: {
+    fontSize: 16,
+    fontFamily: FONTS.MANROPE.SEMI_BOLD,
+    color: theme.text.primary,
+    marginLeft: 12,
+    marginBottom: 6,
   },
 });

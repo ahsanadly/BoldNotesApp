@@ -10,6 +10,7 @@ interface LocalNote {
   duration: number;
   transcript: any[];
   synced: boolean;
+  meetingId?: string; // Google Calendar event ID
 }
 
 interface LocalNotesState {

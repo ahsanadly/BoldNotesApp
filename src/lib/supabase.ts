@@ -1,17 +1,17 @@
-import {AppState, Platform} from 'react-native';
-import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {createClient} from '@supabase/supabase-js';
-import axios from 'axios';
-import {identifyUserStandalone} from './useMarketingServiceHooks';
 import Superwall from '@superwall/react-native-superwall';
+import axios from 'axios';
+import {AppState, Platform} from 'react-native';
 import * as RNLocalize from 'react-native-localize';
+import 'react-native-url-polyfill/auto';
+import Showdown from 'showdown';
+import {posthog} from '../delegates/SuperWallDelegate';
+import {identifyUserStandalone} from './useMarketingServiceHooks';
 const LOOPS_API_KEY = 'ab2eb47b91049737e6a50ccccb5ae399';
 const supabaseUrl = 'https://hwdfktdtqtoketbohsuz.supabase.co';
 const supabaseAnonKey =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3ZGZrdGR0cXRva2V0Ym9oc3V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMzNzcyNDYsImV4cCI6MjA1ODk1MzI0Nn0.kT1rSE2hcIYx7S4TMmFXLiB5_1UL26Nz8siezWZVcME';
-import Showdown from 'showdown';
-import {posthog} from '../delegates/SuperWallDelegate';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
@@ -179,3 +179,33 @@ supabase.auth.onAuthStateChange(async (event, session) => {
     }
   }
 });
+
+// Fetch notes with proper field mapping
+export const fetchNotesWithMeetingId = async (userId: string) => {
+  try {
+    const {data, error} = await supabase
+      .from('notes')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', {ascending: false});
+
+    if (error) {
+      throw error;
+    }
+
+    // Map database fields to Note interface fields
+    const notesWithMeetingId =
+      data?.map(note => ({
+        ...note,
+        meetingId: note.meeting_id, // Map meeting_id to meetingId
+        audio_url: note.audio_url,
+        created_at: note.created_at,
+        public_note: note.public_note,
+      })) || [];
+
+    return notesWithMeetingId;
+  } catch (error) {
+    console.error('Error fetching notes:', error);
+    throw error;
+  }
+};
