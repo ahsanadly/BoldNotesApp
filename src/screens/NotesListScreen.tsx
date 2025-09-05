@@ -43,6 +43,7 @@ import CollectionManager from '../components/CollectionManager';
 import EditFolderModal from '../components/EditFolderModal';
 import FloatingActionButtons from '../components/FloatingActionButtons';
 
+import appsFlyer from 'react-native-appsflyer';
 import LogoHeader from '../components/Header/LogoHeader';
 import SwipeableNoteCard from '../components/NoteCard';
 import Screen from '../components/Screen';
@@ -162,6 +163,9 @@ export default function NotesListScreen() {
   const googleAccessToken = useSelector(
     (state: RootState) => state.auth.googleAccessToken,
   );
+
+  console.log('🚀 ~ NotesListScreen ~ googleAccessToken:', googleAccessToken);
+
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -204,8 +208,18 @@ export default function NotesListScreen() {
   const isWelcomeScreenEnabled = useFeatureFlag(
     'welcome-screen-data-collection',
   );
+  const isCalendarEnabled = useFeatureFlag('calendar-integration');
   const showSampleNote = useFeatureFlag('sample-recording-note');
-  const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
+
+  useEffect(() => {
+    appsFlyer.getAppsFlyerUID((error, uid) => {
+      if (error) {
+        console.error('Error getting AppsFlyer UID:', error);
+      } else {
+        console.log('AppsFlyer UID:', uid);
+      }
+    });
+  }, []);
 
   // Welcome screen hook
   const {
@@ -1005,7 +1019,7 @@ export default function NotesListScreen() {
                 />
               )}
               <View style={styles.headerRight}>
-                {user && googleAccessToken && (
+                {isCalendarEnabled && (
                   <TouchableOpacity
                     style={styles.settingsIconContainer}
                     onPress={() => navigation.navigate('Events' as never)}>
@@ -1016,7 +1030,6 @@ export default function NotesListScreen() {
                     />
                   </TouchableOpacity>
                 )}
-
                 <TouchableOpacity
                   style={styles.settingsIconContainer}
                   onPress={() => navigation.navigate('Settings' as never)}>
@@ -1065,9 +1078,6 @@ export default function NotesListScreen() {
               </View>
             )}
           </View>
-
-          {false && <View />}
-
           {shouldShowSearchUI && (
             <View style={styles.tabViewContainer}>
               {/* <Text style={styles.welcomeText}>

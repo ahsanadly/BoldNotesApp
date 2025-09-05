@@ -7,8 +7,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
+import {authorize} from 'react-native-app-auth';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {useDispatch, useSelector} from 'react-redux';
 import EventCard from '../components/EventCard';
@@ -42,7 +44,29 @@ const EventsScreen: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [connectingGoogle, setConnectingGoogle] = useState(false);
   const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
+
+  // Google Calendar connection configuration with longer expiry
+  const GOOGLE_CALENDAR_CONFIG = {
+    issuer: 'https://accounts.google.com',
+    clientId:
+      '215714373326-o12tbmv9gqmt50dud0rlrr80g17qgau8.apps.googleusercontent.com',
+    redirectUrl: 'com.boldnotes.app:/oauthredirect',
+    scopes: [
+      'openid',
+      'profile',
+      'email',
+      'https://www.googleapis.com/auth/calendar.readonly', // Google Calendar
+      // Additional scope that might be needed for access token
+      'https://www.googleapis.com/auth/calendar.events.readonly',
+    ],
+    useNonce: false,
+    additionalParameters: {
+      access_type: 'offline',
+      prompt: 'consent' as const,
+    },
+  };
 
   const ensureFreshAccessToken = useCallback(async (): Promise<
     string | null
@@ -111,12 +135,112 @@ const EventsScreen: React.FC = () => {
       });
       const today = await googleCalendarService.getTodayEvents();
       setEvents(today);
-    } catch (e) {
-      setError("Failed to load today's events");
+    } catch (e: any) {
+      // Enhanced error handling for token expiry
+      if (e?.response?.status === 401 || e?.message?.includes('401')) {
+        setError(
+          'Your Google Calendar access has expired. Please reconnect to continue viewing your meetings.',
+        );
+        // Clear expired tokens to force reconnection
+        dispatch(
+          setGoogleTokens({
+            accessToken: '',
+            refreshToken: '',
+            expiresAt: null,
+          }),
+        );
+      } else {
+        setError("Failed to load today's events");
+      }
     } finally {
       setLoading(false);
     }
   }, [googleAccessToken, ensureFreshAccessToken, googleRefreshToken, dispatch]);
+
+  // Connect Google Calendar with longer token expiry
+  const connectGoogleCalendar = useCallback(async () => {
+    try {
+      setConnectingGoogle(true);
+      setError(null);
+
+      const authState = await authorize(GOOGLE_CALENDAR_CONFIG);
+
+      if (
+        authState.accessToken &&
+        authState.refreshToken &&
+        authState.accessTokenExpirationDate
+      ) {
+        // Calculate token expiry duration for user feedback
+        const expiryDate = new Date(authState.accessTokenExpirationDate);
+        const now = new Date();
+        const daysUntilExpiry = Math.ceil(
+          (expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
+        );
+
+        // Store tokens with longer expiry
+        dispatch(
+          setGoogleTokens({
+            accessToken: authState.accessToken,
+            refreshToken: authState.refreshToken,
+            expiresAt: authState.accessTokenExpirationDate
+              ? new Date(authState.accessTokenExpirationDate).getTime()
+              : null,
+          }),
+        );
+
+        // Set the token in the service
+        googleCalendarService.setAccessToken(authState.accessToken);
+
+        // Fetch events immediately after connection
+        await loadEvents();
+
+        console.log(
+          `Google Calendar connected successfully! Access token expires in ${daysUntilExpiry} days`,
+        );
+
+        // Show success message to user
+        setError(null);
+        // You could add a success toast here if you have one
+      } else {
+        setError('Failed to get Google Calendar access');
+      }
+    } catch (error: any) {
+      console.error('Google Calendar connection error:', error);
+      // Enhanced error messages for common OAuth issues
+      let userFriendlyError = 'Failed to connect Google Calendar';
+
+      if (error.message?.includes('cancelled')) {
+        userFriendlyError = 'Google Calendar connection was cancelled';
+      } else if (error.message?.includes('network')) {
+        userFriendlyError =
+          'Network error. Please check your connection and try again';
+      } else if (error.message?.includes('invalid_client')) {
+        userFriendlyError = 'Authentication error. Please try again';
+      }
+
+      setError(
+        userFriendlyError +
+          (error.message && !userFriendlyError.includes(error.message)
+            ? ': ' + error.message
+            : ''),
+      );
+    } finally {
+      setConnectingGoogle(false);
+    }
+  }, [dispatch, loadEvents]);
+
+  // Disconnect Google Calendar
+  const disconnectGoogleCalendar = useCallback(() => {
+    dispatch(
+      setGoogleTokens({
+        accessToken: '',
+        refreshToken: '',
+        expiresAt: null,
+      }),
+    );
+    setEvents([]);
+    setError(null);
+  }, [dispatch]);
 
   useEffect(() => {
     if (googleAccessToken && user) {
@@ -196,22 +320,27 @@ const EventsScreen: React.FC = () => {
         onBackPress={() => navigation.goBack()}
       />
 
-      {/* Loading indicator */}
-      {/* {(loading || notesLoading) && (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>
-            {loading
-              ? "Loading today's events..."
-              : 'Checking which meetings are already recorded...'}
+      {/* Google Calendar Connection Status */}
+      {!googleAccessToken ? (
+        <View style={styles.connectionContainer}>
+          <Icon name="calendar-today" size={48} color={theme.colors.primary} />
+          <Text style={styles.connectionTitle}>Connect Google Calendar</Text>
+          <Text style={styles.connectionSubtitle}>
+            Connect your Google Calendar to see and record meetings
           </Text>
+          <TouchableOpacity
+            style={styles.connectButton}
+            onPress={connectGoogleCalendar}
+            disabled={connectingGoogle}>
+            <Text style={styles.connectButtonText}>
+              {connectingGoogle ? 'Connecting...' : 'Connect Google Calendar'}
+            </Text>
+          </TouchableOpacity>
         </View>
-      )} */}
+      ) : undefined}
 
       {/* Events list */}
-      {loading || notesLoading ? (
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      ) : (
+      {googleAccessToken ? (
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -234,69 +363,96 @@ const EventsScreen: React.FC = () => {
             </Text>
           </View>
 
-          {error && (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorTitle}>Unable to Load Events</Text>
-              <Text style={styles.errorMessage}>{error}</Text>
-            </View>
+          {/* Loading indicator */}
+          {loading || notesLoading ? (
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+          ) : (
+            <>
+              {error && (
+                <View style={styles.errorContainer}>
+                  <Text style={styles.errorTitle}>Unable to Load Events</Text>
+                  <Text style={styles.errorMessage}>{error}</Text>
+                  {/* Show reconnect button for token expiry errors */}
+                  {error.includes('expired') && (
+                    <TouchableOpacity
+                      style={styles.reconnectButton}
+                      onPress={connectGoogleCalendar}
+                      disabled={connectingGoogle}>
+                      {connectingGoogle ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <Icon name="refresh" size={20} color="#FFFFFF" />
+                      )}
+                      <Text style={styles.reconnectButtonText}>
+                        {connectingGoogle
+                          ? 'Reconnecting...'
+                          : 'Reconnect Google Calendar'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              )}
+
+              {googleAccessToken &&
+                !loading &&
+                !notesLoading &&
+                sortedMeetings.map(event => {
+                  const existingNote = [...notes, ...localNotes].find(
+                    note => note.meetingId === event.id,
+                  );
+
+                  return (
+                    <EventCard
+                      key={event.id}
+                      event={event}
+                      onPress={() => handleEventPress(event)}
+                      showTime={false}
+                      showDuration={true}
+                      isRecorded={!!existingNote}
+                    />
+                  );
+                })}
+              {/* No events message */}
+              {googleAccessToken &&
+                !loading &&
+                !notesLoading &&
+                sortedMeetings.length === 0 && (
+                  <View style={styles.noEventsContainer}>
+                    <Icon
+                      name="event-busy"
+                      size={48}
+                      color={theme.colors.primary}
+                    />
+                    <Text style={styles.noEventsText}>
+                      No meetings scheduled for today
+                    </Text>
+                  </View>
+                )}
+              {googleAccessToken &&
+                sortedMeetings.length > 0 &&
+                !loading &&
+                !notesLoading &&
+                sortedMeetings.every(event =>
+                  [...notes, ...localNotes].some(
+                    note => note.meetingId === event.id,
+                  ),
+                ) && (
+                  <View style={styles.allRecordedMessage}>
+                    <Icon
+                      name="check-circle"
+                      size={24}
+                      color={theme.colors.primary}
+                    />
+                    <Text style={styles.allRecordedText}>
+                      All meetings for today have been recorded! 🎉
+                    </Text>
+                  </View>
+                )}
+            </>
           )}
-
-          {googleAccessToken &&
-            !loading &&
-            !notesLoading &&
-            sortedMeetings.map(event => {
-              const existingNote = [...notes, ...localNotes].find(
-                note => note.meetingId === event.id,
-              );
-
-              return (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  onPress={() => handleEventPress(event)}
-                  showTime={false}
-                  showDuration={true}
-                  isRecorded={!!existingNote}
-                />
-              );
-            })}
-          {/* No events message */}
-          {googleAccessToken &&
-            !loading &&
-            !notesLoading &&
-            sortedMeetings.length === 0 && (
-              <View style={styles.noEventsContainer}>
-                <Icon
-                  name="event-busy"
-                  size={48}
-                  color={theme.text.secondary}
-                />
-                <Text style={styles.noEventsText}>
-                  No meetings scheduled for today
-                </Text>
-              </View>
-            )}
-          {googleAccessToken &&
-            sortedMeetings.length > 0 &&
-            !loading &&
-            !notesLoading &&
-            sortedMeetings.every(event =>
-              [...notes, ...localNotes].some(
-                note => note.meetingId === event.id,
-              ),
-            ) && (
-              <View style={styles.allRecordedMessage}>
-                <Icon
-                  name="check-circle"
-                  size={24}
-                  color={theme.colors.primary}
-                />
-                <Text style={styles.allRecordedText}>
-                  All meetings for today have been recorded! 🎉
-                </Text>
-              </View>
-            )}
         </ScrollView>
+      ) : (
+        <View></View>
       )}
     </View>
   );
@@ -418,6 +574,129 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.INTER.REGULAR,
     color: theme.text.secondary,
     textAlign: 'center',
+  },
+  connectionContainer: {
+    alignItems: 'center',
+    paddingVertical: 30,
+    marginHorizontal: 20,
+    marginTop: 40,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  connectionTitle: {
+    fontSize: 20,
+    fontFamily: FONTS.INTER.BOLD,
+    color: theme.text.primary,
+    marginTop: 10,
+    marginBottom: 5,
+  },
+  connectionSubtitle: {
+    fontSize: 14,
+    fontFamily: FONTS.INTER.REGULAR,
+    color: theme.text.secondary,
+    textAlign: 'center',
+    paddingHorizontal: 20,
+    marginBottom: 20,
+  },
+  connectButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.button.background,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.button.background,
+  },
+  connectButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontFamily: FONTS.INTER.BOLD,
+    marginLeft: 10,
+  },
+  connectionNote: {
+    fontSize: 12,
+    fontFamily: FONTS.INTER.REGULAR,
+    color: theme.text.secondary,
+    textAlign: 'center',
+    paddingHorizontal: 20,
+    marginTop: 10,
+  },
+  connectedContainer: {
+    alignItems: 'center',
+    paddingVertical: 30,
+    marginHorizontal: 20,
+    marginBottom: 20,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  connectedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  connectedTitle: {
+    fontSize: 20,
+    fontFamily: FONTS.INTER.BOLD,
+    color: theme.text.primary,
+    marginLeft: 10,
+  },
+  disconnectButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#E0E0E0',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  disconnectButtonText: {
+    color: theme.text.secondary,
+    fontSize: 16,
+    fontFamily: FONTS.INTER.BOLD,
+    marginLeft: 10,
+  },
+  noConnectionContainer: {
+    alignItems: 'center',
+    paddingVertical: 50,
+    marginHorizontal: 20,
+    marginBottom: 20,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  noConnectionText: {
+    fontSize: 16,
+    fontFamily: FONTS.INTER.REGULAR,
+    color: theme.text.secondary,
+    textAlign: 'center',
+    paddingHorizontal: 20,
+  },
+  reconnectButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.button.background,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.button.background,
+    marginTop: 20,
+  },
+  reconnectButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontFamily: FONTS.INTER.BOLD,
+    marginLeft: 10,
   },
 });
 

@@ -22,6 +22,7 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
+    resetAuth: () => initialState,
     setOnboardingComplete: (state, action: PayloadAction<boolean>) => {
       state.onboardingComplete = action.payload;
     },
@@ -48,6 +49,11 @@ const authSlice = createSlice({
         state.googleAccessTokenExpiresAt = action.payload.expiresAt ?? null;
       }
     },
+    clearGoogleTokens: state => {
+      state.googleAccessToken = null;
+      state.googleRefreshToken = null;
+      state.googleAccessTokenExpiresAt = null;
+    },
     logout: state => {
       state.user = null;
       state.isAuthenticated = false;
@@ -68,5 +74,7 @@ export const {
   updateUser,
   setGoogleAccessToken,
   setGoogleTokens,
+  clearGoogleTokens,
+  resetAuth,
 } = authSlice.actions;
 export default authSlice.reducer;

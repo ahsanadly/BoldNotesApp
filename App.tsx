@@ -79,29 +79,26 @@ try {
 if (__DEV__) {
   // console.log('AppsFlyer disabled in development mode');
 } else {
-  // Delay AppsFlyer initialization to prevent startup conflicts
-  setTimeout(() => {
-    try {
-      appsFlyer.initSdk(
-        {
-          devKey: APPSFLYER_DEV_KEY,
-          isDebug: false,
-          appId: APPSFLYER_APP_ID,
-          onInstallConversionDataListener: true,
-          onDeepLinkListener: true,
-          timeToWaitForATTUserAuthorization: 10, // iOS 14.5+ only
-        },
-        result => {
-          console.log('AppsFlyer SDK initialized:', result);
-        },
-        error => {
-          console.error('AppsFlyer SDK initialization error:', error);
-        },
-      );
-    } catch (error) {
-      console.error('Failed to initialize AppsFlyer:', error);
-    }
-  }, 1000); // Delay by 1 second
+  try {
+    appsFlyer.initSdk(
+      {
+        devKey: APPSFLYER_DEV_KEY,
+        isDebug: false,
+        appId: APPSFLYER_APP_ID,
+        onInstallConversionDataListener: true,
+        onDeepLinkListener: true,
+        timeToWaitForATTUserAuthorization: 60, // iOS 14.5+ only
+      },
+      result => {
+        console.log('AppsFlyer SDK initialized:', result);
+      },
+      error => {
+        console.error('AppsFlyer SDK initialization error:', error);
+      },
+    );
+  } catch (error) {
+    console.error('Failed to initialize AppsFlyer:', error);
+  }
 }
 
 try {

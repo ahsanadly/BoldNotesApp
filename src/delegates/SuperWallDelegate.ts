@@ -77,6 +77,11 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
         currency: currency || 'USD',
         currency_symbol: currencySymbol || '$',
       };
+      appsFlyer.logEvent('af_purchase', {
+        af_revenue: subscriptiondata.price,
+        af_currency: currency,
+        plan: subscriptiondata.plan_id,
+      });
       identifyUserSuperWall(store.getState().auth.user.id, user.email);
       posthog.identify(user.id);
       posthog.capture('free_trial_started', subscriptiondata);

@@ -29,7 +29,7 @@ import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
 import {supabase} from '../lib/supabase';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
-import {setGoogleTokens, setUser} from '../store/slices/authSlice';
+import {setUser} from '../store/slices/authSlice';
 import SocialLoginButtons from './SocialLoginButtons';
 
 // Memoize slider data to prevent recreation
@@ -78,18 +78,11 @@ const config = {
   clientId:
     '215714373326-o12tbmv9gqmt50dud0rlrr80g17qgau8.apps.googleusercontent.com',
   redirectUrl: 'com.boldnotes.app:/oauthredirect',
-  scopes: [
-    'openid',
-    'profile',
-    'email',
-    'https://www.googleapis.com/auth/calendar.readonly', // Google Calendar
-    // Additional scope that might be needed for access token
-    'https://www.googleapis.com/auth/calendar.events.readonly',
-  ],
+  scopes: ['openid', 'profile', 'email'],
   useNonce: false,
   additionalParameters: {
     access_type: 'offline',
-    prompt: 'consent',
+    prompt: 'consent' as const,
   },
 };
 
@@ -178,13 +171,13 @@ const IntroSlider = () => {
         const expiresAt = accessTokenExpirationDate
           ? new Date(accessTokenExpirationDate).getTime()
           : null;
-        dispatch(
-          setGoogleTokens({
-            accessToken,
-            refreshToken: refreshToken ?? null,
-            expiresAt,
-          }),
-        );
+        // dispatch(
+        //   setGoogleTokens({
+        //     accessToken,
+        //     refreshToken: refreshToken ?? null,
+        //     expiresAt,
+        //   }),
+        // );
       } else {
         console.log('No access token received from Google OAuth');
       }

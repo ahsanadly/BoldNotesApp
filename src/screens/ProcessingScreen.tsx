@@ -1,26 +1,17 @@
-import React, {useEffect, useState} from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  TouchableOpacity,
-  Image,
-} from 'react-native';
-import {
+  NavigationProp,
   useNavigation,
   useRoute,
-  NavigationProp,
 } from '@react-navigation/native';
-import {useSelector, useDispatch} from 'react-redux';
-import {RootState} from '../store';
-import {ProcessingNote, removeProcessingNote} from '../store/slices/notesSlice';
+import React, {useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {useDispatch, useSelector} from 'react-redux';
+import ProcessingLoader from '../components/ProcessingLoader';
 import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
-import ProcessingLoader from '../components/ProcessingLoader';
-import LogoHeader from '../components/Header/LogoHeader';
-import BackIcon from '../assets/Icons/Back.png';
-import {useTranslation} from 'react-i18next';
+import {RootState} from '../store';
+import {removeProcessingNote} from '../store/slices/notesSlice';
 
 interface ProcessingScreenRouteParams {
   processingNoteId: string;

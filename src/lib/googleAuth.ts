@@ -11,14 +11,12 @@ export const googleAuthConfig: AuthConfiguration = {
     'profile',
     'email',
     'https://www.googleapis.com/auth/calendar.readonly',
-    'https://www.googleapis.com/auth/meetings.space.readonly',
-    'https://www.googleapis.com/auth/drive.meet.readonly',
     'https://www.googleapis.com/auth/calendar.events.readonly',
   ],
   useNonce: false,
   additionalParameters: {
     access_type: 'offline',
-    prompt: 'consent',
+    prompt: 'consent' as const,
   },
 };
 

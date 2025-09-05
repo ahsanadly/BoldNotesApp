@@ -1,69 +1,64 @@
-import React, {useState} from 'react';
-import Screen from '../components/Screen';
-import Header from '../components/Header';
-import SettingItem from '../components/SettingItem';
 import {
-  StyleSheet,
-  View,
-  Text,
-  TouchableOpacity,
-  Alert,
-  Linking,
-  Modal,
-  TextInput,
-  ActivityIndicator,
-  ScrollView,
-  Image,
-  Switch,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import {theme} from '../constants/THEME';
-import {FONTS} from '../constants/fonts';
-import {
-  useNavigation,
   NavigationProp,
   ParamListBase,
+  useNavigation,
 } from '@react-navigation/native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {supabase} from '../lib/supabase';
-import {logout} from '../store/slices/authSlice';
-import {resetNotes} from '../store/slices/notesSlice';
-import {resetTranscript} from '../store/slices/transcriptSlice';
-import {useDispatch, useSelector} from 'react-redux';
-import {RootState} from '../store';
-import {updateUser} from '../store/slices/authSlice';
-import LanguageSelector from '../components/LanguageSelector';
+import * as Sentry from '@sentry/react-native';
+import React, {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {
-  setLanguage,
-  setNotesLanguage,
-  setShowAppLogo,
-  setGenerateShareUrls,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import DeviceInfo from 'react-native-device-info';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useDispatch, useSelector} from 'react-redux';
+import deleteIcon from '../assets/Settings/delete.png';
+import emailIcon from '../assets/Settings/email.png';
+import nameIcon from '../assets/Settings/name.png';
+import signoutIcon from '../assets/Settings/signout.png';
+import summaryIcon from '../assets/Settings/summary.png';
+import transcriptionIcon from '../assets/Settings/transcription.png';
+import CustomAlert from '../components/CustomAlert';
+import Header from '../components/Header';
+import LanguageSelector from '../components/LanguageSelector';
+import Screen from '../components/Screen';
+import SettingItem from '../components/SettingItem';
+import {theme} from '../constants/THEME';
+import {FONTS} from '../constants/fonts';
+import {languages} from '../lib/i18n';
+import {getCurrentLanguageName} from '../lib/notes.counthelper';
+import {supabase} from '../lib/supabase';
+import {RootState} from '../store';
+import {logout, resetAuth, updateUser} from '../store/slices/authSlice';
+import {resetNotes} from '../store/slices/notesSlice';
+import {
   setCustomVocabulary,
   setDefaultMeetingDescription,
+  setGenerateShareUrls,
+  setLanguage,
+  setNotesLanguage,
 } from '../store/slices/settingsSlice';
-import * as Sentry from '@sentry/react-native';
-import {languages} from '../lib/i18n';
-import {useTranslation} from 'react-i18next';
 import {resetSubscription} from '../store/slices/subscriptionSlice';
-import AppLogo from '../assets/Icons/LogoOption.png';
-import CustomAlert from '../components/CustomAlert';
-import DeviceInfo from 'react-native-device-info';
-import {getCurrentLanguageName} from '../lib/notes.counthelper';
-import nameIcon from '../assets/Settings/name.png';
-import emailIcon from '../assets/Settings/email.png';
-import transcriptionIcon from '../assets/Settings/transcription.png';
-import summaryIcon from '../assets/Settings/summary.png';
-import logoIcon from '../assets/Settings/logo.png';
-import deleteIcon from '../assets/Settings/delete.png';
-import signoutIcon from '../assets/Settings/signout.png';
+import {resetTranscript} from '../store/slices/transcriptSlice';
 
-import helpIcon from '../assets/Settings/help.png';
-import feedbackIcon from '../assets/Settings/feedback.png';
-import termsIcon from '../assets/Settings/term.png';
-import privacyIcon from '../assets/Settings/privacy.png';
-import shareIcon from '../assets/Icons/Share.png';
 import {usePostHog} from 'posthog-react-native';
+import shareIcon from '../assets/Icons/Share.png';
+import feedbackIcon from '../assets/Settings/feedback.png';
+import helpIcon from '../assets/Settings/help.png';
+import privacyIcon from '../assets/Settings/privacy.png';
+import termsIcon from '../assets/Settings/term.png';
 
 const Settings = () => {
   const dispatch = useDispatch();
@@ -133,15 +128,24 @@ const Settings = () => {
                 level: 'info',
               });
               Sentry.setUser(null);
+
+              dispatch(resetAuth());
+              // Clear all app state
               dispatch(logout());
               dispatch(resetNotes());
               dispatch(resetTranscript());
               dispatch(resetSubscription());
+
+              // Sign out from Supabase
               await supabase.auth.signOut();
               await supabase.auth.setSession({
                 access_token: '',
                 refresh_token: '',
               });
+
+              console.log(
+                '✅ Logout completed successfully - all tokens and data cleared',
+              );
             } catch (error) {
               console.error('Error during logout process:', error);
               Sentry.captureException(error, {
@@ -1191,7 +1195,6 @@ const styles = StyleSheet.create({
   deleteAccountIconContainer: {
     backgroundColor: '#FFEEEE',
   },
-
   // Updated Modal styles
   modalOverlay: {
     flex: 1,

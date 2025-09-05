@@ -517,7 +517,7 @@
 				CODE_SIGN_ENTITLEMENTS = BoldNotes/BoldNotes.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 265R83UVHF;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = BoldNotes/Info.plist;
@@ -528,7 +528,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.69;
+				MARKETING_VERSION = 1.7.71;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -556,7 +556,7 @@
 				CODE_SIGN_ENTITLEMENTS = BoldNotes/BoldNotes.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 265R83UVHF;
 				INFOPLIST_FILE = BoldNotes/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Bold Notes AI";
@@ -566,7 +566,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.69;
+				MARKETING_VERSION = 1.7.71;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
