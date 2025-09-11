@@ -18,8 +18,10 @@ import Header from '../components/Header';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
 import {useNotes} from '../hooks/useNotes';
+import {useNotifications} from '../hooks/useNotifications';
 import {refreshGoogleToken} from '../lib/googleAuth';
 import googleCalendarService, {GoogleEvent} from '../lib/googleCalendarService';
+import notificationService from '../lib/notificationService';
 import {RootState} from '../store';
 import {setGoogleTokens} from '../store/slices/authSlice';
 
@@ -27,6 +29,7 @@ const EventsScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const dispatch = useDispatch();
   const {notes, loading: notesLoading, refetch: refetchNotes} = useNotes();
+  const {showTestNotification, scheduleMeetingReminders} = useNotifications();
 
   const googleAccessToken = useSelector(
     (state: RootState) => state.auth.googleAccessToken,
@@ -249,6 +252,30 @@ const EventsScreen: React.FC = () => {
     }
   }, [googleAccessToken, user, loadEvents]);
 
+  // Schedule meeting reminders when events are loaded
+  useEffect(() => {
+    if (events.length > 0 && googleAccessToken) {
+      scheduleMeetingReminders(events);
+    }
+  }, [events, googleAccessToken, scheduleMeetingReminders]);
+
+  // Reschedule upcoming reminders when app becomes active
+  useEffect(() => {
+    const handleAppStateChange = () => {
+      if (events.length > 0 && googleAccessToken) {
+        // Reschedule notifications for meetings that are now within 24 hours
+        notificationService.rescheduleUpcomingReminders();
+      }
+    };
+
+    // Call immediately when component mounts
+    handleAppStateChange();
+
+    // You could also listen to app state changes here if needed
+    // AppState.addEventListener('change', handleAppStateChange);
+    // return () => AppState.removeEventListener('change', handleAppStateChange);
+  }, [events, googleAccessToken]);
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -454,6 +481,27 @@ const EventsScreen: React.FC = () => {
       ) : (
         <View></View>
       )}
+
+      {/* Test Notification Buttons - Only show when connected to Google Calendar */}
+      {/* {googleAccessToken && (
+        <View style={styles.testButtonsContainer}>
+          <Text style={styles.testButtonsTitle}>Test Notifications</Text>
+          <View style={styles.testButtonsRow}>
+            <TouchableOpacity
+              style={styles.testButton}
+              onPress={() => showTestNotification(0)}>
+              <Icon name="notifications" size={20} color="#FFFFFF" />
+              <Text style={styles.testButtonText}>Test Now</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.testButton}
+              onPress={() => showTestNotification(10000)}>
+              <Icon name="schedule" size={20} color="#FFFFFF" />
+              <Text style={styles.testButtonText}>Test in 10s</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )} */}
     </View>
   );
 };
@@ -697,6 +745,44 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: FONTS.INTER.BOLD,
     marginLeft: 10,
+  },
+  testButtonsContainer: {
+    position: 'absolute',
+    bottom: 20,
+    left: 20,
+    right: 20,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  testButtonsTitle: {
+    fontSize: 16,
+    fontFamily: FONTS.INTER.BOLD,
+    color: theme.text.primary,
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  testButtonsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  testButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.button.background,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    minWidth: 120,
+  },
+  testButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: FONTS.INTER.BOLD,
+    marginLeft: 8,
   },
 });
 

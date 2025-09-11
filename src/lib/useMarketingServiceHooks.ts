@@ -1,16 +1,38 @@
-import {
-  CioLogLevel,
-  CioRegion,
-  CustomerIO,
-  CioConfig,
-} from 'customerio-reactnative';
+import analytics from '@react-native-firebase/analytics';
+import {CustomerIO} from 'customerio-reactnative';
 import {usePostHog} from 'posthog-react-native';
 import appsFlyer from 'react-native-appsflyer';
+import {AppEventsLogger} from 'react-native-fbsdk-next';
 
 export const identifyUserStandalone = (
   userId: string,
   attributes?: Record<string, any>,
 ) => {
+  // Firebase Analytics + Meta App Events for sign ups
+  const cleanEmail =
+    attributes?.email &&
+    typeof attributes.email === 'string' &&
+    attributes.email.trim() !== ''
+      ? attributes.email.trim().toLowerCase()
+      : null;
+  analytics()
+    .setUserId(userId)
+    .then(() =>
+      analytics().setUserProperties({
+        email: cleanEmail || 'unknown',
+      }),
+    )
+    .then(() =>
+      analytics().logEvent('sign_up', {
+        method: attributes?.auth_provider || 'email',
+      }),
+    )
+    .catch(() => {});
+  try {
+    AppEventsLogger.setUserID(userId);
+    AppEventsLogger.logEvent('CompletedRegistration');
+  } catch (_) {}
+
   CustomerIO.setProfileAttributes({
     email: attributes?.email,
     name: attributes?.name,
@@ -42,16 +64,16 @@ export const identifyUserSuperwall = (
     subscription_type: attributes?.subscription_type,
     plan: attributes?.plan,
   });
-  
+
   // Only update subscription-related attributes without affecting email and other profile data
   // Use identify with traits instead of setProfileAttributes to avoid overwriting existing attributes
   CustomerIO.identify({
-    userId, 
+    userId,
     traits: {
       subscription_status: attributes?.subscription_status,
       subscription_type: attributes?.subscription_type,
       plan: attributes?.plan,
-    }
+    },
   });
 };
 
@@ -73,19 +95,46 @@ export const identifyUserFirebase = async (token: string) => {
 export function useMarketingServiceHooks() {
   const posthog = usePostHog();
 
-  const identifyUser = (userId: string, attributes?: Record<string, any>) => {
+  const identifyUser = async (
+    userId: string,
+    attributes?: Record<string, any>,
+  ) => {
     console.log('CustomerIO identifyUser called:', {
       userId,
       email: attributes?.email,
       hasEmail: !!attributes?.email,
       emailType: typeof attributes?.email,
     });
-    
+
     // Validate email before sending to CustomerIO
-    const cleanEmail = attributes?.email && typeof attributes.email === 'string' && attributes.email.trim() !== '' 
-      ? attributes.email.trim().toLowerCase() 
-      : null;
-    
+    const cleanEmail =
+      attributes?.email &&
+      typeof attributes.email === 'string' &&
+      attributes.email.trim() !== ''
+        ? attributes.email.trim().toLowerCase()
+        : null;
+
+    try {
+      await analytics().setUserId(userId);
+      await analytics().setUserProperties({
+        email: cleanEmail || 'unknown',
+      });
+      await analytics().logEvent('sign_up', {
+        method: attributes?.auth_provider || 'email',
+      });
+    } catch (e) {
+      console.warn('Analytics identify/logEvent failed', e);
+    }
+
+    try {
+      if (AppEventsLogger) {
+        AppEventsLogger.setUserID(userId);
+        AppEventsLogger.logEvent('CompletedRegistration');
+      }
+    } catch (e) {
+      console.warn('Facebook AppEvents identify/logEvent failed', e);
+    }
+
     posthog.identify(userId, {
       email: cleanEmail,
       name: attributes?.name,
@@ -104,7 +153,7 @@ export function useMarketingServiceHooks() {
       device_type: attributes?.device_type,
       language: attributes?.language,
     });
-    CustomerIO.identify({userId, traits: { ...attributes, email: cleanEmail }});
+    CustomerIO.identify({userId, traits: {...attributes, email: cleanEmail}});
     appsFlyer.logEvent('af_complete_registration', {
       email: cleanEmail,
       name: attributes?.name,
@@ -113,9 +162,33 @@ export function useMarketingServiceHooks() {
     });
   };
 
-  const trackEvent = (name: string, properties?: Record<string, any>) => {
+  const trackEvent = async (name: string, properties?: Record<string, any>) => {
+    const safeProps = Object.fromEntries(
+      Object.entries(properties || {}).map(([k, v]) => [
+        k,
+        typeof v === 'string' || typeof v === 'number'
+          ? v
+          : typeof v === 'boolean'
+          ? String(v)
+          : v != null
+          ? String(v)
+          : v,
+      ]),
+    );
     CustomerIO.track(name, properties);
     posthog.capture(name, properties);
+    try {
+      await analytics().logEvent(name, safeProps);
+    } catch (e) {
+      console.warn('Analytics logEvent failed', e);
+    }
+    try {
+      if (AppEventsLogger) {
+        AppEventsLogger.logEvent(name, safeProps);
+      }
+    } catch (e) {
+      console.warn('Facebook AppEvents logEvent failed', e);
+    }
   };
 
   const registerDeviceToken = (token: string) => {
@@ -128,4 +201,3 @@ export function useMarketingServiceHooks() {
     registerDeviceToken,
   };
 }
-

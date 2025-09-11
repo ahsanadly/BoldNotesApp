@@ -36,6 +36,8 @@ import ProcessingLoader from '../components/ProcessingLoader';
 import RecordingSettingsBar from '../components/RecordingSettingsBar';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
+import liveActivityService from '../lib/liveActivityService';
+import notificationService from '../lib/notificationService';
 import NativeAudioSession from '../native/NativeAudioSession';
 import type {RootState} from '../store';
 import {addLocalNote} from '../store/slices/localNotesSlice';
@@ -234,7 +236,16 @@ export default function RecordingScreen(props: any) {
         // Start Live Activity on iOS - wrapped with feature flag
         if (Platform.OS === 'ios' && isLiveActivityEnabled) {
           try {
-            NativeAudioSession.startLiveActivityTimer();
+            // First, ensure any previous live activities are cleared before starting new one
+            console.log(
+              '🧹 Clearing any previous live activities before starting new recording...',
+            );
+            liveActivityService.cleanupOnRecordingStop();
+
+            // Small delay to ensure cleanup completes before starting new activity
+            setTimeout(() => {
+              NativeAudioSession.startLiveActivityTimer();
+            }, 100);
           } catch (error) {
             console.error('Error starting Live Activity:', error);
           }
@@ -370,19 +381,24 @@ export default function RecordingScreen(props: any) {
 
           setTimeout(() => {
             if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-              try {
-                NativeAudioSession.forceEndAllActivities();
-              } catch (error) {
-                console.error(
-                  'Error ending Live Activity before navigation:',
-                  error,
-                );
-              }
+              liveActivityService.cleanupOnProcessingComplete();
             }
           }, 1500); // Show final status for 1.5 seconds before ending
           setIsProcessing(false); // Set processing to false before navigation
-          // Navigate to home screen instead of going back
-          navigation.navigate('NotesList' as never);
+          // Navigate to home screen and clear the stack (only if not opened from notification)
+          if (!notificationService.wasAppOpenedFromNotification()) {
+            console.log(
+              '🧭 Navigating to NotesList from processing completion',
+            );
+            (navigation as any).reset({
+              index: 0,
+              routes: [{name: 'NotesList'}],
+            });
+          } else {
+            console.log(
+              '🚫 Skipping navigation - app was opened from notification',
+            );
+          }
         } else {
           // Handle local save case
           console.log('🔄 Setting isProcessing to false (local save)');
@@ -397,11 +413,7 @@ export default function RecordingScreen(props: any) {
 
           // End Live Activity on local save
           if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-            try {
-              NativeAudioSession.forceEndAllActivities();
-            } catch (error) {
-              console.error('Error ending Live Activity on local save:', error);
-            }
+            liveActivityService.cleanupOnError();
           }
 
           Alert.alert(
@@ -411,7 +423,10 @@ export default function RecordingScreen(props: any) {
               {
                 text: t('ok'),
                 onPress: () => {
-                  navigation.navigate('NotesList' as never);
+                  (navigation as any).reset({
+                    index: 0,
+                    routes: [{name: 'NotesList'}],
+                  });
                 },
               },
             ],
@@ -431,14 +446,7 @@ export default function RecordingScreen(props: any) {
 
         // End Live Activity on error
         if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-          try {
-            NativeAudioSession.forceEndAllActivities();
-          } catch (liveActivityError) {
-            console.error(
-              'Error ending Live Activity on error:',
-              liveActivityError,
-            );
-          }
+          liveActivityService.cleanupOnError();
         }
 
         Alert.alert('Error', 'Failed to save recording. Please try again.');
@@ -461,15 +469,7 @@ export default function RecordingScreen(props: any) {
 
         // End Live Activity on iOS - wrapped with feature flag
         if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-          try {
-            NativeAudioSession.endLiveActivityTimer();
-            // Force end all activities after a short delay
-            setTimeout(() => {
-              NativeAudioSession.forceEndAllActivities();
-            }, 500);
-          } catch (error) {
-            console.error('Error ending Live Activity during cleanup:', error);
-          }
+          liveActivityService.cleanupOnRecordingStop();
         }
       }
     } catch (error) {
@@ -488,12 +488,7 @@ export default function RecordingScreen(props: any) {
       cleanupRecording();
       // Ensure Live Activity is ended when component unmounts - wrapped with feature flag
       if (Platform.OS === 'ios' && isLiveActivityEnabled) {
-        try {
-          NativeAudioSession.endLiveActivityTimer();
-          NativeAudioSession.forceEndAllActivities();
-        } catch (error) {
-          console.error('Error ending Live Activity on unmount:', error);
-        }
+        liveActivityService.cleanupOnUnmount();
       }
     };
   }, [isLiveActivityEnabled]);

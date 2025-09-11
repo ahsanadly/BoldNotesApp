@@ -44,6 +44,7 @@ import EditFolderModal from '../components/EditFolderModal';
 import FloatingActionButtons from '../components/FloatingActionButtons';
 
 import appsFlyer from 'react-native-appsflyer';
+import AnnouncementModal from '../components/AnnouncementModal';
 import LogoHeader from '../components/Header/LogoHeader';
 import SwipeableNoteCard from '../components/NoteCard';
 import Screen from '../components/Screen';
@@ -174,6 +175,8 @@ export default function NotesListScreen() {
   const posthog = usePostHog();
   const [loadingRecording, setLoadingRecording] = useState(false);
   const [variant, payload] = useFeatureFlagWithPayload('free-recording-limit');
+  const [announcementVariant, announcementPayload] =
+    useFeatureFlagWithPayload('in-app-modal');
   const {
     isModalVisible,
     isGeneratingPDF,
@@ -1000,6 +1003,12 @@ export default function NotesListScreen() {
 
   const isTrialEnabled = useFeatureFlag('trial-ability-toggle');
 
+  // Handle announcement modal
+  const shouldShowAnnouncement = announcementVariant && announcementPayload;
+  const handleAnnouncementClose = () => {
+    // Modal will handle its own dismissal logic
+  };
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -1242,6 +1251,15 @@ export default function NotesListScreen() {
             onClose={closeWelcomeModal}
             onSelectOption={handleWelcomeOptionSelect}
           />
+          {shouldShowAnnouncement && (
+            <AnnouncementModal
+              isVisible={shouldShowAnnouncement}
+              onClose={handleAnnouncementClose}
+              title={announcementPayload?.title || ''}
+              description={announcementPayload?.description || ''}
+              modalId="calendar-integration-announcement"
+            />
+          )}
         </Screen>
       </TouchableWithoutFeedback>
       {shouldShowSearchUI && (

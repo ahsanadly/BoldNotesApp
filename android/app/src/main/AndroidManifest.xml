@@ -7,6 +7,7 @@
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
   <uses-permission android:name="com.android.vending.BILLING" />
+  <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
 
   <application
     android:name=".MainApplication"
@@ -24,6 +25,40 @@
     <meta-data
       android:name="com.appsflyer.AF_APP_ID"
       android:value="6745902872" />
+
+    <!-- Meta/Facebook SDK configuration -->
+    <meta-data
+      android:name="com.facebook.sdk.ApplicationId"
+      android:value="@string/facebook_app_id" />
+    <meta-data
+      android:name="com.facebook.sdk.AutoInitEnabled"
+      android:value="true" />
+    <meta-data
+      android:name="com.facebook.sdk.AutoLogAppEventsEnabled"
+      android:value="true" />
+    <meta-data
+      android:name="com.facebook.sdk.AdvertiserIDCollectionEnabled"
+      android:value="true" />
+
+    <!-- Facebook Content Provider and Activity (required for login/deep links) -->
+    <provider
+      android:name="com.facebook.FacebookContentProvider"
+      android:authorities="com.facebook.app.FacebookContentProvider1352819355945511"
+      android:exported="true" />
+    <activity
+      android:name="com.facebook.FacebookActivity"
+      android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|orientation"
+      android:label="@string/app_name" />
+    <activity
+      android:name="com.facebook.CustomTabActivity"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="@string/fb_login_protocol_scheme" />
+      </intent-filter>
+    </activity>
 
     <uses-library
       android:name="org.apache.http.legacy"

@@ -1,7 +1,7 @@
-import React from 'react';
 import {PostHogProvider} from 'posthog-react-native';
+import React from 'react';
 import {POSTHOG_API_KEY, POSTHOG_HOST} from '../constants/API_KEYS';
-import {navigationRef} from '../../App';
+import {navigationRef} from '../navigators/navigationRef';
 
 const PosthogWrapper = ({children}: {children: React.ReactNode}) => (
   <PostHogProvider

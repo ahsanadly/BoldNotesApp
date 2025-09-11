@@ -6,6 +6,7 @@ import React, {useState} from 'react';
 import {
   ActivityIndicator,
   Image,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -18,6 +19,7 @@ import UploadIcon from '../assets/Icons/Upload.png';
 import YoutubeIcon from '../assets/Icons/YoutubeVideo.png';
 import {theme} from '../constants/THEME';
 import {useSubscription} from '../hooks/useSubscription';
+import liveActivityService from '../lib/liveActivityService';
 import {checkNoteCount} from '../lib/notes.counthelper';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {RootState} from '../store';
@@ -47,6 +49,14 @@ const StartRecordingButtons = ({
   const handleNavigation = (type: 'recording' | 'upload' | 'youtube') => {
     onPress?.();
     if (type === 'recording') {
+      // Clean up any previous live activities before starting new recording
+      if (Platform.OS === 'ios' && isLiveActivityEnabled) {
+        console.log(
+          '🧹 Cleaning up previous live activities before starting new recording...',
+        );
+        liveActivityService.cleanupOnRecordingScreenEnter();
+      }
+
       posthog.capture('recording_started', {
         user_id: user?.id || '',
       });

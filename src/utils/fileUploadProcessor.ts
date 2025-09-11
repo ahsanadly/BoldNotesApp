@@ -565,6 +565,14 @@ export const processFileUpload = async ({
       setProcessingProgress(100);
       updateProcessingNoteInRedux(100, 3);
 
+      // Show processing complete notification
+      const notificationService = (await import('../lib/notificationService'))
+        .default;
+      await notificationService.showProcessingCompleteNotification(
+        localTitle,
+        dbResult.noteData!.id,
+      );
+
       // Remove processing note from Redux when processing completes successfully
       if (processingNoteId && dispatch) {
         dispatch(removeProcessingNote(processingNoteId));
