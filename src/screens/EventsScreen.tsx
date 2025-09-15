@@ -34,6 +34,7 @@ const EventsScreen: React.FC = () => {
   const googleAccessToken = useSelector(
     (state: RootState) => state.auth.googleAccessToken,
   );
+  console.log('🚀 ~ EventsScreen ~ googleAccessToken:', googleAccessToken);
   const googleRefreshToken = useSelector(
     (state: RootState) => state.auth.googleRefreshToken,
   );
@@ -137,6 +138,24 @@ const EventsScreen: React.FC = () => {
         return token;
       });
       const today = await googleCalendarService.getTodayEvents();
+
+      // Debug logging to help identify the issue
+      console.log(
+        '📅 Total events fetched from Google Calendar:',
+        today.length,
+      );
+      console.log(
+        '📅 All events:',
+        today.map(e => ({
+          id: e.id,
+          summary: e.summary,
+          hasConferenceData: !!e.conferenceData?.conferenceId,
+          conferenceId: e.conferenceData?.conferenceId,
+          description: e.description?.substring(0, 100) + '...',
+          start: e.start.dateTime || e.start.date,
+        })),
+      );
+
       setEvents(today);
     } catch (e: any) {
       // Enhanced error handling for token expiry
@@ -288,23 +307,17 @@ const EventsScreen: React.FC = () => {
     }
   }, [ensureFreshAccessToken, loadEvents]);
 
-  const isMeetingEvent = useCallback((event: GoogleEvent) => {
-    const summary = event.summary?.toLowerCase() || '';
-    const description = event.description?.toLowerCase() || '';
-    const keywords = ['meet', 'zoom', 'teams', 'call', 'hangout', 'conference'];
-    const keywordMatch = keywords.some(
-      k => summary.includes(k) || description.includes(k),
-    );
-    return !!event.conferenceData?.conferenceId || keywordMatch;
-  }, []);
-
-  const sortedMeetings = useMemo(() => {
+  const sortedEvents = useMemo(() => {
     const now = Date.now();
-    const meetings = events.filter(e => isMeetingEvent(e));
     const getStart = (e: GoogleEvent) =>
       new Date(e.start.dateTime || (e.start.date as string)).getTime();
 
-    return meetings.sort((a, b) => {
+    console.log(`📊 Events loaded:`, {
+      totalEvents: events.length,
+      eventTitles: events.map(m => m.summary),
+    });
+
+    return events.sort((a, b) => {
       const aStart = getStart(a);
       const bStart = getStart(b);
       const aPast = aStart < now;
@@ -314,7 +327,7 @@ const EventsScreen: React.FC = () => {
       if (!aPast && !bPast) return aStart - bStart; // both upcoming: earliest first
       return bStart - aStart; // both past: latest first
     });
-  }, [events, isMeetingEvent]);
+  }, [events]);
 
   const handleEventPress = useCallback(
     (event: GoogleEvent) => {
@@ -380,13 +393,13 @@ const EventsScreen: React.FC = () => {
             />
           }>
           <View style={styles.sectionHeader}>
-            <Text style={styles.title}>Meetings</Text>
+            <Text style={styles.title}>Today's Events</Text>
             <Text style={styles.subtitle}>
               {googleAccessToken
-                ? `${sortedMeetings.length} meeting${
-                    sortedMeetings.length === 1 ? '' : 's'
-                  }`
-                : 'Connect Google to see your meetings'}
+                ? `${sortedEvents.length} event${
+                    sortedEvents.length === 1 ? '' : 's'
+                  } scheduled for today`
+                : 'Connect Google to see your events'}
             </Text>
           </View>
 
@@ -423,7 +436,7 @@ const EventsScreen: React.FC = () => {
               {googleAccessToken &&
                 !loading &&
                 !notesLoading &&
-                sortedMeetings.map(event => {
+                sortedEvents.map(event => {
                   const existingNote = [...notes, ...localNotes].find(
                     note => note.meetingId === event.id,
                   );
@@ -443,7 +456,7 @@ const EventsScreen: React.FC = () => {
               {googleAccessToken &&
                 !loading &&
                 !notesLoading &&
-                sortedMeetings.length === 0 && (
+                sortedEvents.length === 0 && (
                   <View style={styles.noEventsContainer}>
                     <Icon
                       name="event-busy"
@@ -451,15 +464,15 @@ const EventsScreen: React.FC = () => {
                       color={theme.colors.primary}
                     />
                     <Text style={styles.noEventsText}>
-                      No meetings scheduled for today
+                      No events scheduled for today
                     </Text>
                   </View>
                 )}
               {googleAccessToken &&
-                sortedMeetings.length > 0 &&
+                sortedEvents.length > 0 &&
                 !loading &&
                 !notesLoading &&
-                sortedMeetings.every(event =>
+                sortedEvents.every(event =>
                   [...notes, ...localNotes].some(
                     note => note.meetingId === event.id,
                   ),
@@ -471,7 +484,7 @@ const EventsScreen: React.FC = () => {
                       color={theme.colors.primary}
                     />
                     <Text style={styles.allRecordedText}>
-                      All meetings for today have been recorded! 🎉
+                      All events for today have been recorded! 🎉
                     </Text>
                   </View>
                 )}
