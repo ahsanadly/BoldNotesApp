@@ -11,7 +11,7 @@ export function useSuperwallSetup(): void {
     try {
       const delegate = new SuperWallDelegateMain();
       const options = new SuperwallOptions();
-      options.logging.level = LogLevel.None;
+      options.logging.level = LogLevel.Error; // Only show errors, not info/debug
       options.paywalls.shouldPreload = true;
       Superwall.configure({
         apiKey: SUPERWALL_API_KEY,

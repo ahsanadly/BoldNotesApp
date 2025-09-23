@@ -8,9 +8,6 @@ PODS:
   - AppAuth/Core (2.0.0)
   - AppAuth/ExternalUserAgent (2.0.0):
     - AppAuth/Core
-  - AppsFlyerFramework (6.17.1):
-    - AppsFlyerFramework/Main (= 6.17.1)
-  - AppsFlyerFramework/Main (6.17.1)
   - boost (1.84.0)
   - BVLinearGradient (2.8.3):
     - React-Core
@@ -1479,9 +1476,6 @@ PODS:
   - react-native-app-auth (8.0.3):
     - AppAuth (>= 1.7.6)
     - React-Core
-  - react-native-appsflyer (6.17.1):
-    - AppsFlyerFramework (= 6.17.1)
-    - React
   - react-native-document-picker (10.1.5):
     - DoubleConversion
     - glog
@@ -2339,6 +2333,12 @@ PODS:
     - ReactCommon/turbomodule/core
     - Yoga
   - Sentry/HybridSDK (8.53.2)
+  - Singular-React-Native (3.9.0):
+    - React
+    - Singular-SDK (= 12.8.1)
+  - Singular-SDK (12.8.1):
+    - Singular-SDK/Main (= 12.8.1)
+  - Singular-SDK/Main (12.8.1)
   - SocketRocket (0.7.1)
   - Sovran (1.1.2)
   - Superscript (0.2.8)
@@ -2414,7 +2414,6 @@ DEPENDENCIES:
   - React-Mapbuffer (from `../node_modules/react-native/ReactCommon`)
   - React-microtasksnativemodule (from `../node_modules/react-native/ReactCommon/react/nativemodule/microtasks`)
   - react-native-app-auth (from `../node_modules/react-native-app-auth`)
-  - react-native-appsflyer (from `../node_modules/react-native-appsflyer`)
   - "react-native-document-picker (from `../node_modules/@react-native-documents/picker`)"
   - react-native-fbsdk-next (from `../node_modules/react-native-fbsdk-next`)
   - react-native-get-random-values (from `../node_modules/react-native-get-random-values`)
@@ -2473,6 +2472,7 @@ DEPENDENCIES:
   - RNStoreReview (from `../node_modules/react-native-store-review`)
   - RNSVG (from `../node_modules/react-native-svg`)
   - RNVectorIcons (from `../node_modules/react-native-vector-icons`)
+  - Singular-React-Native (from `../node_modules/singular-react-native`)
   - "superwall-react-native (from `../node_modules/@superwall/react-native-superwall`)"
   - SuperwallKit (= 4.5.0)
   - Yoga (from `../node_modules/react-native/ReactCommon/yoga`)
@@ -2481,7 +2481,6 @@ SPEC REPOS:
   trunk:
     - AnalyticsSwiftCIO
     - AppAuth
-    - AppsFlyerFramework
     - CustomerIO
     - CustomerIOCommon
     - CustomerIODataPipelines
@@ -2514,6 +2513,7 @@ SPEC REPOS:
     - RevenueCat
     - RevenueCatUI
     - Sentry
+    - Singular-SDK
     - SocketRocket
     - Sovran
     - Superscript
@@ -2603,8 +2603,6 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon/react/nativemodule/microtasks"
   react-native-app-auth:
     :path: "../node_modules/react-native-app-auth"
-  react-native-appsflyer:
-    :path: "../node_modules/react-native-appsflyer"
   react-native-document-picker:
     :path: "../node_modules/@react-native-documents/picker"
   react-native-fbsdk-next:
@@ -2721,6 +2719,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-svg"
   RNVectorIcons:
     :path: "../node_modules/react-native-vector-icons"
+  Singular-React-Native:
+    :path: "../node_modules/singular-react-native"
   superwall-react-native:
     :path: "../node_modules/@superwall/react-native-superwall"
   Yoga:
@@ -2729,7 +2729,6 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   AnalyticsSwiftCIO: cbded90bbfe53072cb1fa1bc091d249e99ef7c56
   AppAuth: 1c1a8afa7e12f2ec3a294d9882dfa5ab7d3cb063
-  AppsFlyerFramework: 11ef2dea3fa755f9ed8ba53267012ee1c62d7dc0
   boost: 7e761d76ca2ce687f7cc98e698152abd03a18f90
   BVLinearGradient: cb006ba232a1f3e4f341bb62c42d1098c284da70
   CustomerIO: 9a738b8bd4bffcc667383ea3dd70df61b56487b6
@@ -2800,7 +2799,6 @@ SPEC CHECKSUMS:
   React-Mapbuffer: 9089a8ef738526aa31bb993debfaff214c2bef5d
   React-microtasksnativemodule: d4fd1d752f04965cd989beb8d28e896fa7f58605
   react-native-app-auth: eb42594042a25455119a8c57194b4fd25b9352f4
-  react-native-appsflyer: 144d02fad170b5163a8911dc5d93468094e06f35
   react-native-document-picker: e5b672c5a8bf5d87bd78d547dc62588aceef0fda
   react-native-fbsdk-next: 52f81e60eb3e8e0e06cf9728b4572d3509ca9d01
   react-native-get-random-values: d16467cf726c618e9c7a8c3c39c31faa2244bbba
@@ -2862,6 +2860,8 @@ SPEC CHECKSUMS:
   RNSVG: 8d7f4c865bb5eba4fbd097249b227b315b3d81f5
   RNVectorIcons: a36e44cf650380fd1564ecf9d6c3f20ac910f04f
   Sentry: 59993bffde4a1ac297ba6d268dc4bbce068d7c1b
+  Singular-React-Native: 50af0266b92fc5fa51edf634cd4390699d10c955
+  Singular-SDK: b270f0151037279a4e65054eb67cb74be6c5892f
   SocketRocket: d4aabe649be1e368d1318fdf28a022d714d65748
   Sovran: 117d186f9e9cd47a231ee48dace5cd064a4b8ec8
   Superscript: 82dbb40f502823160e75503ebc1b6bac756a503d

@@ -5,6 +5,7 @@ import BootSplash from 'react-native-bootsplash';
 import {requestTrackingPermission} from 'react-native-tracking-transparency';
 import {useDispatch, useSelector} from 'react-redux';
 import {useSubscription} from '../hooks/useSubscription';
+import {setCustomerId} from '../lib/singular';
 import {supabase} from '../lib/supabase';
 import {RootState} from '../store';
 import {logout, setUser} from '../store/slices/authSlice';
@@ -28,8 +29,6 @@ function RootNavigator() {
         const {
           data: {subscription},
         } = supabase.auth.onAuthStateChange(async (event, session) => {
-          console.log('🔐 Auth state change:', event, session?.user?.email);
-
           if (event === 'SIGNED_IN' && session?.user) {
             // Set user identity in Sentry for better error tracking
             Sentry.setUser({
@@ -37,6 +36,9 @@ function RootNavigator() {
               email: session.user.email,
               username: session.user.user_metadata?.name,
             });
+
+            // Set Singular customer ID for S2S integration
+            await setCustomerId(session.user.id);
 
             // Update Redux state
             dispatch(
@@ -67,7 +69,6 @@ function RootNavigator() {
         }
         await BootSplash.hide({fade: true});
         const trackingStatus = await requestTrackingPermission();
-        console.log('🚀 ~ setupApp ~ trackingStatus:', trackingStatus);
         // try {
         //   if (FacebookSettings) {
         //     FacebookSettings.initializeSDK();

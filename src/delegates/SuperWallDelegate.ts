@@ -2,8 +2,8 @@
 import Superwall, {SuperwallDelegate} from '@superwall/react-native-superwall';
 import {SuperwallEventInfo} from '@superwall/react-native-superwall/lib/typescript/src/public/SuperwallEventInfo';
 import PostHog from 'posthog-react-native';
-import appsFlyer from 'react-native-appsflyer';
 import {POSTHOG_API_KEY, POSTHOG_HOST} from '../constants/API_KEYS';
+import {trackEvent, trackRevenue} from '../lib/singular';
 import {identifyUserSuperWall} from '../lib/supabase';
 import {
   identifyUserPackage,
@@ -33,7 +33,16 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
     message: string,
     info?: any,
     error?: any,
-  ): void {}
+  ): void {
+    // Handle the log event properly
+    if (error) {
+      console.warn('SuperWall Error:', error);
+    } else if (info) {
+      console.log('SuperWall Info:', message, info);
+    } else {
+      console.log('SuperWall Log:', message);
+    }
+  }
 
   async subscriptionStatusDidChange(): Promise<void> {
     const status = (await Superwall.shared.getSubscriptionStatus()).status;
@@ -81,8 +90,8 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
         currency: currency || 'USD',
         currency_symbol: currencySymbol || '$',
       };
-      // AppsFlyer (unchanged: still using af_purchase here)
-      appsFlyer.logEvent('af_trial_start', {
+      // Singular tracking for trial start
+      trackEvent('trial_start', {
         product_id: subscriptiondata.subscription_id,
         plan: subscriptiondata.plan_id,
         period: subscriptiondata.subscription_period,
@@ -113,12 +122,18 @@ export class SuperWallDelegateMain extends SuperwallDelegate {
       posthog.capture('subscription_purchased', subscriptiondata);
       identifyUserPackage(user.id, subscriptiondata);
 
-      // AppsFlyer (unchanged)
-      appsFlyer.logEvent('af_purchase', {
-        af_revenue: subscriptiondata.price,
-        af_currency: currency,
+      // Singular tracking for purchase
+      trackEvent('purchase', {
+        revenue: subscriptiondata.price,
+        currency: currency,
         plan: subscriptiondata.plan_id,
       });
+      // Track revenue separately for Singular
+      trackRevenue(
+        subscriptiondata.price,
+        currency || 'USD',
+        subscriptiondata.subscription_id,
+      );
     }
   }
 }

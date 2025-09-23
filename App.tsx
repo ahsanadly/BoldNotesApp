@@ -16,6 +16,8 @@ import {initCustomerIO} from './src/lib/customerIO';
 import './src/lib/i18n';
 import notificationService from './src/lib/notificationService';
 import {initSentry} from './src/lib/sentry';
+import {ensureCustomerIdForLoggedInUser} from './src/lib/singular';
+import {supabase} from './src/lib/supabase';
 import RootNavigator from './src/navigators/RootNavigator';
 import {customNavigationTheme, linking} from './src/navigators/helpers/linking';
 import {navigationRef} from './src/navigators/navigationRef';
@@ -34,6 +36,27 @@ notificationService.initialize();
 export default Sentry.wrap(function App() {
   useSuperwallSetup();
   useMagicLinkAuth();
+
+  // Ensure customer ID is set for already logged-in users
+  React.useEffect(() => {
+    const checkAndSetCustomerId = async () => {
+      try {
+        const {
+          data: {session},
+        } = await supabase.auth.getSession();
+        if (session?.user?.id) {
+          await ensureCustomerIdForLoggedInUser(session.user.id);
+        }
+      } catch (error) {
+        console.warn(
+          'Failed to check and set customer ID for logged-in user:',
+          error,
+        );
+      }
+    };
+
+    checkAndSetCustomerId();
+  }, []);
 
   return (
     <GestureHandlerRootView style={styles.container}>

@@ -1,10 +1,10 @@
 import analytics from '@react-native-firebase/analytics';
 import {CustomerIO} from 'customerio-reactnative';
 import {usePostHog} from 'posthog-react-native';
-import appsFlyer from 'react-native-appsflyer';
 import {AppEventsLogger} from 'react-native-fbsdk-next';
+import {setCustomerId, trackEvent as trackSingularEvent} from './singular';
 
-export const identifyUserStandalone = (
+export const identifyUserStandalone = async (
   userId: string,
   attributes?: Record<string, any>,
 ) => {
@@ -48,7 +48,8 @@ export const identifyUserStandalone = (
     language: attributes?.language,
   });
   CustomerIO.identify({userId, traits: attributes});
-  appsFlyer.logEvent('af_complete_registration', {
+  await setCustomerId(userId); // Set Singular customer ID for S2S
+  trackSingularEvent('complete_registration', {
     subscription_status: attributes?.subscription_status,
     subscription_type: attributes?.subscription_type,
   });
@@ -154,7 +155,8 @@ export function useMarketingServiceHooks() {
       language: attributes?.language,
     });
     CustomerIO.identify({userId, traits: {...attributes, email: cleanEmail}});
-    appsFlyer.logEvent('af_complete_registration', {
+    await setCustomerId(userId); // Set Singular customer ID for S2S
+    trackSingularEvent('complete_registration', {
       email: cleanEmail,
       name: attributes?.name,
       signup_date: attributes?.signup_date,

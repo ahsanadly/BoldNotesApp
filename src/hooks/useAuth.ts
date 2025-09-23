@@ -1,9 +1,10 @@
-import {useState, useEffect} from 'react';
-import {supabase} from '../lib/supabase';
-import {Session} from '@supabase/supabase-js';
-import {useDispatch} from 'react-redux';
-import {setUser, logout} from '../store/slices/authSlice';
 import * as Sentry from '@sentry/react-native';
+import {Session} from '@supabase/supabase-js';
+import {useEffect, useState} from 'react';
+import {useDispatch} from 'react-redux';
+import {setCustomerId} from '../lib/singular';
+import {supabase} from '../lib/supabase';
+import {logout, setUser} from '../store/slices/authSlice';
 
 interface AuthState {
   session: Session | null;
@@ -66,6 +67,8 @@ export const useAuth = () => {
             email: session.user.email,
             username: session.user.user_metadata.name,
           });
+          // Set Singular customer ID for S2S integration
+          await setCustomerId(session.user.id);
         }
       } catch (error) {
         if (!mounted) return;
@@ -112,6 +115,8 @@ export const useAuth = () => {
           email: session.user.email,
           username: session.user.user_metadata.name,
         });
+        // Set Singular customer ID for S2S integration
+        await setCustomerId(session.user.id);
       } else if (event === 'SIGNED_OUT') {
         dispatch(logout());
         Sentry.setUser(null);

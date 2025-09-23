@@ -43,7 +43,6 @@ import CollectionManager from '../components/CollectionManager';
 import EditFolderModal from '../components/EditFolderModal';
 import FloatingActionButtons from '../components/FloatingActionButtons';
 
-import appsFlyer from 'react-native-appsflyer';
 import AnnouncementModal from '../components/AnnouncementModal';
 import LogoHeader from '../components/Header/LogoHeader';
 import SwipeableNoteCard from '../components/NoteCard';
@@ -161,12 +160,6 @@ export default function NotesListScreen() {
     (state: RootState) => state.notes.processingNotes,
   );
   const user = useSelector((state: RootState) => state.auth.user);
-  const googleAccessToken = useSelector(
-    (state: RootState) => state.auth.googleAccessToken,
-  );
-
-  console.log('🚀 ~ NotesListScreen ~ googleAccessToken:', googleAccessToken);
-
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -215,13 +208,8 @@ export default function NotesListScreen() {
   const showSampleNote = useFeatureFlag('sample-recording-note');
 
   useEffect(() => {
-    appsFlyer.getAppsFlyerUID((error, uid) => {
-      if (error) {
-        console.error('Error getting AppsFlyer UID:', error);
-      } else {
-        console.log('AppsFlyer UID:', uid);
-      }
-    });
+    // Singular doesn't have a direct UID equivalent, but we can track app open
+    trackEvent('app_opened');
   }, []);
 
   // Welcome screen hook

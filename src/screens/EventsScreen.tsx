@@ -43,7 +43,6 @@ const EventsScreen: React.FC = () => {
   );
   const user = useSelector((state: RootState) => state.auth.user);
   const localNotes = useSelector((state: RootState) => state.localNotes.notes);
-
   const [events, setEvents] = useState<GoogleEvent[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);

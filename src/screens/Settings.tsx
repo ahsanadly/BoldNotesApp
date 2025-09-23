@@ -39,6 +39,7 @@ import {theme} from '../constants/THEME';
 import {FONTS} from '../constants/fonts';
 import {languages} from '../lib/i18n';
 import {getCurrentLanguageName} from '../lib/notes.counthelper';
+import {unsetCustomerId} from '../lib/singular';
 import {supabase} from '../lib/supabase';
 import {RootState} from '../store';
 import {logout, resetAuth, updateUser} from '../store/slices/authSlice';
@@ -142,6 +143,9 @@ const Settings = () => {
                 access_token: '',
                 refresh_token: '',
               });
+
+              // Unset Singular customer ID
+              await unsetCustomerId();
 
               console.log(
                 '✅ Logout completed successfully - all tokens and data cleared',
@@ -338,6 +342,9 @@ const Settings = () => {
 
               // Clear user data from Sentry
               Sentry.setUser(null);
+
+              // Unset Singular customer ID
+              await unsetCustomerId();
 
               dispatch(logout());
               dispatch(resetNotes());

@@ -32,19 +32,14 @@ class NotificationService {
 
   async initialize(): Promise<void> {
     try {
-      console.log('🔔 Initializing notification service...');
-
       // Request permission for notifications
       const authStatus = await messaging().requestPermission();
-      console.log('Firebase messaging permission status:', authStatus);
 
       const enabled =
         authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
         authStatus === messaging.AuthorizationStatus.PROVISIONAL;
 
       if (enabled) {
-        console.log('✅ Firebase notification permission granted');
-
         // Request Notifee permissions
         const notifeeSettings = await notifee.requestPermission();
         console.log('Notifee permission result:', notifeeSettings);
@@ -62,7 +57,6 @@ class NotificationService {
 
         this.setupMessageHandlers();
         await this.loadScheduledNotifications();
-        console.log('✅ Notification service initialized successfully');
       } else {
         console.log('❌ Notification permission denied');
       }
