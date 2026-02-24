@@ -3,7 +3,7 @@ import axios from 'axios';
 import {GEMINI_API_KEY} from '../constants/API_KEYS';
 import {buildTemplatePrompt, getSummaryTemplate} from './summaryTemplates';
 
-export const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+export const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
 
 // Helper function to strip markdown from text
 const stripMarkdown = (text: string): string => {

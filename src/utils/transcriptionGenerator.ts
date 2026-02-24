@@ -15,9 +15,12 @@ export const transcribeText = async (audioURL?: string): Promise<any> => {
       body: JSON.stringify({
         audio_url: audioURL,
         speaker_labels: true,
+        speech_models: ['universal-3-pro'],
       }),
     });
+
     const response = await res.json();
+
     return pollTranscript(response.id);
   } catch (error) {
     console.error('Error initiating transcription:', error);
@@ -45,6 +48,7 @@ export const getTranscriptionStatus = async (transcriptId: string) => {
     );
 
     const data = await res.json();
+    console.log('🔍 Transcription status response:', data);
     return data;
   } catch (error) {
     console.error('Error getting transcription status:', error);
