@@ -14,6 +14,7 @@ import ChevronRightIcon from '../assets/Icons/ChevronRight.png';
 interface SettingItemProps {
   iconName?: string;
   label: string;
+  description?: string;
   value?: string;
   iconColor?: string;
   labelColor?: string;
@@ -31,6 +32,7 @@ interface SettingItemProps {
 const SettingItem = ({
   iconName,
   label,
+  description,
   value,
   iconColor = '#212636',
   containerStyle,
@@ -47,17 +49,22 @@ const SettingItem = ({
       disabled={disabled}
       style={[styles.settingItem, containerStyle]}
       onPress={onPress}>
-      <View style={styles.settingItemLeft}>
+      <View style={[styles.settingItemLeft, description ? {flex: 1, alignItems: 'flex-start'} : undefined]}>
         {icon ? (
           <View style={styles.imageContainer}>
             <Image source={icon} style={[styles.iconImage, iconStyle]} />
           </View>
         ) : (
-          <View style={[styles.iconContainer, iconContainerStyle]}>
+          <View style={[styles.iconContainer, iconContainerStyle, description ? {marginTop: 2} : undefined]}>
             <Icon name={iconName!} size={22} color={iconColor} />
           </View>
         )}
-        <Text style={[styles.settingLabel]}>{label}</Text>
+        <View style={description ? {flex: 1} : undefined}>
+          <Text style={[styles.settingLabel]}>{label}</Text>
+          {description && (
+            <Text style={styles.settingDescription}>{description}</Text>
+          )}
+        </View>
       </View>
       {rightContent ? (
         rightContent
@@ -104,6 +111,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: FONTS.MANROPE.REGULAR,
     color: '#7E8180',
+  },
+  settingDescription: {
+    fontSize: 12,
+    fontFamily: FONTS.MANROPE.REGULAR,
+    color: '#A0A0A0',
+    marginTop: 4,
+    lineHeight: 17,
   },
   settingItemRight: {
     flexDirection: 'row',

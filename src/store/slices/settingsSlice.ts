@@ -8,6 +8,8 @@ interface SettingsState {
   generateShareUrls: boolean;
   customVocabulary: string;
   defaultMeetingDescription: string;
+  aiDataConsent: boolean;
+  aiDataConsentDate: string | null;
 }
 
 const initialState: SettingsState = {
@@ -18,6 +20,8 @@ const initialState: SettingsState = {
   generateShareUrls: true,
   customVocabulary: '',
   defaultMeetingDescription: '',
+  aiDataConsent: false,
+  aiDataConsentDate: null,
 };
 
 const settingsSlice = createSlice({
@@ -45,6 +49,12 @@ const settingsSlice = createSlice({
     setDefaultMeetingDescription: (state, action: PayloadAction<string>) => {
       state.defaultMeetingDescription = action.payload;
     },
+    setAiDataConsent: (state, action: PayloadAction<boolean>) => {
+      state.aiDataConsent = action.payload;
+      state.aiDataConsentDate = action.payload
+        ? new Date().toISOString()
+        : null;
+    },
     resetSettings: () => initialState,
   },
 });
@@ -57,6 +67,7 @@ export const {
   setGenerateShareUrls,
   setCustomVocabulary,
   setDefaultMeetingDescription,
+  setAiDataConsent,
   resetSettings,
 } = settingsSlice.actions;
 export default settingsSlice.reducer;

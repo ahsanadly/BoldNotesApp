@@ -37,6 +37,7 @@ import DotsIcon from '../assets/Icons/Menu.png';
 import ShareIcon from '../assets/Icons/Share.png';
 import URLIcon from '../assets/Icons/URL.png';
 import AIChat, {Message} from '../components/AIChat';
+import AIDataConsentModal from '../components/AIDataConsentModal';
 import AudioPlayer from '../components/AudioPlayer';
 import CollectionManager from '../components/CollectionManager';
 import Header from '../components/Header';
@@ -46,6 +47,7 @@ import ShareNoteModal from '../components/ShareNoteModal';
 import {FONTS} from '../constants/fonts';
 import {SAMPLE_NOTE} from '../constants/sampleNote';
 import {theme} from '../constants/THEME';
+import {useAIDataConsent} from '../hooks/useAIDataConsent';
 import {useCollectionManager} from '../hooks/useCollectionManager';
 import {useShareNote} from '../hooks/useShareNote';
 import {formatMarkdownHeadings} from '../lib/markdown.helper';
@@ -106,6 +108,9 @@ const TabContent = ({
   const user = useSelector((state: RootState) => state.auth.user);
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
   const [isRegeneratingSummary, setIsRegeneratingSummary] = useState(false);
+  const {showConsentModal, requireConsent, handleConsent, handleDecline} =
+    useAIDataConsent();
+  const pendingMessageRef = React.useRef<string | null>(null);
 
   const dispatch = useDispatch();
   const notes = useSelector((state: RootState) => state.notes.notes);
@@ -156,11 +161,10 @@ const TabContent = ({
     };
   }, []);
 
-  const handleSendMessage = async (message: string) => {
+  const doSendMessage = async (message: string) => {
     if (!currentNote?.id || !user?.id) return;
 
     try {
-      // Add user message
       const userMessage: Message = {
         id: Date.now().toString(),
         text: message,
@@ -246,6 +250,11 @@ const TabContent = ({
       };
       setMessages((prevMessages: Message[]) => [...prevMessages, errorMessage]);
     }
+  };
+
+  const handleSendMessage = (message: string) => {
+    pendingMessageRef.current = message;
+    requireConsent(() => doSendMessage(message));
   };
 
   const formatTranscript = (text: any) => {
@@ -578,6 +587,18 @@ const TabContent = ({
     case 'chat':
       return (
         <View style={styles.chatContainer}>
+          <AIDataConsentModal
+            isVisible={showConsentModal}
+            onConsent={() => {
+              handleConsent(() => {
+                if (pendingMessageRef.current) {
+                  doSendMessage(pendingMessageRef.current);
+                  pendingMessageRef.current = null;
+                }
+              });
+            }}
+            onDecline={handleDecline}
+          />
           <AIChat
             messages={messages}
             onSendMessage={handleSendMessage}

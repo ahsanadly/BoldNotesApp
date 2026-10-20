@@ -45,6 +45,7 @@ import {RootState} from '../store';
 import {logout, resetAuth, updateUser} from '../store/slices/authSlice';
 import {resetNotes} from '../store/slices/notesSlice';
 import {
+  setAiDataConsent,
   setCustomVocabulary,
   setDefaultMeetingDescription,
   setGenerateShareUrls,
@@ -79,6 +80,8 @@ const Settings = () => {
     generateShareUrls,
     customVocabulary,
     defaultMeetingDescription,
+    aiDataConsent,
+    aiDataConsentDate,
   } = useSelector((state: RootState) => state.settings);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const [isNotesLanguageModalVisible, setIsNotesLanguageModalVisible] =
@@ -677,6 +680,44 @@ const Settings = () => {
         </View>
 
         {/* Others Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{t('data_and_ai')}</Text>
+          <View style={styles.settingsItemContainer}>
+            <SettingItem
+              iconName="shield-lock-outline"
+              label={t('ai_data_processing_consent')}
+              description={t('ai_data_processing_consent_description')}
+              rightContent={
+                <Switch
+                  value={aiDataConsent}
+                  onValueChange={(value: boolean) => {
+                    dispatch(setAiDataConsent(value));
+                  }}
+                  trackColor={{
+                    false: '#E5E5EA',
+                    true: theme.colors.primary,
+                  }}
+                  thumbColor="#FFFFFF"
+                />
+              }
+            />
+            {aiDataConsent && aiDataConsentDate && (
+              <Text
+                style={{
+                  fontSize: 11,
+                  color: theme.text.light,
+                  paddingHorizontal: 16,
+                  paddingBottom: 12,
+                  fontFamily: FONTS.MANROPE.REGULAR,
+                }}>
+                {t('ai_consent_granted_on', {
+                  date: new Date(aiDataConsentDate).toLocaleDateString(),
+                })}
+              </Text>
+            )}
+          </View>
+        </View>
+
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('support')}</Text>
           <View style={styles.settingsItemContainer}>

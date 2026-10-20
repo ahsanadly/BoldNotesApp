@@ -13,10 +13,12 @@ import {
 import {authorize} from 'react-native-app-auth';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {useDispatch, useSelector} from 'react-redux';
+import AIDataConsentModal from '../components/AIDataConsentModal';
 import EventCard from '../components/EventCard';
 import Header from '../components/Header';
 import {FONTS} from '../constants/fonts';
 import {theme} from '../constants/THEME';
+import {useAIDataConsent} from '../hooks/useAIDataConsent';
 import {useNotes} from '../hooks/useNotes';
 import {useNotifications} from '../hooks/useNotifications';
 import {refreshGoogleToken} from '../lib/googleAuth';
@@ -30,6 +32,9 @@ const EventsScreen: React.FC = () => {
   const dispatch = useDispatch();
   const {notes, loading: notesLoading, refetch: refetchNotes} = useNotes();
   const {showTestNotification, scheduleMeetingReminders} = useNotifications();
+  const {showConsentModal, requireConsent, handleConsent, handleDecline} =
+    useAIDataConsent();
+  const pendingEventRef = React.useRef<GoogleEvent | null>(null);
 
   const googleAccessToken = useSelector(
     (state: RootState) => state.auth.googleAccessToken,
@@ -328,28 +333,48 @@ const EventsScreen: React.FC = () => {
     });
   }, [events]);
 
+  const navigateToRecording = useCallback(
+    (event: GoogleEvent) => {
+      navigation.navigate('Recording', {
+        isLiveActivityEnabled,
+        meetingEvent: event,
+      });
+    },
+    [navigation, isLiveActivityEnabled],
+  );
+
   const handleEventPress = useCallback(
     (event: GoogleEvent) => {
-      // Check if a note already exists for this meeting
       const allNotes = [...notes, ...localNotes];
       const existingNote = allNotes.find(note => note.meetingId === event.id);
 
       if (existingNote) {
-        // Navigate to existing note summary
         navigation.navigate('NoteView', {noteId: existingNote.id});
       } else {
-        // Start recording for new meeting
-        navigation.navigate('Recording', {
-          isLiveActivityEnabled,
-          meetingEvent: event, // Pass meeting data to pre-fill description
-        });
+        pendingEventRef.current = event;
+        requireConsent(() => navigateToRecording(event));
       }
     },
-    [navigation, isLiveActivityEnabled, notes, localNotes],
+    [navigation, notes, localNotes, requireConsent, navigateToRecording],
   );
 
   return (
     <View style={styles.container}>
+      <AIDataConsentModal
+        isVisible={showConsentModal}
+        onConsent={() => {
+          handleConsent(() => {
+            if (pendingEventRef.current) {
+              navigateToRecording(pendingEventRef.current);
+              pendingEventRef.current = null;
+            }
+          });
+        }}
+        onDecline={() => {
+          pendingEventRef.current = null;
+          handleDecline();
+        }}
+      />
       <Header
         title="Today's Events"
         titleStyle={styles.headerTitle}

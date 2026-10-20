@@ -42,8 +42,9 @@ const sliderData = [
   },
   {
     id: 1,
-    title: 'Your data stays yours. Privacy is built into everything we do ',
-    description: 'All bold notes are encrypted and fully in your control.',
+    title: 'Your privacy matters. You control your data',
+    description:
+      'We use trusted AI services to transcribe and summarize your notes. You choose when to share.',
     image: SecondImage,
   },
   {

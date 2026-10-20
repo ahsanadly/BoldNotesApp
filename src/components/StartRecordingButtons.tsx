@@ -2,7 +2,7 @@ import {useNavigation} from '@react-navigation/native';
 import * as Sentry from '@sentry/react-native';
 import Superwall from '@superwall/react-native-superwall';
 import {useFeatureFlag, usePostHog} from 'posthog-react-native';
-import React, {useState} from 'react';
+import React, {useCallback, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -18,11 +18,13 @@ import MicIcon from '../assets/Icons/Mic.png';
 import UploadIcon from '../assets/Icons/Upload.png';
 import YoutubeIcon from '../assets/Icons/YoutubeVideo.png';
 import {theme} from '../constants/THEME';
+import {useAIDataConsent} from '../hooks/useAIDataConsent';
 import {useSubscription} from '../hooks/useSubscription';
 import liveActivityService from '../lib/liveActivityService';
 import {checkNoteCount} from '../lib/notes.counthelper';
 import {useMarketingServiceHooks} from '../lib/useMarketingServiceHooks';
 import {RootState} from '../store';
+import AIDataConsentModal from './AIDataConsentModal';
 
 const StartRecordingButtons = ({
   totalRecordingsCreated,
@@ -45,8 +47,14 @@ const StartRecordingButtons = ({
   const {trackEvent} = useMarketingServiceHooks();
   const posthog = usePostHog();
   const isLiveActivityEnabled = useFeatureFlag('live-activity-recording');
+  const {showConsentModal, requireConsent, handleConsent, handleDecline} =
+    useAIDataConsent();
+  const pendingNavigationRef = useRef<
+    'recording' | 'upload' | 'youtube' | null
+  >(null);
 
-  const handleNavigation = (type: 'recording' | 'upload' | 'youtube') => {
+  const doNavigation = useCallback(
+    (type: 'recording' | 'upload' | 'youtube') => {
     onPress?.();
     if (type === 'recording') {
       // Clean up any previous live activities before starting new recording
@@ -72,7 +80,15 @@ const StartRecordingButtons = ({
       });
       navigation.navigate('YoutubeLink' as never);
     }
-  };
+  }, [navigation, posthog, user?.id, isLiveActivityEnabled, onPress]);
+
+  const handleNavigation = useCallback(
+    (type: 'recording' | 'upload' | 'youtube') => {
+      pendingNavigationRef.current = type;
+      requireConsent(() => doNavigation(type));
+    },
+    [requireConsent, doNavigation],
+  );
 
   const handlePressRecording = async (
     type: 'recording' | 'upload' | 'youtube',
@@ -126,6 +142,21 @@ const StartRecordingButtons = ({
 
   return (
     <View style={styles.container}>
+      <AIDataConsentModal
+        isVisible={showConsentModal}
+        onConsent={() => {
+          handleConsent(() => {
+            if (pendingNavigationRef.current) {
+              doNavigation(pendingNavigationRef.current);
+              pendingNavigationRef.current = null;
+            }
+          });
+        }}
+        onDecline={() => {
+          pendingNavigationRef.current = null;
+          handleDecline();
+        }}
+      />
       <TouchableOpacity
         style={styles.recordButton}
         disabled={!!loadingButton}
